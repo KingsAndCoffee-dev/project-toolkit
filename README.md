@@ -13,6 +13,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | `tools/secret_scan.mjs` | Looks for keys and secrets in a folder about to ship |
 | `tools/ui_check.py` | Finds AI-looking UI: pills, gradients, emoji icons, filler copy, one-off colors |
 | `docs/UI-RULES.md` | Interface rules for removing that slop |
+| `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 | `templates/workflow/` | A staged workflow for an agent or a person |
 | `templates/map/` | Cards that describe a code base |
 
