@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "name": "tree", "run": ["python3", "toolkit/tools/tree_check.py"] },
+    { "name": "instructions", "run": ["python3", "toolkit/tools/instruction_check.py"] },
+    { "name": "tests", "run": ["npm", "test"] },
+    { "name": "secrets", "run": ["node", "toolkit/tools/secret_scan.mjs", "dist"] }
+  ]
+}
