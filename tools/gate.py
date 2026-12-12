@@ -29,7 +29,7 @@ def main() -> int:
         cwd = Path(step.get("cwd", "."))
         local = cwd / name
         program = sys.executable if name in ("python", "python3") else (
-            str(local.resolve()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
+            str(local.absolute()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
         try:
             done = subprocess.run([program, *rest], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
