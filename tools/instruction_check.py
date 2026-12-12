@@ -28,9 +28,9 @@ UNSAFE = [
 
 
 def main() -> int:
-    tracked = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0")
+    tracked = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.split("\0")
     files = sorted(name for name in tracked if name and any(fnmatch.fnmatch(name, pattern) for pattern in WATCHED))
-    hashes = {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in files if Path(name).is_file()}
+    hashes = {name: hashlib.sha256(Path(name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() for name in files if Path(name).is_file()}
     if "--update-baseline" in sys.argv:
         BASELINE.parent.mkdir(exist_ok=True)
         BASELINE.write_text(json.dumps(hashes, indent=2) + "\n", encoding="utf-8")

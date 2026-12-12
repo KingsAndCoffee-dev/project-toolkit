@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -85,6 +86,7 @@ def main() -> int:
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--update", action="store_true")
     args = parser.parse_args()
+    sys.stdout.reconfigure(errors="replace")
     missing = [folder for folder in args.folders if not Path(folder).is_dir()]
     if missing:
         print(f"Status: fail: no such folder: {', '.join(missing)}")

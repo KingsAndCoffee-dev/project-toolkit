@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -24,9 +25,14 @@ def main() -> int:
     failed = 0
     for step in steps:
         started = time.monotonic()
+        name, *rest = step["run"]
+        cwd = Path(step.get("cwd", "."))
+        local = cwd / name
+        program = sys.executable if name in ("python", "python3") else (
+            str(local.resolve()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
         try:
-            done = subprocess.run(step["run"], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
-                                  capture_output=True, text=True)
+            done = subprocess.run([program, *rest], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
             code, text = done.returncode, done.stdout + done.stderr
         except OSError as exc:
             code, text = 1, str(exc)

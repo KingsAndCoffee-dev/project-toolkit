@@ -54,6 +54,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check("KINGSGUARD fails with no baseline", run(rules, PY, tool), 1)
     run(rules, PY, tool, "--update-baseline")
     check("KINGSGUARD passes reviewed files", run(rules, PY, tool), 0)
+    (rules / "AGENTS.md").write_bytes(b"# Rules\r\nKeep replies short.\r\n")
+    check("KINGSGUARD ignores Windows line endings", run(rules, PY, tool), 0)
     write(rules, "AGENTS.md", "# Rules\nchanged\n")
     check("KINGSGUARD catches an edit", run(rules, PY, tool), 1)
     write(rules, "AGENTS.md", "# Rules\nUse --dangerously" + "-skip-permissions​\n")
@@ -73,6 +75,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("ROAST passes clean CSS", run(ui, PY, tool, "src"), 0)
     write(ui, "src/a.css", ".btn { border-radius: 9999px; }\n")
     check("ROAST catches a new pill button", run(ui, PY, tool, "src"), 1)
+    write(ui, "src/a.css", '.a::after { content: "\U0001F680"; }\n')
+    os.environ["PYTHONIOENCODING"] = "cp1252"
+    check("ROAST reports emoji on a limited console", run(ui, PY, tool, "src", "--list"), 1)
+    del os.environ["PYTHONIOENCODING"]
 
     gate = Path(tmp) / "gate"
     tool = str(TOOLS / "gate.py")
@@ -80,6 +86,11 @@ with tempfile.TemporaryDirectory() as tmp:
         steps = [{"name": f"s{i}", "run": [PY, "-c", f"raise SystemExit({c})"]} for i, c in enumerate(codes)]
         write(gate, "gate.json", json.dumps({"steps": steps}))
         check(f"LAST CALL {name}", run(gate, PY, tool), want)
+    steps = [{"name": "py", "run": ["python3", "-c", "pass"]}, {"name": "npm", "run": ["npm", "--version"]}]
+    write(gate, "gate.json", json.dumps({"steps": steps}))
+    check("LAST CALL finds python3 and npm on this system", run(gate, PY, tool), 0)
+    write(gate, "npm", "not the real npm\n")
+    check("LAST CALL ignores a stray file named like a command", run(gate, PY, tool), 0)
 
     lint = Path(tmp) / "lint"
     tool = str(TOOLS / "lint_ratchet.py")

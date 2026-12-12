@@ -2,6 +2,8 @@
 
 Small checks and blank Markdown templates for any project. Standard library only; nothing to install.
 
+**New here? Read [START-HERE.md](START-HERE.md).**
+
 Copy this folder into your project as `toolkit/` and run the tools from the project root.
 
 | Name | File | What it does |
@@ -13,6 +15,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **NO REFILLS** | `tools/lint_ratchet.py` | Lets ESLint problem counts go down, never up |
 | **SPILL CHECK** | `tools/secret_scan.mjs` | Looks for keys and secrets in a folder about to ship |
 | **ROAST** | `tools/ui_check.py` | Finds AI-looking UI: pills, gradients, emoji icons, filler copy, one-off colors |
+| **BARISTA** | `templates/barista/SHARED-CHAT.md` | One coordinator chat shared by the AIs you have: you name it, it learns with your OK, and a second AI checks risky work |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |

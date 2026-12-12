@@ -16,7 +16,7 @@ SECRET = re.compile(r"(^|/)\.env(?!\.example)|\.(key|pem|p12|pfx)$|(^|/)id_(rsa|
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
 
 def main() -> int:

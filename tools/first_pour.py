@@ -19,4 +19,7 @@ test = Path(__file__).resolve().parent.parent / "tests" / "virtual_test.py"
 if not test.is_file():
     print("Status: fail: tests/virtual_test.py is missing; copy the whole toolkit folder")
     raise SystemExit(1)
-raise SystemExit(subprocess.run([sys.executable, str(test)]).returncode)
+code = subprocess.run([sys.executable, str(test)]).returncode
+if code == 0:
+    print(f"Next: open {test.parent.parent / 'START-HERE.md'}")
+raise SystemExit(code)

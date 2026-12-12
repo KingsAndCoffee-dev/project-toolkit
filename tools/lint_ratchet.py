@@ -27,7 +27,7 @@ def main() -> int:
     if not eslint.is_file():
         print("Status: fail: ESLint is not installed in that folder.")
         return 1
-    done = subprocess.run([str(eslint), ".", "-f", "json"], cwd=args.folder, capture_output=True, text=True)
+    done = subprocess.run([str(eslint), ".", "-f", "json"], cwd=args.folder, capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
         report = json.loads(done.stdout)
     except json.JSONDecodeError:
