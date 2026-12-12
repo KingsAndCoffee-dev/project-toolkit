@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -22,7 +23,7 @@ def main() -> int:
     parser.add_argument("folder", nargs="?", default=".")
     parser.add_argument("--update", action="store_true")
     args = parser.parse_args()
-    eslint = Path(args.folder).resolve() / "node_modules" / ".bin" / "eslint"
+    eslint = Path(args.folder).resolve() / "node_modules" / ".bin" / ("eslint.cmd" if os.name == "nt" else "eslint")
     if not eslint.is_file():
         print("Status: fail: ESLint is not installed in that folder.")
         return 1

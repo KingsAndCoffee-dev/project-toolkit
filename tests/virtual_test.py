@@ -81,16 +81,20 @@ with tempfile.TemporaryDirectory() as tmp:
         write(gate, "gate.json", json.dumps({"steps": steps}))
         check(f"LAST CALL {name}", run(gate, PY, tool), want)
 
-    if os.name == "nt":
-        print("- skip NO REFILLS (the fake ESLint needs Mac or Linux)")
-    else:
-        lint = Path(tmp) / "lint"
-        tool = str(TOOLS / "lint_ratchet.py")
-        fake = lambda n: write(lint, "node_modules/.bin/eslint", f"#!{PY}\nimport json\n"
-                               f"print(json.dumps([{{'messages': [{{'ruleId': 'semi'}}] * {n}}}]))\n").chmod(0o755)
-        for n, want, name in ((2, 0, "records the first count"), (3, 1, "catches a new problem"), (1, 0, "allows fewer")):
-            fake(n)
-            check(f"NO REFILLS {name}", run(lint, PY, tool), want)
+    lint = Path(tmp) / "lint"
+    tool = str(TOOLS / "lint_ratchet.py")
+
+    def fake(n):
+        code = f"import json\nprint(json.dumps([{{'messages': [{{'ruleId': 'semi'}}] * {n}}}]))\n"
+        if os.name == "nt":
+            script = write(lint, "node_modules/.bin/fake_eslint.py", code)
+            write(lint, "node_modules/.bin/eslint.cmd", f'@"{PY}" "{script}"\n')
+        else:
+            write(lint, "node_modules/.bin/eslint", f"#!{PY}\n{code}").chmod(0o755)
+
+    for n, want, name in ((2, 0, "records the first count"), (3, 1, "catches a new problem"), (1, 0, "allows fewer")):
+        fake(n)
+        check(f"NO REFILLS {name}", run(lint, PY, tool), want)
 
 print(f"Status: {'pass' if all(results) else 'fail'}: {sum(results)}/{len(results)}")
 raise SystemExit(0 if all(results) else 1)
