@@ -15,6 +15,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **NO REFILLS** | `tools/lint_ratchet.py` | Lets ESLint problem counts go down, never up |
 | **SPILL CHECK** | `tools/secret_scan.mjs` | Looks for keys and secrets in a folder about to ship |
 | **ROAST** | `tools/ui_check.py` | Finds AI-looking UI: pills, gradients, emoji icons, filler copy, one-off colors |
+| **DESIGN SCAN** | `tools/design_scan.py` | Judges a project against its design profile (creates one if missing), records findings and suggests edits |
 | **BARISTA** | `templates/barista/SHARED-CHAT.md` | One coordinator chat shared by the AIs you have: you name it, it learns with your OK, and a second AI checks risky work |
 | **CALLED IT** | `tools/called_it.py` | Shared to-do list on GitHub Issues: collaborators and their agents claim, hand off and finish |
 | **ROUND TABLE** | `tools/round_table.py`, `templates/ROUND-TABLE.md` | Says whether work may be pushed or is held for review |

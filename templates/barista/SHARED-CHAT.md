@@ -16,7 +16,7 @@ Keep it short. Replace old lines instead of adding history. No keys, passwords o
 
 ## Quality
 
-Save usage by reading and repeating less, never by doing worse work. Test what you change, and say what you could not test.
+Save usage by reading and repeating less, never by doing worse work. If a local usage log exists (Agent Monitor: `~/Library/Logs/AgentMonitor/usage.log`), read its last lines instead of asking any AI for limits. Test what you change, and say what you could not test.
 
 ## Learning loop
 
