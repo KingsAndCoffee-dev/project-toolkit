@@ -1,6 +1,7 @@
 # START HERE
 
 **The Royal Roast:** small checks and blank templates for any project. They install nothing and use no AI.
+Only the shared to-do list goes online.
 
 ## 3 steps
 
@@ -22,6 +23,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Stop lint getting worse | `python3 toolkit/tools/lint_ratchet.py` (needs ESLint) |
 | Find secrets before shipping | `node toolkit/tools/secret_scan.mjs dist` |
 | Find AI-looking UI | `python3 toolkit/tools/ui_check.py src` |
+| Share a to-do list with collaborators | `python3 toolkit/tools/called_it.py list` (also `add`, `claim`, `handoff`, `done`; needs `gh`) |
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
 

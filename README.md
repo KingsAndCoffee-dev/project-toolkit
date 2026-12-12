@@ -16,12 +16,13 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **SPILL CHECK** | `tools/secret_scan.mjs` | Looks for keys and secrets in a folder about to ship |
 | **ROAST** | `tools/ui_check.py` | Finds AI-looking UI: pills, gradients, emoji icons, filler copy, one-off colors |
 | **BARISTA** | `templates/barista/SHARED-CHAT.md` | One coordinator chat shared by the AIs you have: you name it, it learns with your OK, and a second AI checks risky work |
+| **CALLED IT** | `tools/called_it.py` | Shared to-do list on GitHub Issues: collaborators and their agents claim, hand off and finish |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |
 |  | `templates/map/` | Cards that describe a code base |
 
-Python 3.9+ and git; Node for the secret scan. Nothing here grants permissions, changes settings or contacts a server
+Python 3.9+ and git; Node for the secret scan. Nothing here grants permissions or changes settings, and only CALLED IT contacts a server (GitHub, through `gh`)
 (`lint_ratchet.py` runs only the ESLint your project already has). Read a script before you run it.
 
 ## Planned (not built into this repo yet)
@@ -31,7 +32,6 @@ Python 3.9+ and git; Node for the secret scan. Nothing here grants permissions, 
 | **ONE SHOT** | Turns a multi-step job into one script |
 | **THE COURT** | Several AIs judge rule ideas; only unanimous ones are crowned |
 | **HOUSE BLEND** | Points every AI at one shared rules file |
-| **CALLED IT** | Claims and hands off shared to-do items |
 
 **Start here:** after copying the folder, run `python3 toolkit/tools/first_pour.py` (Windows: `py toolkit\tools\first_pour.py`).
 It checks what's installed and tests the tools in throwaway folders.

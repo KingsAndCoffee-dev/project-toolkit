@@ -5,7 +5,7 @@
 
 Everything happens in a temporary folder that is deleted afterwards. Needs git and Node.
 """
-import json, os, subprocess, sys, tempfile
+import contextlib, io, json, os, subprocess, sys, tempfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
@@ -106,6 +106,41 @@ with tempfile.TemporaryDirectory() as tmp:
     for n, want, name in ((2, 0, "records the first count"), (3, 1, "catches a new problem"), (1, 0, "allows fewer")):
         fake(n)
         check(f"NO REFILLS {name}", run(lint, PY, tool), want)
+
+sys.path.insert(0, str(TOOLS))
+sys.dont_write_bytecode = True
+import called_it
+
+thread, calls = [], []
+
+
+def fake_gh(*args):
+    calls.append(args[:2])
+    if args[0] == "api":
+        return "ana\n"
+    if args[:2] == ("issue", "view"):
+        return json.dumps({"state": "OPEN", "labels": [{"name": "called-it"}], "comments": thread})
+    if args[:2] == ("issue", "comment"):
+        thread.append({"body": args[-1], "author": {"login": "ana"}, "authorAssociation": "COLLABORATOR"})
+    return ""
+
+
+def called(*argv):
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return called_it.main(list(argv))
+    except SystemExit:
+        return 1
+
+
+called_it.gh = fake_gh
+thread.append({"body": "CALLED IT: claim by intruder", "author": {"login": "x"}, "authorAssociation": "NONE"})
+check("CALLED IT ignores an outsider's claim", called("claim", "1", "--as", "sarge"), 0)
+check("CALLED IT blocks a second agent", called("claim", "1", "--as", "cody"), 1)
+check("CALLED IT blocks finishing another's item", called("done", "1", "--as", "cody", "x"), 1)
+check("CALLED IT hands off", called("handoff", "1", "--as", "sarge", "tests left"), 0)
+check("CALLED IT lets the next agent claim", called("claim", "1", "--as", "cody"), 0)
+check("CALLED IT finishes and closes", called("done", "1", "--as", "cody", "ok") or int(("issue", "close") not in calls), 0)
 
 print(f"Status: {'pass' if all(results) else 'fail'}: {sum(results)}/{len(results)}")
 raise SystemExit(0 if all(results) else 1)
