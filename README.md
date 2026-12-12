@@ -17,6 +17,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **ROAST** | `tools/ui_check.py` | Finds AI-looking UI: pills, gradients, emoji icons, filler copy, one-off colors |
 | **BARISTA** | `templates/barista/SHARED-CHAT.md` | One coordinator chat shared by the AIs you have: you name it, it learns with your OK, and a second AI checks risky work |
 | **CALLED IT** | `tools/called_it.py` | Shared to-do list on GitHub Issues: collaborators and their agents claim, hand off and finish |
+| **ROUND TABLE** | `tools/round_table.py`, `templates/ROUND-TABLE.md` | Says whether work may be pushed or is held for review |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |

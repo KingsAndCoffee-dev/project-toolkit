@@ -24,6 +24,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Find secrets before shipping | `node toolkit/tools/secret_scan.mjs dist` |
 | Find AI-looking UI | `python3 toolkit/tools/ui_check.py src` |
 | Share a to-do list with collaborators | `python3 toolkit/tools/called_it.py list` (also `add`, `claim`, `handoff`, `done`; needs `gh`) |
+| Know if I may push | `python3 toolkit/tools/round_table.py` (rules: copy `toolkit/templates/ROUND-TABLE.md` to your project) |
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
 

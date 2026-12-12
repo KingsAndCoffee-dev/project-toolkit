@@ -107,6 +107,35 @@ with tempfile.TemporaryDirectory() as tmp:
         fake(n)
         check(f"NO REFILLS {name}", run(lint, PY, tool), want)
 
+    table = project(tmp, "table")
+    tool = str(TOOLS / "round_table.py")
+    rt = lambda: run(table, PY, tool, "base")
+
+    def commit(message):
+        for args in (["add", "-A"], ["-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                                     "-c", "commit.gpgsign=false", "commit", "-qm", message]):
+            subprocess.run(["git", *args], cwd=table, check=True, capture_output=True)
+
+    write(table, "ROUND-TABLE.md", "- hold: `*auth*`\n- max-lines: 5\n")
+    write(table, "old.txt", "a\n")
+    commit("rules")
+    subprocess.run(["git", "branch", "base"], cwd=table, check=True)
+    write(table, "a.txt", "one\n")
+    check("ROUND TABLE passes a small change", rt(), 0)
+    for name, label in (("src/Auth.js", "a protected file"), (".github/x.yml", "a workflow change")):
+        path = write(table, name, "x\n")
+        check(f"ROUND TABLE holds {label}", rt(), 1)
+        path.unlink()
+    write(table, "a.txt", "x\n" * 6)
+    check("ROUND TABLE holds a big change", rt(), 1)
+    write(table, "ROUND-TABLE.md", "- max-lines: 999\n")
+    commit("loosen")
+    check("ROUND TABLE ignores rules loosened by the change itself", rt(), 1)
+    subprocess.run(["git", "reset", "-q", "--hard", "base"], cwd=table, check=True)
+    (table / "old.txt").unlink()
+    check("ROUND TABLE holds a deletion", rt(), 1)
+    check("ROUND TABLE holds when it cannot compare", run(table, PY, tool, "nope"), 1)
+
 sys.path.insert(0, str(TOOLS))
 sys.dont_write_bytecode = True
 import called_it
