@@ -18,12 +18,13 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **BARISTA** | `templates/barista/SHARED-CHAT.md` | One coordinator chat shared by the AIs you have: you name it, it learns with your OK, and a second AI checks risky work |
 | **CALLED IT** | `tools/called_it.py` | Shared to-do list on GitHub Issues: collaborators and their agents claim, hand off and finish |
 | **ROUND TABLE** | `tools/round_table.py`, `templates/ROUND-TABLE.md` | Says whether work may be pushed or is held for review |
+| **HOUSE RULES** | `tools/house_rules.py` | Yes/no questions asking an admin what a new collaborator may do |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |
 |  | `templates/map/` | Cards that describe a code base |
 
-Python 3.9+ and git; Node for the secret scan. Nothing here grants permissions or changes settings, and only CALLED IT contacts a server (GitHub, through `gh`)
+Python 3.9+ and git; Node for the secret scan. Nothing here grants permissions or changes settings, and only CALLED IT and HOUSE RULES contact a server (GitHub, through `gh`)
 (`lint_ratchet.py` runs only the ESLint your project already has). Read a script before you run it.
 
 ## Planned (not built into this repo yet)

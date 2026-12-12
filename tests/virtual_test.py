@@ -171,5 +171,17 @@ check("CALLED IT hands off", called("handoff", "1", "--as", "sarge", "tests left
 check("CALLED IT lets the next agent claim", called("claim", "1", "--as", "cody"), 0)
 check("CALLED IT finishes and closes", called("done", "1", "--as", "cody", "ok") or int(("issue", "close") not in calls), 0)
 
+import house_rules
+
+house_rules.gh = lambda *args: "admin\n" if "/boss/" in args[1] else "write\n"
+says = lambda who, text: {"author": {"login": who}, "body": text}
+got = house_rules.answers({
+    "body": house_rules.body("newbie"), "labels": [{"name": "house-rules"}],
+    "comments": [says("boss", "1 yes, 2 no"), says("newbie", "2 yes"), says("pal", "3 yes"), says("boss", "1: no")],
+})
+check("HOUSE RULES takes the admin's latest answer", int(got[1] != "no (by boss)"), 0)
+check("HOUSE RULES ignores self-grants and non-admins", int("yes" in got[2] + got[3]), 0)
+check("HOUSE RULES treats unanswered as no", int(got[6] != "no (not answered)"), 0)
+
 print(f"Status: {'pass' if all(results) else 'fail'}: {sum(results)}/{len(results)}")
 raise SystemExit(0 if all(results) else 1)

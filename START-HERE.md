@@ -1,7 +1,7 @@
 # START HERE
 
 **The Royal Roast:** small checks and blank templates for any project. They install nothing and use no AI.
-Only the shared to-do list goes online.
+Only the shared to-do list and house rules go online.
 
 ## 3 steps
 
@@ -25,6 +25,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Find AI-looking UI | `python3 toolkit/tools/ui_check.py src` |
 | Share a to-do list with collaborators | `python3 toolkit/tools/called_it.py list` (also `add`, `claim`, `handoff`, `done`; needs `gh`) |
 | Know if I may push | `python3 toolkit/tools/round_table.py` (rules: copy `toolkit/templates/ROUND-TABLE.md` to your project) |
+| Set what a new collaborator may do | `python3 toolkit/tools/house_rules.py ask USERNAME` |
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
 
