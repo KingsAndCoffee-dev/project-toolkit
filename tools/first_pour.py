@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""FIRST POUR: run once after copying the toolkit, to confirm it works on this computer.
+
+    python3 path/to/tools/first_pour.py     (on Windows: py path\\to\\tools\\first_pour.py)
+
+Checks Python, git and Node, then runs the virtual test in temporary folders. Installs and changes nothing.
+"""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+missing = [] if sys.version_info >= (3, 9) else ["Python 3.9 or newer"]
+missing += [name for name in ("git", "node") if not shutil.which(name)]
+if missing:
+    print(f"Status: fail: install {', '.join(missing)}, then run this again")
+    raise SystemExit(1)
+test = Path(__file__).resolve().parent.parent / "tests" / "virtual_test.py"
+if not test.is_file():
+    print("Status: fail: tests/virtual_test.py is missing; copy the whole toolkit folder")
+    raise SystemExit(1)
+raise SystemExit(subprocess.run([sys.executable, str(test)]).returncode)
