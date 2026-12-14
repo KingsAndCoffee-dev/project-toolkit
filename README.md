@@ -20,6 +20,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **CALLED IT** | `tools/called_it.py` | Shared to-do list on GitHub Issues: collaborators and their agents claim, hand off and finish |
 | **ROUND TABLE** | `tools/round_table.py`, `templates/ROUND-TABLE.md` | Says whether work may be pushed or is held for review |
 | **HOUSE RULES** | `tools/house_rules.py` | Yes/no questions asking an admin what a new collaborator may do |
+| **LATTE ART** | `site-kit/` | Site mockup kit: live 3D models with picture fallbacks, auto-finish scroll, lead-first form, Wix hand-off (needs `npm install` in `site-kit/live3d`) |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |

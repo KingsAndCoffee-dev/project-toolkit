@@ -28,6 +28,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Set what a new collaborator may do | `python3 toolkit/tools/house_rules.py ask USERNAME` |
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
+| Build a site mockup (3D, scroll, lead form, Wix) | `toolkit/site-kit/README.md` |
 
 ## Good to know
 

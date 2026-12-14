@@ -1,0 +1,14 @@
+{
+  "name": "live3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "compress": "sh compress.sh"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4",
+    "three": "^0.187.0",
+    "vite": "^7"
+  }
+}

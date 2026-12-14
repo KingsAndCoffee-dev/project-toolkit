@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lead-first quote form (template)</title>
+<style>
+/* Tokens: rename/recolor for your brand. Square-ish corners on purpose (no pill shapes). */
+:root{--bg:#0f0d14;--card:#17131f;--ink:#f2ece2;--muted:#a79fb3;--accent:#6ee36a;--line:rgb(255 255 255 / .14);--err:#ff8a7a;--on-accent:#08130a;--r:10px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.form{max-width:640px;margin:40px auto;padding:24px;background:var(--card);border-radius:14px}
+h2{margin:0 0 4px;font-size:24px}.lede{margin:0 0 18px;color:var(--muted)}
+.rail{display:flex;gap:8px;margin-bottom:18px;padding:0;list-style:none;font-size:13px;color:var(--muted)}
+.rail li{flex:1;padding-top:6px;border-top:3px solid var(--line)}.rail li.on{border-color:var(--accent);color:var(--ink)}
+.lbl{margin:16px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{min-height:44px;padding:0 14px;border:0;border-radius:var(--r);font:inherit;color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.choice[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.field{display:grid;gap:6px;margin-top:12px;min-width:0}.field input,.field select,.field textarea{min-width:0;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:var(--r);font:inherit;color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.req::after{content:" *";color:var(--accent)}.opt{color:var(--muted);font-weight:400}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 22px;border:0;border-radius:var(--r);font:inherit;font-weight:700;color:var(--on-accent);background:var(--accent);cursor:pointer}
+.btn.alt{color:var(--ink);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.assure{margin-top:10px;font-size:13px;color:var(--muted)}.err{margin-top:10px;color:var(--err)}
+.sent{padding:10px 14px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--accent)}
+[hidden]{display:none!important}
+</style></head><body>
+<!--
+  LEAD-FIRST FORM: why it is built this way
+  1. Step 1 is quick taps only (no typing): low effort gets people started.
+  2. Step 2 asks only what you need to reply (name, phone, ZIP). The lead is SAVED here.
+  3. Step 3 is optional. Visitors who quit now are still leads you can call back.
+  Consent is a line by the button (tap = agree) rather than a pre-ticked box, which does not count as consent.
+  Hand-off: send(kind, data) posts to the parent page (e.g. a site builder's HTML embed) — see ../hosts/.
+-->
+<form class="form" id="leadForm" novalidate>
+  <ol class="rail"><li data-s="1" class="on">01 Your job</li><li data-s="2">02 Get your quote</li><li data-s="3">03 Extra details</li></ol>
+
+  <section data-step="1">
+    <h2>Get a free quote</h2><p class="lede">About 30 seconds. No payment.</p>
+    <p class="lbl">What do you need?</p>
+    <div class="choices" role="radiogroup" data-name="service">
+      <button type="button" class="choice" role="radio" aria-checked="true" data-v="service_a">Service A</button>
+      <button type="button" class="choice" role="radio" aria-checked="false" data-v="service_b">Service B</button>
+      <button type="button" class="choice" role="radio" aria-checked="false" data-v="other">Something else</button>
+    </div>
+    <p class="lbl">When?</p>
+    <div class="choices" role="radiogroup" data-name="timing">
+      <button type="button" class="choice" role="radio" aria-checked="false" data-v="this_week">This week</button>
+      <button type="button" class="choice" role="radio" aria-checked="false" data-v="this_month">This month</button>
+      <button type="button" class="choice" role="radio" aria-checked="true" data-v="flexible">Not sure / flexible</button>
+    </div>
+    <div class="row"><button type="button" class="btn" data-go="2">Next: get my quote</button></div>
+  </section>
+
+  <section data-step="2" hidden>
+    <h2>Where should we text your quote?</h2>
+    <div class="grid2">
+      <label class="field"><span class="req">Your name</span><input id="name" autocomplete="name" required></label>
+      <label class="field"><span class="req">Mobile phone</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    </div>
+    <label class="field"><span class="req">ZIP code</span><input id="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></label>
+    <p class="err" id="err2" role="alert" hidden></p>
+    <div class="row"><button type="button" class="btn alt" data-go="1">Back</button><button type="button" class="btn" id="sendLead">Text me my quote</button></div>
+    <p class="assure">No payment, no spam. By tapping <b>Text me my quote</b>, you agree we can call or text you about this quote.</p>
+  </section>
+
+  <section data-step="3" hidden>
+    <p class="sent">Got it, <b id="hi"></b>! Your request is in.</p>
+    <h2>Sharpen your quote <span class="opt">(optional)</span></h2>
+    <label class="field"><span>Email <span class="opt">(optional)</span></span><input id="email" type="email" autocomplete="email"></label>
+    <label class="field"><span>Anything we should know? <span class="opt">(optional)</span></span><textarea id="notes" rows="3"></textarea></label>
+    <p class="err" id="err3" role="alert" hidden></p>
+    <div class="row"><button type="button" class="btn alt" data-go="4">I'm done</button><button type="button" class="btn" id="sendDetails">Add these details</button></div>
+  </section>
+
+  <section data-step="4" hidden><h2>Thanks — we'll be in touch shortly.</h2></section>
+</form>
+<script>
+(()=>{
+  const $=id=>document.getElementById(id), st={leadId:null};
+  const pick=n=>document.querySelector(`[data-name="${n}"] [aria-checked="true"]`)?.dataset.v;
+  document.querySelectorAll('.choices').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b)return;
+    g.querySelectorAll('.choice').forEach(c=>c.setAttribute('aria-checked',String(c===b)));}));
+  function go(n){document.querySelectorAll('[data-step]').forEach(s=>s.hidden=+s.dataset.step!==n);
+    document.querySelectorAll('.rail li').forEach(l=>l.classList.toggle('on',+l.dataset.s<=n));
+    const h=document.querySelector(`[data-step="${n}"] h2`); h.tabIndex=-1; h.focus();}
+  const err=(n,m)=>{const e=$('err'+n);e.textContent=m||'';e.hidden=!m;};
+  const payload=()=>({service:pick('service'),timing:pick('timing'),
+    contact:{name:$('name').value.trim(),phone:$('phone').value.replace(/\D/g,''),email:$('email').value.trim()||null},
+    zip:$('zip').value.trim(),notes:$('notes').value.trim()||null,consent:'tapped "Text me my quote"'});
+  // Hand-off to the host page (site builder embed) — or a fetch() to your own endpoint.
+  function send(kind,data){const msg={source:'lead-form',kind,leadId:st.leadId,data};
+    if(window.parent!==window) window.parent.postMessage(msg,'*'); else console.info('[template] would send:',msg);}
+  addEventListener('message',e=>{if(e.data?.source==='lead-host'&&e.data.leadId) st.leadId=e.data.leadId;});
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+  $('sendLead').onclick=()=>{
+    if(!$('name').value.trim()) return err(2,'Please enter your name.');
+    if($('phone').value.replace(/\D/g,'').length<10) return err(2,'Enter a 10-digit mobile number.');
+    if(!/^\d{5}$/.test($('zip').value.trim())) return err(2,'Enter a 5-digit ZIP code.');
+    err(2); send('lead',payload()); $('hi').textContent=$('name').value.trim().split(/\s+/)[0]; go(3);};
+  $('sendDetails').onclick=()=>{const em=$('email').value.trim();
+    if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err(3,'That email looks incomplete. Fix it or leave it blank.');
+    err(3); send('details',payload()); go(4);};
+})();
+</script>
+</body></html>
