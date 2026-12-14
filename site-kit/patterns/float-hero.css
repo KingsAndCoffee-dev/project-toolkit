@@ -1,0 +1,16 @@
+/* FLOAT HERO — images that gently bob beside a hero, plus slow scroll drift.
+   The bob uses the `translate` property, so it stacks with any `transform` your scroll code sets
+   (e.g. gsap.to('.float',{yPercent:-14, scrollTrigger:{scrub:true}})) instead of fighting it.
+
+   <div class="float float--lg" aria-hidden="true"><img src="hero.png" alt=""></div>
+   <div class="float float--sm" aria-hidden="true"><img src="side.png" alt=""></div>
+*/
+:root{--float-bob:10px;--float-time:7s}
+.float{position:absolute;pointer-events:none;animation:float-bob var(--float-time) ease-in-out infinite}
+.float img{display:block;width:100%;height:auto}
+.float--lg{right:clamp(16px,4vw,80px);bottom:clamp(72px,11vh,130px);width:clamp(150px,22vw,320px)}
+/* Balance: a smaller partner on the other side, higher up, so the hero doesn't lean one way. */
+.float--sm{left:clamp(24px,7vw,140px);top:clamp(110px,20vh,190px);width:clamp(90px,12vw,170px);animation-delay:-3s}
+@keyframes float-bob{50%{translate:0 calc(-1 * var(--float-bob))}}
+@media (max-width:760px){.float{display:none}}            /* phones: keep the headline and buttons clear */
+@media (prefers-reduced-motion:reduce){.float{animation:none}}

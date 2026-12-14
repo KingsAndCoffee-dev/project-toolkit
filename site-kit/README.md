@@ -2,6 +2,7 @@
 
 Pieces for building a marketing site mockup that converts and looks alive, then moving it to a host.
 Everything is generic: rename the tokens, services and models for your project.
+Bring your own 3D models (ones you made or have the rights to); the kit ships none.
 
 | Piece | File | What it does |
 | --- | --- | --- |
@@ -11,6 +12,10 @@ Everything is generic: rename the tokens, services and models for your project.
 | **Auto-finish scroll** | `patterns/auto-finish-scroll.js` | Scroll-driven animation that plays itself out if the visitor stops, with optional pauses |
 | **Lead-first form** | `patterns/lead-first-form.html` | Quick taps → name + phone (lead saved) → optional extras |
 | **Wix hand-off** | `hosts/wix-velo/` | Page code + backend that save form leads into a Wix collection |
+| **Word band** | `patterns/word-band.js` | Big sliding row of words that always ends with the last word fully on screen |
+| **Float hero** | `patterns/float-hero.css` | Gently bobbing hero images, balanced left/right, safe with scroll motion |
+| **Design lessons** | `DESIGN-LESSONS.md` | Calm hero, balance, no circle crops, soft lighting, phone gaps |
+| **Testing** | `TESTING.md` | Overflow/overlap checks and the gotchas that waste time |
 
 ## Setup (once)
 ```bash
