@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Run every check listed in gate.json, one line each. Full logs go to .toolkit/logs/.
 
-    python3 path/to/gate.py [gate.json]     (run from your project root)
+    python3 path/to/gate.py [gate.json] [--fast] [step_name ...]     (run from your project root)
 
-Each step is {"name": "...", "run": ["cmd", "arg"], "cwd": "optional", "env": {optional}}. Stdlib only.
+Each step is {"name": "...", "run": ["cmd", "arg"], "cwd": "optional", "env": {optional}, "fast": true/false}.
+Pass --fast to run only steps marked "fast": true (or tagged "fast") for a quick inner-loop check.
+Pass one or more step names to run only those steps. Stdlib only; works on Windows, macOS and Linux.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -17,9 +20,42 @@ import time
 from pathlib import Path
 
 
-def main() -> int:
-    config = Path(sys.argv[1] if len(sys.argv) > 1 else "gate.json")
-    steps = json.loads(config.read_text(encoding="utf-8"))["steps"]
+def is_fast(step: dict) -> bool:
+    return bool(step.get("fast")) or "fast" in step.get("tags", [])
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run checks listed in gate.json")
+    parser.add_argument("args", nargs="*", help="[gate.json] [step_name ...]")
+    parser.add_argument("--config", "-c", type=Path, help="Path to gate.json")
+    parser.add_argument("--fast", action="store_true", help="Run only fast steps (\"fast\": true)")
+    ns = parser.parse_args(argv)
+    rest = list(ns.args)
+    if ns.config is None:
+        if rest and (rest[0].endswith(".json") or Path(rest[0]).is_file()):
+            ns.config = Path(rest.pop(0))
+        else:
+            ns.config = Path("gate.json")
+    ns.only = rest
+    return ns
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(errors="replace")
+    args = parse_args(argv)
+    steps = json.loads(args.config.read_text(encoding="utf-8"))["steps"]
+    if args.only:
+        wanted = set(args.only)
+        unknown = [name for name in args.only if name not in {s["name"] for s in steps}]
+        if unknown:
+            print(f"Status: fail: unknown step(s): {', '.join(unknown)}")
+            return 1
+        steps = [s for s in steps if s["name"] in wanted]
+    elif args.fast:
+        steps = [s for s in steps if is_fast(s)]
+        if not steps:
+            print("Status: fail: no steps marked fast in gate.json")
+            return 1
     logs = Path(".toolkit/logs")
     logs.mkdir(parents=True, exist_ok=True)
     failed = 0

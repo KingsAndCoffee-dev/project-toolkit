@@ -17,7 +17,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 
 | I want to | Run or open |
 | --- | --- |
-| Run all my checks | `python3 toolkit/tools/gate.py` (first copy `toolkit/gate.example.json` to `gate.json` and edit it) |
+| Run all my checks | `python3 toolkit/tools/gate.py` (`--fast` for quick checks; start from `toolkit/gate.example.json`) |
 | Check before a commit | `python3 toolkit/tools/tree_check.py` |
 | Check AI instruction files | `python3 toolkit/tools/instruction_check.py` |
 | Stop lint getting worse | `python3 toolkit/tools/lint_ratchet.py` (needs ESLint) |
@@ -29,6 +29,13 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
 | Build a site mockup (3D, scroll, lead form, Wix) | `toolkit/site-kit/README.md` |
+| Audit a website's buttons & links | `electron toolkit/tools/button_map.cjs out https://example.com` |
+| Sync an ICM folder map | `python3 toolkit/tools/folder_map_sync.py --map FOLDER-MAP.md --root ~/Developer --write` |
+| Push only after checks + typed yes | `python3 toolkit/tools/safe_push.py` |
+| Test-merge a branch before pushing | `python3 toolkit/tools/merge_check.py --base main` |
+| Multi-AI vote on shared AI rules | `python3 toolkit/tools/rules_court.py --rules AI-RULES.md --list` |
+| Run a local TODO task batch | `python3 toolkit/tools/todo_batch.py tasks.json --todo TODO.md` |
+| Ask/research/generate via Gemini | `python3 toolkit/tools/gemini_cli.py setup` (then `ask`, `research`, `image`) |
 
 ## Good to know
 

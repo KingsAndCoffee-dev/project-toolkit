@@ -21,5 +21,13 @@ if not test.is_file():
     raise SystemExit(1)
 code = subprocess.run([sys.executable, str(test)]).returncode
 if code == 0:
+    tests_dir = test.parent
+    for unit in sorted(tests_dir.glob("*_test.py")):
+        if unit.name == "virtual_test.py":
+            continue
+        code = subprocess.run([sys.executable, "-m", "unittest", str(unit)]).returncode
+        if code != 0:
+            break
+if code == 0:
     print(f"Next: open {test.parent.parent / 'START-HERE.md'}")
 raise SystemExit(code)

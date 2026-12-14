@@ -100,6 +100,7 @@ def main() -> int:
     parser.add_argument("--profile")
     parser.add_argument("--dry", action="store_true")
     args = parser.parse_args()
+    sys.stdout.reconfigure(errors="replace")
     project = args.project.resolve()
     folders = [project / s for s in args.src] if args.src else [project / s for s in ("src", "client/src", "client", "web") if (project / s).is_dir()][:1] or [project]
     missing = [str(f) for f in folders if not f.is_dir()]
@@ -109,17 +110,17 @@ def main() -> int:
     found = measure(folders)
     name = args.profile or project.name
     target = PROFILES / name / "PROFILE.md"
-    existing = target.read_text() if target.is_file() else ""
+    existing = target.read_text(encoding="utf-8") if target.is_file() else ""
     # judge only against the hand-written part, never against our own last findings
     written = existing[:existing.index(START)] if START in existing else existing
     new = block(found, suggestions(found, written))
     report = project / ".toolkit/design-report.md"
     report.parent.mkdir(exist_ok=True)
-    report.write_text(f"# Design scan: {project.name}\n\nProfile: {target if existing else 'none yet'}\n\n{new}\n")
+    report.write_text(f"# Design scan: {project.name}\n\nProfile: {target if existing else 'none yet'}\n\n{new}\n", encoding="utf-8")
     if not args.dry:
         target.parent.mkdir(parents=True, exist_ok=True)
         heading = f"# {name}: design profile\n\nCreated from a scan of the code. Confirm these choices, then edit freely.\n"
-        target.write_text(merge(existing or heading, new))
+        target.write_text(merge(existing or heading, new), encoding="utf-8")
     print(new)
     print(f"Status: pass: report {report}" + ("" if args.dry else f"; profile {'updated' if existing else 'created'} {target}"))
     return 0

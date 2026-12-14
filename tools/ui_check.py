@@ -91,10 +91,10 @@ def main() -> int:
     if missing:
         print(f"Status: fail: no such folder: {', '.join(missing)}")
         return 1
-    radii = {float(v) for v in json.loads(CONFIG.read_text())["radii"]} if CONFIG.is_file() else set()
+    radii = {float(v) for v in json.loads(CONFIG.read_text(encoding="utf-8"))["radii"]} if CONFIG.is_file() else set()
     found = [(rule, path, number, line) for path in sources(args.folders) for rule, number, line in scan(path, radii)]
     counts = Counter(rule for rule, *_ in found)
-    allowed = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
+    allowed = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.is_file() else None
     worse = [rule for rule in FIXES if allowed is not None and counts[rule] > allowed.get(rule, 0)]
     for rule, path, number, line in found:
         if args.list or allowed is None or rule in worse:
@@ -107,7 +107,7 @@ def main() -> int:
         return 1
     if args.update or allowed is None:
         BASELINE.parent.mkdir(exist_ok=True)
-        BASELINE.write_text(json.dumps({rule: counts[rule] for rule in FIXES}, indent=2) + "\n")
+        BASELINE.write_text(json.dumps({rule: counts[rule] for rule in FIXES}, indent=2) + "\n", encoding="utf-8")
     print(f"Status: pass: {len(found)} known findings")
     return 0
 

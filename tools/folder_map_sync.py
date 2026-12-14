@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Auto-sync the ICM projects table in ~/FOLDER-MAP.md.
+"""Auto-sync an ICM projects table in a Markdown folder map.
 
-Scans ~/Developer for ICM repos (containing AGENTS.md or icm/INDEX.md),
+Scans a workspace directory for ICM repos (containing AGENTS.md or icm/INDEX.md),
 checks git status and stage check.md pass counts, and updates only the
 block between <!-- ICM-AUTO:START --> and <!-- ICM-AUTO:END -->.
+
+    python3 path/to/folder_map_sync.py --map FOLDER-MAP.md --root ~/Developer [--skip NAME ...] [--write]
+
+Stdlib only; works on Windows, macOS and Linux.
 """
+
+from __future__ import annotations
 
 import argparse
 import os
@@ -15,7 +21,7 @@ from datetime import datetime
 from pathlib import Path
 
 HOME = Path.home()
-DEV_DIR = HOME / "Developer"
+DEFAULT_ROOT = HOME / "Developer"
 DEFAULT_MAP = HOME / "FOLDER-MAP.md"
 START_MARKER = "<!-- ICM-AUTO:START -->"
 END_MARKER = "<!-- ICM-AUTO:END -->"
@@ -24,12 +30,10 @@ SKIP_DIRS = {
     ".git", "node_modules", "target", "dist", "build", ".next",
     ".venv", "venv", "__pycache__", ".cache", "coverage",
 }
-SKIP_REPOS = {"Local AI project"}
 
 
 def is_git_worktree(repo_dir: Path) -> bool:
-    git_path = repo_dir / ".git"
-    return git_path.is_file()
+    return (repo_dir / ".git").is_file()
 
 
 def git_status(repo_dir: Path) -> str:
@@ -38,9 +42,9 @@ def git_status(repo_dir: Path) -> str:
     try:
         res = subprocess.run(
             ["git", "-C", str(repo_dir), "status", "--porcelain"],
-            capture_output=True, text=True, timeout=5,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5,
         )
-        lines = [l for l in res.stdout.splitlines() if l.strip()]
+        lines = [line for line in res.stdout.splitlines() if line.strip()]
         return f"dirty ({len(lines)})" if lines else "clean"
     except Exception:
         return "git-error"
@@ -54,7 +58,8 @@ def scan_icm_stages(repo_dir: Path) -> str:
         if "check.md" in files and Path(root).name == "output":
             fp = Path(root) / "check.md"
             try:
-                first_line = fp.read_text(encoding="utf-8", errors="ignore").splitlines()[0].strip()
+                lines = fp.read_text(encoding="utf-8", errors="ignore").splitlines()
+                first_line = lines[0].strip() if lines else ""
             except Exception:
                 first_line = ""
             if first_line.lower().startswith("status: pass"):
@@ -62,20 +67,28 @@ def scan_icm_stages(repo_dir: Path) -> str:
             else:
                 other += 1
     if passed == 0 and other == 0:
-        return "—"
+        return "-"
     if other == 0:
         return f"{passed} pass"
     return f"{passed} pass / {other} open"
 
 
-def find_icm_repos(dev_dir: Path):
-    rows = []
-    if not dev_dir.exists():
+def display_repo(entry: Path) -> str:
+    try:
+        rel = entry.resolve().relative_to(HOME.resolve())
+        return f"`~/{rel.as_posix()}`"
+    except ValueError:
+        return f"`{entry.as_posix()}`"
+
+
+def find_icm_repos(root_dir: Path, skip_repos: set[str]) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    if not root_dir.exists():
         return rows
-    for entry in sorted(dev_dir.iterdir()):
+    for entry in sorted(root_dir.iterdir()):
         if not entry.is_dir() or entry.name.startswith("."):
             continue
-        if entry.name in SKIP_REPOS or is_git_worktree(entry):
+        if entry.name in skip_repos or is_git_worktree(entry):
             continue
         has_index = (entry / "icm" / "INDEX.md").is_file()
         has_agents = (entry / "AGENTS.md").is_file()
@@ -85,7 +98,7 @@ def find_icm_repos(dev_dir: Path):
         if has_index and (entry / "icm" / "_tools" / "status_all.py").is_file():
             start_here = "`icm/INDEX.md`, then `python3 icm/_tools/status_all.py`"
         rows.append({
-            "repo": f"`~/Developer/{entry.name}`",
+            "repo": display_repo(entry),
             "start": start_here,
             "git": git_status(entry),
             "stages": scan_icm_stages(entry),
@@ -93,7 +106,7 @@ def find_icm_repos(dev_dir: Path):
     return rows
 
 
-def render_table(rows) -> str:
+def render_table(rows: list[dict[str, str]]) -> str:
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     lines = [
         START_MARKER,
@@ -108,12 +121,16 @@ def render_table(rows) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Sync ICM projects table in ~/FOLDER-MAP.md")
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(errors="replace")
+    parser = argparse.ArgumentParser(description="Sync an ICM projects table in a Markdown folder map")
     parser.add_argument("--map", type=Path, default=DEFAULT_MAP, help="Path to FOLDER-MAP.md")
-    parser.add_argument("--dev", type=Path, default=DEV_DIR, help="Path to Developer directory")
-    parser.add_argument("--write", action="store_true", help="Write changes to FOLDER-MAP.md")
-    args = parser.parse_args()
+    parser.add_argument("--root", "--dev", dest="root", type=Path, default=DEFAULT_ROOT,
+                        help="Directory containing project repos (default: ~/Developer)")
+    parser.add_argument("--skip", action="append", default=[],
+                        help="Repo folder name to skip (repeatable)")
+    parser.add_argument("--write", action="store_true", help="Write changes to the map file")
+    args = parser.parse_args(argv)
 
     if not args.map.is_file():
         print(f"Error: {args.map} not found", file=sys.stderr)
@@ -124,7 +141,7 @@ def main() -> int:
         print(f"Error: markers {START_MARKER} / {END_MARKER} not found in {args.map}", file=sys.stderr)
         return 1
 
-    rows = find_icm_repos(args.dev)
+    rows = find_icm_repos(args.root, set(args.skip))
     block = render_table(rows)
     pattern = re.compile(re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER), re.DOTALL)
     updated = pattern.sub(block, content, count=1)
