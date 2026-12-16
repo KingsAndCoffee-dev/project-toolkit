@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """GEMINI CLI: cross-platform Gemini helper with OS secret storage, privacy guard and image confirmation.
 
+CONTACTS: generativelanguage.googleapis.com (Google Gemini API) with your own key; sends the text you give it.
+
     python3 path/to/gemini_cli.py setup                     # store GEMINI_API_KEY safely (never printed)
     python3 path/to/gemini_cli.py ask "question"            # quick text answer (or pipe stdin)
     python3 path/to/gemini_cli.py research "question"       # web-grounded answer with source links
     python3 path/to/gemini_cli.py image "prompt" [--out D]  # interactive typed-yes image generation
+
+Answers are saved by answer_cache.py (offline, under .toolkit/answers). Asking the same thing again is served from
+there with no key and no network, labeled with its age and "not verified". Use --fresh to ask again anyway. If you are
+offline and a saved answer has expired, you get it with a warning instead of an error.
 
 Secret lookup order: GEMINI_API_KEY env var -> macOS Keychain / Linux secret-tool / Windows DPAPI / 0600 file.
 Stdlib only; works on Windows, macOS and Linux.
@@ -139,36 +145,13 @@ def cmd_setup() -> int:
     return 0
 
 
-def cmd_ask(question: str, model: str) -> int:
-    q = question.strip() or (sys.stdin.read().strip() if not sys.stdin.isatty() else "")
-    if not q:
-        print('Usage: gemini_cli.py ask "question"', file=sys.stderr)
-        return 2
-    if PRIVATE_RE.search(q):
-        print("Blocked: looks like private money, mail, customer or benefits data.", file=sys.stderr)
-        return 3
-    key = load_key()
-    if not key:
-        print("No Gemini API key found. Run: python3 tools/gemini_cli.py setup (or set GEMINI_API_KEY).", file=sys.stderr)
-        return 5
+def fetch_ask(model: str, q: str, key: str) -> tuple[str, list]:
     data = call_gemini(model, {"contents": [{"parts": [{"text": q}]}]}, key)
     parts = data["candidates"][0]["content"]["parts"]
-    print("".join(p.get("text", "") for p in parts).strip())
-    return 0
+    return "".join(p.get("text", "") for p in parts).strip(), []
 
 
-def cmd_research(question: str, model: str) -> int:
-    q = question.strip()
-    if not q:
-        print('Usage: gemini_cli.py research "question"', file=sys.stderr)
-        return 2
-    if PRIVATE_RE.search(q):
-        print("Blocked: looks like private money, mail, customer or benefits data.", file=sys.stderr)
-        return 3
-    key = load_key()
-    if not key:
-        print("No Gemini API key found. Run: python3 tools/gemini_cli.py setup (or set GEMINI_API_KEY).", file=sys.stderr)
-        return 5
+def fetch_research(model: str, q: str, key: str) -> tuple[str, list]:
     payload = {
         "contents": [{"parts": [{"text": "Research this with web search. Short plain answer first, then details. "
                                          "Use at most 15 sources.\n\nQuestion: " + q}]}],
@@ -176,17 +159,70 @@ def cmd_research(question: str, model: str) -> int:
     }
     data = call_gemini(model, payload, key)
     cand = (data.get("candidates") or [{}])[0]
-    print("".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip())
-    seen: list[tuple[str, str]] = []
+    text = "".join(p.get("text", "") for p in cand.get("content", {}).get("parts", [])).strip()
+    seen: list[list[str]] = []
     for ch in cand.get("groundingMetadata", {}).get("groundingChunks", []):
         w = ch.get("web", {})
         if w.get("uri") and w["uri"] not in [u for _, u in seen]:
-            seen.append((w.get("title", ""), w["uri"]))
-    if seen:
+            seen.append([w.get("title", ""), w["uri"]])
+    return text, seen[:15]
+
+
+def emit(text: str, sources: list) -> None:
+    print(text)
+    if sources:
         print("\nSources:")
-        for i, (title, uri) in enumerate(seen[:15], 1):
+        for i, (title, uri) in enumerate(sources, 1):
             print(f"{i}. {title}  {uri}")
+
+
+def answer(kind: str, question: str, model: str, fresh: bool = False, root: Path | None = None) -> int:
+    """Saved answer first (no key, no network), then the model; every new answer is saved for next time."""
+    import answer_cache
+    q = question.strip() or (sys.stdin.read().strip() if not sys.stdin.isatty() else "")
+    if not q:
+        print(f'Usage: gemini_cli.py {kind} "question"', file=sys.stderr)
+        return 2
+    if PRIVATE_RE.search(q):
+        print("Blocked: looks like private money, mail, customer or benefits data.", file=sys.stderr)
+        return 3
+    root = root or Path.cwd()
+    store = answer_cache.store_dir(root)
+    saved, state = (None, "miss") if fresh else answer_cache.get(root, store, q, kind)
+    if state == "fresh":
+        print(f"[saved answer: {answer_cache.describe(saved)}. Use --fresh to ask again.]\n", file=sys.stderr)
+        emit(saved["answer"], saved["sources"])
+        return 0
+    stale = saved if state == "stale" else answer_cache.find(store, q, kind)[0] if fresh else None
+    key = load_key()
+    if not key:
+        if stale:
+            print(f"[No key, so showing the saved answer: {answer_cache.describe(stale)}]\n", file=sys.stderr)
+            emit(stale["answer"], stale["sources"])
+            return 0
+        print("No Gemini API key found. Run: python3 tools/gemini_cli.py setup (or set GEMINI_API_KEY).", file=sys.stderr)
+        return 5
+    try:
+        text, sources = (fetch_research if kind == "research" else fetch_ask)(model, q, key)
+    except urllib.error.URLError as exc:
+        if stale:
+            print(f"[Offline ({exc.reason}). Showing the saved answer: {answer_cache.describe(stale)}]\n", file=sys.stderr)
+            emit(stale["answer"], stale["sources"])
+            return 0
+        print(f"Could not reach Gemini ({exc.reason}) and nothing is saved for this question.", file=sys.stderr)
+        return 6
+    emit(text, sources)
+    if answer_cache.save(root, store, kind, q, text, sources, model) == "private":
+        print("\n[Not saved: the answer looks like it contains private data.]", file=sys.stderr)
     return 0
+
+
+def cmd_ask(question: str, model: str, fresh: bool = False) -> int:
+    return answer("ask", question, model, fresh)
+
+
+def cmd_research(question: str, model: str, fresh: bool = False) -> int:
+    return answer("research", question, model, fresh)
 
 
 def cmd_image(prompt: str, out_dir: Path, model: str) -> int:
@@ -235,9 +271,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("setup", help="Store GEMINI_API_KEY in your OS secret store")
     p_ask = sub.add_parser("ask", help="Ask Gemini a text question")
     p_ask.add_argument("question", nargs="*")
+    p_ask.add_argument("--fresh", action="store_true", help="ignore the saved answer and ask again")
     p_ask.add_argument("--model", default=os.environ.get("GEMINI_ASK_MODEL", "gemini-2.5-flash"))
     p_res = sub.add_parser("research", help="Web-grounded research with source links")
     p_res.add_argument("question", nargs="*")
+    p_res.add_argument("--fresh", action="store_true", help="ignore the saved answer and ask again")
     p_res.add_argument("--model", default=os.environ.get("GEMINI_RESEARCH_MODEL", "gemini-2.5-flash"))
     p_img = sub.add_parser("image", help="Generate an image (interactive typed-yes required)")
     p_img.add_argument("prompt", nargs="+")
@@ -248,9 +286,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "setup":
         return cmd_setup()
     if args.cmd == "ask":
-        return cmd_ask(" ".join(args.question), args.model)
+        return cmd_ask(" ".join(args.question), args.model, args.fresh)
     if args.cmd == "research":
-        return cmd_research(" ".join(args.question), args.model)
+        return cmd_research(" ".join(args.question), args.model, args.fresh)
     if args.cmd == "image":
         return cmd_image(" ".join(args.prompt), args.out, args.model)
     return 1

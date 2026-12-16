@@ -3,7 +3,7 @@
 
     python3 design_scan.py PROJECT_FOLDER [--src client/src ...] [--profile NAME] [--dry]
 
-The profile is ~/Developer/design/profiles/NAME/PROFILE.md (NAME defaults to the folder name). Missing: it is
+The profile is design-library/profiles/NAME/PROFILE.md (or $TOOLKIT_DESIGN) (NAME defaults to the folder name). Missing: it is
 created from the scan. Existing: only the block between the auto markers is rewritten, so hand-written rules are
 never touched. --dry writes the report only. Report: PROJECT_FOLDER/.toolkit/design-report.md. Stdlib only.
 """
@@ -17,9 +17,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import design_library
 import ui_check
 
-PROFILES = Path.home() / "Developer/design/profiles"
+_lib = design_library.library_dir()
+PROFILES = (_lib / "profiles") if _lib else (design_library.HERE.parent / "design-library" / "profiles")
 START, END = "<!-- design-scan:start -->", "<!-- design-scan:end -->"
 STYLE_SUFFIXES = {".css", ".scss", ".html", ".tsx", ".jsx", ".vue", ".svelte", ".js", ".ts"}
 HEX = re.compile(r"(?<![\w&/])#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")

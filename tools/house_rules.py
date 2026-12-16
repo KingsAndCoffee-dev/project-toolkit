@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """HOUSE RULES: ask a project admin what a new collaborator may do, as yes/no questions on a GitHub issue.
 
+CONTACTS: GitHub, through the `gh` CLI you are signed in with (Issues on your repo).
+
     python3 path/to/house_rules.py ask NEWUSER    opens the question list
     python3 path/to/house_rules.py read 12        shows the answers
 

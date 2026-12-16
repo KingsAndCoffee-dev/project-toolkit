@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Run every check listed in gate.json, one line each. Full logs go to .toolkit/logs/.
 
-    python3 path/to/gate.py [gate.json] [--fast] [--fix] [step_name ...]     (run from your project root)
+    python3 path/to/gate.py [gate.json] [--fast] [step_name ...]     (run from your project root)
 
-Each step is {"name": "...", "run": ["cmd", "arg"], "fix": ["optional"], "hint": "optional", "cwd": "optional", "env": {optional}, "fast": true/false}.
+Each step is {"name": "...", "run": ["cmd", "arg"], "cwd": "optional", "env": {optional}, "fast": true/false}.
 Pass --fast to run only steps marked "fast": true (or tagged "fast") for a quick inner-loop check.
-Pass --fix to run safe "fix" commands on failed steps and re-verify them once.
 Pass one or more step names to run only those steps. Stdlib only; works on Windows, macOS and Linux.
 """
 
@@ -30,7 +29,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("args", nargs="*", help="[gate.json] [step_name ...]")
     parser.add_argument("--config", "-c", type=Path, help="Path to gate.json")
     parser.add_argument("--fast", action="store_true", help="Run only fast steps (\"fast\": true)")
-    parser.add_argument("--fix", action="store_true", help="Run safe fix commands on failed steps and re-verify")
     ns = parser.parse_args(argv)
     rest = list(ns.args)
     if ns.config is None:
@@ -42,29 +40,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return ns
 
 
-def run_cmd(cmd: list[str], step: dict) -> tuple[int, str]:
-    name, *rest = cmd
-    cwd = Path(step.get("cwd", "."))
-    local = cwd / name
-    program = sys.executable if name in ("python", "python3") else (
-        str(local.absolute()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
-    try:
-        done = subprocess.run([program, *rest], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
-                              capture_output=True, text=True, encoding="utf-8", errors="replace")
-        return done.returncode, done.stdout + done.stderr
-    except OSError as exc:
-        return 1, str(exc)
+def work_state(cwd: str | None = None) -> str:
+    """A fingerprint of the files as they are right now (ignores .toolkit), so a later change can be noticed."""
+    import hashlib
+    def git(*a: str) -> str:
+        return subprocess.run(["git", *a, "--", ".", ":(exclude).toolkit"], capture_output=True, text=True, cwd=cwd).stdout
+    return hashlib.sha256((git("status", "--porcelain") + git("diff", "HEAD")).encode()).hexdigest()[:16]
 
 
-def extract_hint(step: dict, output: str, used_fix: bool) -> str | None:
-    if step.get("hint"):
-        return str(step["hint"])
-    for line in output.splitlines():
-        if line.strip().lower().startswith("fix:"):
-            return line.strip()[4:].strip()
-    if step.get("fix") and not used_fix:
-        return f"re-run with --fix {step['name']}"
-    return None
+def write_marker(full: bool, failed: int) -> None:
+    """Record the last run so agent_hooks.py can tell whether a push follows a passing full gate."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", ".", ":(exclude).toolkit"], capture_output=True, text=True).stdout.strip())
+    marker = {"time": time.time(), "head": head, "dirty": dirty, "state": work_state(), "full": full, "passed": failed == 0}
+    Path(".toolkit/last-gate.json").write_text(json.dumps(marker) + "\n", encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -86,29 +75,24 @@ def main(argv: list[str] | None = None) -> int:
     logs = Path(".toolkit/logs")
     logs.mkdir(parents=True, exist_ok=True)
     failed = 0
-    hints: list[tuple[str, str]] = []
     for step in steps:
         started = time.monotonic()
-        code, text = run_cmd(step["run"], step)
+        name, *rest = step["run"]
+        cwd = Path(step.get("cwd", "."))
+        local = cwd / name
+        program = sys.executable if name in ("python", "python3") else (
+            str(local.absolute()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
+        try:
+            done = subprocess.run([program, *rest], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
+            code, text = done.returncode, done.stdout + done.stderr
+        except OSError as exc:
+            code, text = 1, str(exc)
         (logs / f"{step['name']}.log").write_text(text, encoding="utf-8")
-        if code != 0 and args.fix and step.get("fix"):
-            _, fix_text = run_cmd(step["fix"], step)
-            (logs / f"{step['name']}.fix.log").write_text(fix_text, encoding="utf-8")
-            code, text = run_cmd(step["run"], step)
-            (logs / f"{step['name']}.log").write_text(text, encoding="utf-8")
-            label = "fixed" if code == 0 else "STILL FAIL"
-        else:
-            label = "pass" if code == 0 else "FAIL"
-        if code != 0:
-            failed += 1
-            hint = extract_hint(step, text, args.fix)
-            if hint:
-                hints.append((step["name"], hint))
-        print(f"- {label} {step['name']} ({time.monotonic() - started:.0f}s)", flush=True)
-    if hints:
-        print("Next:")
-        for name, hint in hints:
-            print(f"  - {name}: {hint}")
+        failed += code != 0
+        print(f"- {'pass' if code == 0 else 'FAIL'} {step['name']} ({time.monotonic() - started:.0f}s)", flush=True)
+    full = not args.only and not args.fast
+    write_marker(full, failed)
     print(f"Status: {'pass' if not failed else f'fail: {failed} step(s)'}")
     return 1 if failed else 0
 

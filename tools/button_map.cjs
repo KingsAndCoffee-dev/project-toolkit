@@ -1,4 +1,5 @@
 // Button map for a website: list every button and link (where it goes, size) and flag problems.
+// CONTACTS: loads the website you name, then requests each http(s) link it finds (GET only) to check status.
 // Read-only: it never clicks or types, and every non-GET request is blocked (no bookings, forms or visit beacons).
 // Use: electron button_map.cjs OUT_DIR URL [URL...]
 const { app, BrowserWindow, session } = require('electron'), fs = require('fs'), path = require('path');

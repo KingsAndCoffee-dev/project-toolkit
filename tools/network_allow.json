@@ -1,0 +1,13 @@
+{
+  "button_map.cjs": "loads the site you audit and GET-checks its links",
+  "element_map.cjs": "loads the page you name in a local headless browser",
+  "researcher.py": "keyword searches of GitHub, arXiv and Hacker News, only when switched on",
+  "ui_render.cjs": "loads the page you name in a local headless browser",
+  "called_it.py": "GitHub Issues via gh",
+  "house_rules.py": "GitHub Issues via gh",
+  "gemini_cli.py": "Google Gemini API with your own key",
+  "rules_court.py": "local claude and agy CLIs, which send rule text to their providers",
+  "safe_push.py": "git push to your remote after a typed yes",
+  "toolkit_ui.py": "listens on 127.0.0.1 only (random port, secret link); contacts nothing",
+  "library.py": "fetches a tool only when you run `add --url` (https, size-capped); everything else is offline"
+}

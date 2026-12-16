@@ -1,0 +1,20 @@
+{
+  "name": "scrolltide-ui",
+  "kind": "skill",
+  "source": "https://github.com/scrolltide/ui-skill",
+  "commit": "84913d3588eab8b04edaa9c920f1ef6587aa7403",
+  "retrieved": "2026-12-16",
+  "licence": "MIT",
+  "summary": "use when building dashboards and app screens whose numbers add up: seeded data, SVG charts, sortable tables, light and dark tokens",
+  "tags": [
+    "dashboard",
+    "chart",
+    "table",
+    "admin",
+    "analytics",
+    "svg",
+    "app",
+    "screen"
+  ],
+  "excluded": ""
+}

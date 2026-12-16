@@ -14,14 +14,13 @@ Learned building a real service-business site. Each one is a rule plus the reaso
 ## Images and characters
 - **Don't trap characters in circles.** Circles crop feet and heads and look like avatars. Let them stand free.
 - **Render stills with a transparent background** so they sit on any section color, on phones too.
-- **Light softly.** Bright, flat key light washes out whites. Lower the exposure. Use a warm key, cool rim and soft room light
+- **Light softly.** Bright, flat key light washes out whites. Lower exposure, warm key, cool rim, soft room light
   (the defaults in `live3d`).
 - **Keep a picture fallback for every 3D scene.** It shows first, and stays for reduced motion, data saver and low battery.
 
 ## Layout
 - **Check phones for empty gaps.** Pinned (sticky) sections often leave a screen of blank space on phones:
-  use `height:100svh` on the hero.
-  On small screens, start pinned content at the top.
+  use `height:100svh` on the hero and start pinned content at the top on small screens.
 - **Nothing overflows its box** at 375, 768, 1280 and 1440 wide. Use `minmax(0,1fr)` and `min-width:0` in grids.
 - **No pill shapes;** colors come from named tokens (the toolkit's ROAST check enforces both).
 - **Sliding word bands must end with the last word fully visible** (`patterns/word-band.js`).

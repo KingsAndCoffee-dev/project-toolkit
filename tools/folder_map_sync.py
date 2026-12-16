@@ -5,7 +5,7 @@ Scans a workspace directory for ICM repos (containing AGENTS.md or icm/INDEX.md)
 checks git status and stage check.md pass counts, and updates only the
 block between <!-- ICM-AUTO:START --> and <!-- ICM-AUTO:END -->.
 
-    python3 path/to/folder_map_sync.py --map FOLDER-MAP.md --root ~/Developer [--skip NAME ...] [--write]
+    python3 path/to/folder_map_sync.py --map FOLDER-MAP.md --root ./projects [--skip NAME ...] [--write]
 
 Stdlib only; works on Windows, macOS and Linux.
 """
@@ -21,8 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 HOME = Path.home()
-DEFAULT_ROOT = HOME / "Developer"
-DEFAULT_MAP = HOME / "FOLDER-MAP.md"
+DEFAULT_ROOT = Path.cwd()
+DEFAULT_MAP = Path("FOLDER-MAP.md")
 START_MARKER = "<!-- ICM-AUTO:START -->"
 END_MARKER = "<!-- ICM-AUTO:END -->"
 
@@ -126,7 +126,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sync an ICM projects table in a Markdown folder map")
     parser.add_argument("--map", type=Path, default=DEFAULT_MAP, help="Path to FOLDER-MAP.md")
     parser.add_argument("--root", "--dev", dest="root", type=Path, default=DEFAULT_ROOT,
-                        help="Directory containing project repos (default: ~/Developer)")
+                        help="Directory containing project repos (default: current directory)")
     parser.add_argument("--skip", action="append", default=[],
                         help="Repo folder name to skip (repeatable)")
     parser.add_argument("--write", action="store_true", help="Write changes to the map file")

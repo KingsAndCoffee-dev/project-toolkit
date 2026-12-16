@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """SAFE PUSH: run gate checks, preview unpushed commits, require typed 'yes', then push.
 
+CONTACTS: your git remote, only when you type yes (a plain `git push`, never forced).
+
     python3 path/to/safe_push.py [--branch NAME] [--remote origin] [--gate gate.json] [--fast] [--skip-gate]
 
 Pushes only the current branch. Never force-pushes. Stdlib only; works on Windows, macOS and Linux.

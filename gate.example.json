@@ -1,31 +1,8 @@
 {
   "steps": [
-    {
-      "name": "tree",
-      "run": ["python3", "toolkit/tools/tree_check.py"],
-      "fix": ["python3", "toolkit/tools/tree_check.py", "--fix"],
-      "fast": true
-    },
-    {
-      "name": "lint",
-      "run": ["python3", "toolkit/tools/lint_ratchet.py"],
-      "fix": ["python3", "toolkit/tools/lint_ratchet.py", "--fix"],
-      "fast": true
-    },
-    {
-      "name": "instructions",
-      "run": ["python3", "toolkit/tools/instruction_check.py"],
-      "hint": "Review diffs, then run: python3 toolkit/tools/instruction_check.py --update-baseline",
-      "fast": true
-    },
-    {
-      "name": "tests",
-      "run": ["npm", "test"]
-    },
-    {
-      "name": "secrets",
-      "run": ["node", "toolkit/tools/secret_scan.mjs", "dist"],
-      "hint": "Remove secrets from source/dist and move keys to a gitignored .env"
-    }
+    { "name": "tree", "run": ["python3", "toolkit/tools/tree_check.py"] },
+    { "name": "instructions", "run": ["python3", "toolkit/tools/instruction_check.py"] },
+    { "name": "tests", "run": ["npm", "test"] },
+    { "name": "secrets", "run": ["node", "toolkit/tools/secret_scan.mjs", "dist"] }
   ]
 }

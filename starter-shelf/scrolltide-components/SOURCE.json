@@ -1,0 +1,20 @@
+{
+  "name": "scrolltide-components",
+  "kind": "skill",
+  "source": "https://github.com/scrolltide/components-skill",
+  "commit": "2f869bedb5f65d50bbc3a8a0c1e3c846d62d374a",
+  "retrieved": "2026-12-16",
+  "licence": "MIT",
+  "summary": "use when building interactive UI components with springs, pointer physics, canvas or WebGL: tilting cards, carousels, toggles",
+  "tags": [
+    "component",
+    "interactive",
+    "spring",
+    "react",
+    "canvas",
+    "drag",
+    "button",
+    "animation"
+  ],
+  "excluded": ""
+}

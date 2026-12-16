@@ -1,0 +1,15 @@
+# Copy to .github/workflows/kingsguard.yml in your project. Fails a pull request that changes
+# agent instruction files without an updated, reviewed baseline.
+name: kingsguard
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  instructions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 toolkit/tools/instruction_check.py
+      - run: python3 toolkit/tools/tree_check.py

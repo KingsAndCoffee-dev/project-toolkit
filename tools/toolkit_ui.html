@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Toolkit</title>
+<link rel="manifest" href="/manifest.webmanifest?t=__TOKEN__">
+<link rel="icon" href="/icon.svg?t=__TOKEN__" type="image/svg+xml">
+<style>
+  :root {
+    --canvas:#DFE3D6;
+    --surface:#F5F6F1;
+    --surface-soft:#E9ECE0;
+    --surface-tint:#EAF5A6;
+    --ink:#14171A;
+    --muted:#454B3F;
+    --line:#C9CFBD;
+    --line-strong:#8E9680;
+    --accent:#3F5A10;
+    --accent-hover:#566342;
+    --accent-ink:#FFFFFF;
+    --accent-soft:#DCF262;
+    --on-primary:#DCF262;
+    --focus:#0B57D0;
+    --good:#1D6B3A;
+    --good-soft:#DCEBD9;
+    --warn:#7A5200;
+    --warn-soft:#F1E7C4;
+    --bad:#A3201A;
+    --bad-soft:#F3D9D4;
+    --radius-sm:6px;
+    --radius:10px;
+    --radius-lg:14px;
+    --shadow:0 1px 2px 0 rgba(24,22,20,.05), 0 8px 20px -12px rgba(24,22,20,.08);
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
+  :root[data-theme=dark] {
+    color-scheme:dark;
+    --canvas:#14110E; --surface:#1D1915; --surface-soft:#25201B; --surface-tint:#2B241C;
+    --ink:#F3ECE2; --muted:#B5A998; --line:#342E27; --line-strong:#4F473C;
+    --accent:#E8A33D; --accent-hover:#F0B456; --accent-ink:#16110E; --accent-soft:#3A2E1C; --on-primary:#16110E;
+    --focus:#7AB0FF; --good:#7FCB7A; --good-soft:#1E2E21; --warn:#E8B24A; --warn-soft:#33281A; --bad:#F08A82; --bad-soft:#3A1F1D;
+    --shadow:0 1px 2px 0 rgba(0,0,0,.4), 0 8px 20px -12px rgba(0,0,0,.6);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--canvas); }
+  [hidden] { display:none !important; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+
+  h1 { font-size:clamp(26px,3.2vw,36px); line-height:1.12; letter-spacing:-.025em; font-weight:800; margin:0 0 6px; text-wrap:balance; }
+  h2 { font-size:clamp(20px,2.2vw,24px); line-height:1.18; letter-spacing:-.02em; font-weight:800; margin:0 0 6px; text-wrap:balance; }
+  h3 { font-size:16px; line-height:1.3; font-weight:700; margin:0; }
+  p { margin:0 0 10px; text-wrap:pretty; }
+  .hint { color:var(--muted); font-size:15px; }
+
+  /* Controls */
+  label.field { display:block; font-weight:700; font-size:15px; margin-bottom:6px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input[type=text] {
+    flex:1; min-width:180px; min-height:44px; padding:8px 12px; font:inherit;
+    border:1px solid var(--line-strong); border-radius:var(--radius); background:var(--surface); color:var(--ink);
+  }
+  input[type=text]:focus { border-color:var(--ink); }
+  button {
+    min-height:44px; padding:8px 16px; font:inherit; font-size:15px; font-weight:700;
+    border:1px solid var(--line-strong); border-radius:var(--radius);
+    background:var(--surface); color:var(--ink); cursor:pointer;
+    transition:background-color 120ms var(--ease), border-color 120ms var(--ease), transform 80ms;
+  }
+  button:hover:not(:disabled) { background:var(--surface-soft); border-color:var(--ink); }
+  button:active:not(:disabled) { transform:translateY(1px); }
+  button.primary, .sw button[aria-checked=true] {
+    background:var(--ink); border-color:var(--ink); color:var(--on-primary);
+  }
+  button.primary:hover:not(:disabled), .sw button[aria-checked=true]:hover:not(:disabled) {
+    background:var(--accent); border-color:var(--accent); color:var(--accent-ink);
+  }
+  button.ghost { background:transparent; border-color:var(--line); }
+  button.ghost:hover:not(:disabled) { background:var(--surface); border-color:var(--line-strong); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+
+  /* Start view & Setup wizard */
+  .start, .wiz { max-width:920px; margin:0 auto; padding:40px 20px 80px; position:relative; }
+  .brand-line { font-size:15px; font-weight:700; color:var(--accent); letter-spacing:.01em; margin-bottom:8px; }
+  .start h1 { font-size:clamp(32px,4.4vw,46px); }
+  .start .lead, .wiz .lead { font-size:17px; color:var(--muted); max-width:44em; }
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:24px 0; }
+  button.choice {
+    display:flex; flex-direction:column; align-items:flex-start; gap:8px; text-align:left;
+    min-height:156px; padding:22px; border-radius:var(--radius-lg); box-shadow:var(--shadow);
+  }
+  button.choice b { font-size:clamp(22px,2.5vw,28px); line-height:1.12; letter-spacing:-.02em; }
+  button.choice span { font-size:15px; font-weight:500; color:var(--muted); text-wrap:balance; }
+  button.choice.primary span { color:var(--surface-soft); }
+  button.choice .go-word { margin-top:auto; font-weight:700; color:var(--accent); }
+  button.choice.primary .go-word { color:var(--on-primary); }
+  @media (max-width:640px) { .choices { grid-template-columns:1fr; } button.choice { min-height:130px; } }
+
+  .panel {
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg);
+    padding:24px; box-shadow:var(--shadow);
+  }
+  .recent { display:grid; grid-template-columns:1fr auto; gap:2px 12px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+  .recent:last-child { border-bottom:0; padding-bottom:0; }
+  .recent b { overflow-wrap:anywhere; }
+  .recent span { grid-column:1; color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+  .recent button { grid-column:2; grid-row:1 / span 2; }
+
+  .wiz .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  ol.stepper { list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; padding:0; }
+  ol.stepper li {
+    display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px;
+    border-radius:var(--radius); background:var(--surface); border:1px solid var(--line); font-size:15px; font-weight:700;
+  }
+  ol.stepper li i {
+    font-style:normal; width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+    border-radius:var(--radius-sm); background:var(--surface-soft); font-size:14px;
+  }
+  ol.stepper li[aria-current=step] { background:var(--accent-soft); border-color:var(--accent); }
+  ol.stepper li[aria-current=step] i { background:var(--accent); color:var(--accent-ink); }
+  ol.stepper li.done { background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  ol.stepper li.done i { background:var(--surface); color:var(--ink); }
+  #wizBody:focus, #startTitle:focus, #wizHead:focus, #result:focus { outline:none; }
+  .wiz .field-row { margin:14px 0; }
+  .wiz .navrow { display:flex; justify-content:space-between; gap:12px; margin-top:20px; flex-wrap:wrap; }
+  .callout { background:var(--surface-tint); border-left:4px solid var(--accent); border-radius:var(--radius-sm); padding:12px 16px; margin:14px 0; }
+  .tick { display:flex; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .tick:last-of-type { border-bottom:0; }
+  .tick b { flex:none; }
+
+  /* Workspace shell */
+  .shell { max-width:1180px; margin:0 auto; padding:20px 20px 80px; }
+  .appbar {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px;
+    padding-bottom:16px; border-bottom:1px solid var(--line);
+  }
+  .proj-lockup { display:flex; align-items:center; gap:12px; min-width:0; }
+  .avatar {
+    flex:none; width:44px; height:44px; border-radius:50%; background:var(--ink); color:var(--on-primary);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px;
+  }
+  .proj-meta { min-width:0; }
+  .proj-meta .kicker { font-size:14px; color:var(--muted); font-weight:600; display:block; line-height:1.2; }
+  .proj-meta strong { font-size:20px; font-weight:800; letter-spacing:-.02em; display:block; overflow-wrap:anywhere; }
+  .folder-bar { display:flex; flex:1 1 380px; max-width:600px; gap:8px; align-items:center; }
+  .theme-btn { flex:none; }
+  .start .theme-btn { position:absolute; top:16px; right:16px; }
+  .folder-bar label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+  /* Focused tab bar */
+  .tabs {
+    display:flex; gap:6px; overflow-x:auto; padding:12px 0; margin-bottom:16px;
+    border-bottom:1px solid var(--line);
+  }
+  .tab {
+    flex:none; min-height:44px; padding:8px 16px; border:1px solid transparent; border-radius:var(--radius);
+    background:transparent; color:var(--muted); font-weight:700; font-size:15px; white-space:nowrap;
+  }
+  .tab:hover:not(:disabled) { background:var(--surface); color:var(--ink); border-color:var(--line); }
+  .tab[aria-selected=true] {
+    background:var(--surface); color:var(--ink); border-color:var(--line-strong); box-shadow:var(--shadow);
+  }
+  .tab .count {
+    display:inline-block; margin-left:6px; padding:1px 7px; border-radius:var(--radius-sm);
+    background:var(--accent-soft); color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums;
+  }
+
+  /* Overview tab layout */
+  .overview-top {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
+    padding-bottom:20px; border-bottom:1px solid var(--line);
+  }
+  .hero-copy { flex:1 1 300px; }
+  .hero-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .meter-wrap { width:100%; display:flex; align-items:center; gap:12px; margin-top:4px; }
+  .meter { flex:1; height:8px; background:var(--canvas); border-radius:var(--radius-sm); overflow:hidden; }
+  .meter i { display:block; height:100%; width:100%; background:var(--accent); transform-origin:left; transform:scaleX(var(--done,0)); transition:transform .35s var(--ease); }
+  .meter-label { font-size:14px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+  /* Single clean 4-step checklist (de-boxed: hairlines, no card-in-card) */
+  ol.steps { list-style:none; margin:8px 0 0; padding:0; }
+  .step {
+    display:grid; grid-template-columns:44px 1fr auto; gap:2px 14px; align-items:center;
+    padding:16px 0; border-bottom:1px solid var(--line);
+  }
+  .step:last-child { border-bottom:0; padding-bottom:4px; }
+  .num {
+    grid-row:1 / span 2; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
+    font-weight:800; background:var(--surface-soft); border:1px solid var(--line); border-radius:var(--radius);
+  }
+  .step[aria-current=step] .num { background:var(--accent-soft); border-color:var(--accent); color:var(--ink); }
+  .step.done .num { background:var(--ink); border-color:var(--ink); color:var(--surface); }
+  .what { display:flex; flex-wrap:wrap; align-items: baseline; gap:8px; font-weight:700; font-size:16px; }
+  .badge { font-size:14px; font-weight:700; color:var(--muted); }
+  .step.done .badge { color:var(--good); }
+  .step[aria-current=step] .badge { color:var(--accent); }
+  .desc { grid-column:2; color:var(--muted); font-size:15px; }
+  .go { grid-column:3; grid-row:1 / span 2; }
+  @media (max-width:600px) {
+    .step { grid-template-columns:44px 1fr; }
+    .go { grid-column:2; grid-row:auto; justify-self:start; margin-top:8px; }
+  }
+
+  /* Overview metrics strip + live progress split */
+  .overview-grid { display:grid; grid-template-columns:7fr 5fr; gap:16px; margin-top:16px; align-items:start; }
+  @media (max-width:900px) { .overview-grid { grid-template-columns:1fr; } }
+
+  .stats-list { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding-bottom:16px; border-bottom:1px solid var(--line); }
+  @media (max-width:520px) { .stats-list { grid-template-columns:1fr; } }
+  .stat-cell { display:flex; flex-direction:column; gap:2px; }
+  .stat-cell .lbl { font-size:14px; font-weight:600; color:var(--muted); }
+  .stat-cell .big { font-size:30px; line-height:1.1; font-weight:800; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .stat-cell .sub { font-size:14px; color:var(--muted); }
+  .stat-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+
+  .spark-box { margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+  .spark-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .spark { color:var(--accent); width:100%; height:48px; display:block; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:var(--radius-sm); background:var(--surface-tint); color:var(--ink); font-size:14px; font-weight:700; }
+
+  /* Live progress */
+  .prog .phase { display:grid; grid-template-columns:84px 1fr; gap:4px 12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+  .prog .phase:last-child { border-bottom:0; }
+  .prog .chip { text-align:center; padding:2px 8px; border-radius:var(--radius-sm); font-size:14px; font-weight:700; background:var(--surface-soft); }
+  .prog .chip.done { background:var(--good-soft); color:var(--good); }
+  .prog .chip.doing { background:var(--accent-soft); color:var(--ink); }
+  .prog .chip.blocked { background:var(--bad-soft); color:var(--bad); }
+  .prog .chip.todo { color:var(--muted); }
+  .prog .note { grid-column:2; color:var(--muted); font-size:14px; }
+  .bar { grid-column:2; height:8px; background:var(--canvas); border-radius:var(--radius-sm); overflow:hidden; }
+  .bar i { display:block; height:100%; width:var(--w,0%); background:var(--ink); border-radius:var(--radius-sm); transition:width .35s var(--ease); }
+  .bar.doing i { background:var(--accent); }
+  .prog .feed { margin:8px 0 0; padding:0; list-style:none; max-height:220px; overflow:auto; }
+  .prog .feed li { padding:6px 0; font-size:14px; border-bottom:1px solid var(--line); }
+  .prog .feed li:last-child { border-bottom:0; }
+  .prog .who { font-weight:700; margin-right:6px; }
+  .prog time { color:var(--muted); margin-right:8px; font-variant-numeric:tabular-nums; }
+
+  /* Action bar inside secondary tabs */
+  .subbar { display:flex; flex-wrap:wrap; gap:8px; padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--line); }
+  .subbar button[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); color:var(--ink); }
+
+  /* Results & outputs */
+  #result { margin-top:16px; scroll-margin-top:16px; }
+  #result:empty { display:none; }
+  .out-box:empty { display:none; }
+  .banner { border-left:6px solid var(--line-strong); padding:4px 0 4px 14px; margin-bottom:14px; }
+  .banner.good { border-color:var(--good); }
+  .banner.warn { border-color:var(--warn); }
+  .banner.bad { border-color:var(--bad); }
+  .banner .word { font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+  .good .word { color:var(--good); }
+  .warn .word { color:var(--warn); }
+  .bad .word { color:var(--bad); }
+  .banner h2 { margin:0; }
+  .item { border-left:3px solid var(--line-strong); padding:4px 0 4px 12px; margin:12px 0; }
+  .item.good { border-color:var(--good); }
+  .item.warn { border-color:var(--warn); }
+  .item.bad { border-color:var(--bad); }
+  .item b { display:block; }
+  .item div { white-space:pre-line; font-size:15px; }
+  .item .fix { font-weight:600; margin-top:2px; }
+  .item .more { margin-top:8px; }
+  .swatch { width:44px; height:44px; border:1px solid var(--line-strong); border-radius:var(--radius); display:inline-block; vertical-align:middle; margin-right:12px; }
+  pre {
+    white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface-soft); border:1px solid var(--line);
+    border-radius:var(--radius); padding:12px; margin:0 0 12px; font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;
+  }
+  pre.file { max-height:320px; overflow:auto; }
+  details { margin:12px 0; border-bottom:1px solid var(--line); padding-bottom:10px; }
+  details:last-child { border-bottom:0; }
+  summary { cursor:pointer; font-weight:700; min-height:44px; display:flex; align-items:center; }
+  .approve { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 4px; padding-top:14px; border-top:1px solid var(--line); }
+  .check { display:flex; align-items:center; gap:12px; flex:1 1 100%; cursor:pointer; font-weight:600; }
+  .check input { flex:none; width:44px; height:44px; margin:0; accent-color:var(--ink); }
+  .next { margin-top:16px; }
+
+  /* Switches & Feature catalog */
+  .group { font-size:14px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:20px 0 6px; }
+  .group:first-child { margin-top:4px; }
+  .sw { display:grid; grid-template-columns:1fr auto; gap:2px 16px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+  .sw:last-child { border-bottom:0; }
+  .sw .desc { grid-column:1; }
+  .sw button { grid-column:2; grid-row:1 / span 2; min-width:88px; }
+  .busy { color:var(--muted); padding:8px 0; }
+
+  .find-row { margin:8px 0 12px; }
+  .feat { display:grid; grid-template-columns:1fr auto; gap:4px 14px; padding:14px 0; border-bottom:1px solid var(--line); align-items:center; }
+  .feat:last-child { border-bottom:0; }
+  .feat .desc { grid-column:1; }
+  .feat code { grid-column:1; font:14px/1.4 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:anywhere; color:var(--muted); }
+  .feat .acts { grid-column:2; grid-row:1 / span 3; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  @media (max-width:600px) { .feat { grid-template-columns:1fr; } .feat .acts { grid-column:1; grid-row:auto; justify-content:flex-start; margin-top:6px; } }
+
+  dl { margin:0; }
+  dt { font-weight:700; margin-top:12px; }
+  dd { margin:2px 0 0; color:var(--muted); font-size:15px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .meter i, .bar i, button { transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="startView" class="start" hidden>
+  <button class="theme-btn ghost" data-theme-toggle type="button">Dark mode</button>
+  <p class="brand-line">Project Toolkit</p>
+  <h1 id="startTitle" tabindex="-1">Welcome</h1>
+  <p class="lead">Keeps your project safe to share and helps your AI tools work faster. Everything stays on your computer.</p>
+  <div class="choices">
+    <button class="choice primary" id="chooseNew" type="button">
+      <b>New project</b>
+      <span>Start from scratch. The toolkit creates the folder and sets up protection.</span>
+      <span class="go-word">Start a new project</span>
+    </button>
+    <button class="choice" id="chooseExisting" type="button">
+      <b>Existing project</b>
+      <span>Pick a folder you already have. The toolkit checks it and sets it up.</span>
+      <span class="go-word">Choose my folder</span>
+    </button>
+  </div>
+  <section class="panel" id="welcomeBack" aria-labelledby="backHeading" hidden>
+    <h2 id="backHeading">Recent projects</h2>
+    <p class="hint">Pick up where you left off.</p>
+    <div id="recentList"></div>
+  </section>
+  <p class="hint" id="firstTime" hidden>First time here? Choose New project or Existing project for a quick guided setup.</p>
+</div>
+
+<div id="wizard" class="wiz" hidden>
+  <div class="topbar"><button id="wizBack" type="button">Back to start</button><span class="hint" id="wizWhere"></span></div>
+  <ol class="stepper" id="wizSteps" aria-label="Setup steps"></ol>
+  <section class="panel" aria-labelledby="wizHead">
+    <h2 id="wizHead" tabindex="-1"></h2>
+    <div id="wizBody" aria-live="polite" tabindex="-1"></div>
+    <div class="navrow"><button id="wizPrev" type="button">Back</button><button id="wizNext" class="primary" type="button">Next</button></div>
+  </section>
+</div>
+
+<div class="shell" id="shell" hidden>
+  <header class="appbar">
+    <div class="proj-lockup">
+      <span class="avatar" id="avatar" aria-hidden="true">P</span>
+      <div class="proj-meta">
+        <span class="kicker">Project Toolkit</span>
+        <strong id="projName">Your project</strong>
+      </div>
+    </div>
+    <div class="folder-bar">
+      <label id="folderLabel" for="folder">Project folder</label>
+      <input id="folder" type="text" value="__FOLDER__" autocomplete="off" spellcheck="false" aria-label="Project folder path">
+      <button id="browse" type="button">Browse</button>
+      <button id="switchProj" class="ghost" type="button">Switch</button>
+      <button class="theme-btn ghost" data-theme-toggle type="button">Dark mode</button>
+    </div>
+  </header>
+  <p id="state" class="hint" aria-live="polite"></p>
+
+  <nav class="tabs" role="tablist" aria-label="Toolkit sections">
+    <button class="tab" role="tab" id="tabBtn-overview" aria-selected="true" aria-controls="tab-overview" data-tab="overview" type="button">Overview</button>
+    <button class="tab" role="tab" id="tabBtn-design" aria-selected="false" aria-controls="tab-design" data-tab="design" type="button">Design</button>
+    <button class="tab" role="tab" id="tabBtn-library" aria-selected="false" aria-controls="tab-library" data-tab="library" type="button">Library &amp; Wishlist <span class="count" id="tabWaitCount" hidden>0</span></button>
+    <button class="tab" role="tab" id="tabBtn-settings" aria-selected="false" aria-controls="tab-settings" data-tab="settings" type="button">Settings</button>
+    <button class="tab" role="tab" id="tabBtn-tools" aria-selected="false" aria-controls="tab-tools" data-tab="tools" type="button">All Tools &amp; Guide</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: OVERVIEW -->
+    <div id="tab-overview" role="tabpanel" aria-labelledby="tabBtn-overview">
+      <section class="panel" aria-labelledby="heroTitle">
+        <div class="overview-top">
+          <div class="hero-copy">
+            <h1 id="heroTitle">Ready to check</h1>
+            <p class="hint">Follow the four steps in order. Everything runs locally on your Mac.</p>
+          </div>
+          <div class="hero-actions">
+            <button data-run="health" type="button">Health check</button>
+            <button id="nextBtn" class="primary" type="button" disabled>Choose a folder first</button>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+            <span class="meter-label" id="meterText">0 of 4 steps done</span>
+          </div>
+        </div>
+        <ol class="steps" id="steps"></ol>
+      </section>
+
+      <section id="result" class="panel" aria-live="polite" tabindex="-1"></section>
+
+      <div class="overview-grid">
+        <section id="progress" class="panel prog" aria-labelledby="progHeading">
+          <h2 id="progHeading">Live progress</h2>
+          <p class="hint" id="progHint">Phases your AI is working through and recent toolkit actions.</p>
+          <div id="progPlan"></div>
+          <h3 class="group">Latest activity</h3>
+          <ul class="feed" id="progFeed" aria-live="polite" tabindex="0" aria-label="Latest activity"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="summaryHeading">
+          <h2 id="summaryHeading">Shelf &amp; savings</h2>
+          <p class="hint">Offline tools, pending approvals, and 7-day lookup activity.</p>
+          <div class="stats-list">
+            <div class="stat-cell">
+              <span class="lbl" id="miniWait">Waiting OK</span>
+              <span class="big" id="ovWait">0</span>
+              <span class="sub" id="ovWaitText">nothing waiting</span>
+            </div>
+            <div class="stat-cell">
+              <span class="lbl" id="miniLib">Approved</span>
+              <span class="big" id="ovLib">0</span>
+              <span class="sub" id="ovLibText">approved by you</span>
+            </div>
+            <div class="stat-cell">
+              <span class="lbl" id="miniWish">Open wishes</span>
+              <span class="big" id="ovWish">0</span>
+              <span class="sub">unmatched tasks</span>
+            </div>
+          </div>
+          <div class="stat-actions">
+            <button data-goto="library" data-sub="wishlist" type="button">Review wishlist</button>
+            <button data-goto="library" data-sub="library" type="button">Open library</button>
+          </div>
+          <div class="spark-box">
+            <div class="spark-head">
+              <span class="lbl" id="miniAct"><strong>Last 7 days</strong></span>
+              <span class="tag" id="ovTag">0 lookups answered offline</span>
+            </div>
+            <svg id="spark" class="spark" role="img" aria-label="Activity per day for the last 7 days" viewBox="0 0 140 48" preserveAspectRatio="none"></svg>
+            <p class="hint" id="ovTokens"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: DESIGN -->
+    <div id="tab-design" role="tabpanel" aria-labelledby="tabBtn-design" hidden>
+      <section class="panel" aria-labelledby="designHeading">
+        <h2 id="designHeading">Design &amp; 3D checks</h2>
+        <p class="hint">Project taste briefs, material presets, source CSS/UI rule checks, and 3D model budgets. Read-only.</p>
+        <div class="subbar" id="designBar">
+          <button data-panel="designOut" data-act="design" aria-pressed="true" type="button">Design library</button>
+          <button data-panel="designOut" data-act="materials" aria-pressed="false" type="button">Material surfaces</button>
+          <button data-panel="designOut" data-act="rules" aria-pressed="false" type="button">Check code design rules</button>
+          <button data-panel="designOut" data-act="models" aria-pressed="false" type="button">Check 3D models (.glb)</button>
+        </div>
+        <div id="designOut" class="out-box" aria-live="polite" tabindex="-1"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: LIBRARY & WISHLIST -->
+    <div id="tab-library" role="tabpanel" aria-labelledby="tabBtn-library" hidden>
+      <section class="panel" aria-labelledby="offHeading">
+        <h2 id="offHeading">Library, saved answers &amp; wishlist</h2>
+        <p class="hint">Approved tools and cached answers run offline for zero tokens. New proposals wait here for your OK.</p>
+        <div class="subbar" id="libBar">
+          <button data-panel="libOut" data-act="wishlist" aria-pressed="true" type="button">Wishlist &amp; approvals</button>
+          <button data-panel="libOut" data-act="library" aria-pressed="false" type="button">Tool library</button>
+          <button data-panel="libOut" data-act="answers" aria-pressed="false" type="button">Saved answers</button>
+          <button data-panel="libOut" data-act="starter" aria-pressed="false" type="button">Add starter skills</button>
+        </div>
+        <div id="libOut" class="out-box" aria-live="polite" tabindex="-1"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: SETTINGS -->
+    <div id="tab-settings" role="tabpanel" aria-labelledby="tabBtn-settings" hidden>
+      <section class="panel" aria-labelledby="setHeading">
+        <h2 id="setHeading">Settings</h2>
+        <p class="hint">Switch automatic hooks, saved-answer lookups, design hints, and individual stored tools on or off.</p>
+        <div id="settingsOut" class="out-box" aria-live="polite" tabindex="-1"></div>
+      <section class="card" aria-labelledby="prefsHeading">
+        <h3 id="prefsHeading">Toolkit Preferences</h3>
+        <div id="prefsBox"></div>
+      </section>
+      </section>
+    </div>
+
+    <!-- TAB 5: ALL TOOLS & GUIDE -->
+    <div id="tab-tools" role="tabpanel" aria-labelledby="tabBtn-tools" hidden>
+      <section class="panel" aria-labelledby="featHeading">
+        <h2 id="featHeading">All tools &amp; commands</h2>
+        <p class="hint">Search every tool in the kit. Run read-only views directly or copy the terminal command.</p>
+        <div class="find-row">
+          <label class="field" for="find">Search tools</label>
+          <input id="find" type="text" autocomplete="off" placeholder="for example: push, design, secrets, 3d">
+        </div>
+        <div id="featList"></div>
+        <p id="featNone" class="hint" hidden>Nothing matches. Try a shorter word.</p>
+      </section>
+
+      <section class="panel" style="margin-top:16px" aria-labelledby="guideHeading">
+        <h2 id="guideHeading">How it works &amp; routine</h2>
+        <div id="guideBody"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ---- theme: follows the system until you choose; the choice is remembered ---- */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelectorAll("[data-theme-toggle]").forEach(b => {
+    b.textContent = t === "dark" ? "Light mode" : "Dark mode";
+    b.setAttribute("aria-pressed", String(t === "dark"));
+  });
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem("toolkit-theme"); } catch { /* storage blocked: follow the system */ }
+applyTheme(savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+document.querySelectorAll("[data-theme-toggle]").forEach(b => b.addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(next);
+  try { localStorage.setItem("toolkit-theme", next); } catch { /* not remembered */ }
+}));
+
+const TOKEN = "__TOKEN__";
+const STEPS = [
+  { id: "setup", name: "Set up this project", desc: "Creates your gate.json checklist and pre-commit save guard." },
+  { id: "review", name: "Read and approve AI rules", desc: "Review AGENTS.md / CLAUDE.md once so unapproved edits get flagged." },
+  { id: "check", name: "Check my work", desc: "Runs every check in your checklist and explains any issues." },
+  { id: "ready", name: "Is it safe to share?", desc: "Checks for secrets, risky files, and oversized diffs before pushing." },
+];
+const $ = id => document.getElementById(id);
+let busy = false;
+let currentTab = "overview";
+let activeBox = null;
+
+async function api(name, extra = {}) {
+  const res = await fetch("/api/" + name, {
+    method: "POST",
+    headers: { "X-Token": TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ folder: $("folder").value.trim() || ".", ...extra }),
+  });
+  return res.json();
+}
+function el(tag, str, cls) {
+  const n = document.createElement(tag);
+  if (str) n.textContent = str;
+  if (cls) n.className = cls;
+  return n;
+}
+
+/* ---- Tabs ---- */
+const TAB_IDS = ["overview", "design", "library", "settings", "tools"];
+function selectTab(id, subAct) {
+  if (!TAB_IDS.includes(id)) id = "overview";
+  currentTab = id;
+  for (const t of TAB_IDS) {
+    const btn = $("tabBtn-" + t), pane = $("tab-" + t);
+    const on = t === id;
+    btn.setAttribute("aria-selected", String(on));
+    pane.hidden = !on;
+  }
+  if (id === "design") {
+    const act = subAct || currentSubAct("designBar") || "design";
+    markSubBar("designBar", act);
+    if (subAct || !$("designOut").childElementCount) runInPanel(act, {}, $("designOut"));
+  } else if (id === "library") {
+    const act = subAct || currentSubAct("libBar") || "wishlist";
+    markSubBar("libBar", act);
+    if (subAct || !$("libOut").childElementCount) runInPanel(act, {}, $("libOut"));
+  } else if (id === "settings") {
+    runInPanel("settings", {}, $("settingsOut")); loadPrefs();
+  }
+}
+function currentSubAct(barId) {
+  const cur = document.querySelector("#" + barId + " button[aria-pressed=true]");
+  return cur ? cur.dataset.act : "";
+}
+function markSubBar(barId, act) {
+  document.querySelectorAll("#" + barId + " button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.act === act));
+  });
+}
+document.querySelectorAll(".tabs .tab").forEach(btn => {
+  btn.addEventListener("click", () => selectTab(btn.dataset.tab));
+});
+document.querySelectorAll("[data-panel]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const bar = btn.closest(".subbar");
+    if (bar) markSubBar(bar.id, btn.dataset.act);
+    runInPanel(btn.dataset.act, {}, $(btn.dataset.panel));
+  });
+});
+document.querySelectorAll("[data-goto]").forEach(btn => {
+  btn.addEventListener("click", () => selectTab(btn.dataset.goto, btn.dataset.sub));
+});
+
+/* ---- Overview checklist ---- */
+function renderSteps(s) {
+  const list = $("steps");
+  list.replaceChildren();
+  const done = STEPS.filter(x => s.state && s.state[x.id] === "done").length;
+  $("meter").style.setProperty("--done", String(done / STEPS.length));
+  $("meterText").textContent = done + " of " + STEPS.length + " steps done";
+  STEPS.forEach((step, i) => {
+    const st = s.state ? s.state[step.id] : "todo", isNext = s.next === step.id;
+    const li = el("li", "", "step" + (st === "done" ? " done" : ""));
+    if (isNext) li.setAttribute("aria-current", "step");
+    const badge = st === "done" ? "Done" : st === "skip" ? "No files yet" : isNext ? "Next step" : "Later";
+    const btn = el("button", st === "done" ? "Run again" : isNext ? "Start" : "Open", "go" + (isNext ? " primary" : ""));
+    btn.type = "button";
+    btn.setAttribute("aria-label", btn.textContent + ": " + step.name);
+    btn.addEventListener("click", () => run(step.id));
+    const name = el("div", "", "what");
+    name.append(document.createTextNode(step.name), el("span", "· " + badge, "badge"));
+    li.append(el("span", st === "done" ? "✓" : String(i + 1), "num"), name, el("div", step.desc, "desc"), btn);
+    list.append(li);
+  });
+  const name = (s.folder || "").split(/[\\/]/).filter(Boolean).pop() || "Your project";
+  $("projName").textContent = name;
+  $("avatar").textContent = name.charAt(0).toUpperCase();
+  $("heroTitle").textContent = !s.exists ? "Choose a folder" : done === STEPS.length ? "Ready to share" : "Project checklist";
+  const nb = $("nextBtn"), next = STEPS.find(x => x.id === s.next);
+  nb.disabled = !next;
+  nb.textContent = next ? "Start: " + next.name : "Choose a folder first";
+  nb.onclick = next ? () => run(next.id) : null;
+}
+
+function banner(res) {
+  const word = { good: "All good", warn: "Needs review", bad: "Needs attention" }[res.status];
+  const b = el("div", "", "banner " + res.status);
+  b.append(el("div", word, "word"), el("h2", res.headline));
+  return b;
+}
+
+function render(res, stay, target) {
+  const box = target || $("result");
+  activeBox = box;
+  box.replaceChildren(banner(res));
+  for (const it of res.items) {
+    const div = el("div", "", "item " + it.level);
+    div.append(el("b", it.title));
+    if (it.why) div.append(el("div", it.why));
+    if (it.fix) div.append(el("div", it.fix, "fix"));
+    const g = /^gap:([0-9a-f]{16})$/.exec(it.kind || "");
+    if (g) {
+      const no = el("button", "Dismiss wish", "more");
+      no.type = "button";
+      no.addEventListener("click", () => runInPanel("wishlist", { name: g[1] }, box));
+      div.append(no);
+    }
+    const m = /^(design|material):(.+)$/.exec(it.kind || "");
+    if (m) {
+      const go = el("button", m[1] === "design" ? "Show brief" : "Show preset values", "more");
+      go.type = "button";
+      go.setAttribute("aria-label", go.textContent + ": " + m[2]);
+      go.addEventListener("click", () => runInPanel(m[1] === "design" ? "design" : "materials", { name: m[2] }, box));
+      div.append(go);
+    }
+    box.append(div);
+  }
+  if (res.swatch && /^#[0-9A-Fa-f]{6}$/.test(res.swatch)) {
+    const row = el("p", "Base colour " + res.swatch);
+    const sw = el("span", "", "swatch");
+    sw.style.background = res.swatch;
+    row.prepend(sw);
+    box.append(row);
+  }
+  if (res.next && box === $("result")) box.append(el("p", res.next));
+  const files = Object.entries(res.files || {});
+  for (const [name, body] of files) {
+    const d = document.createElement("details");
+    d.open = true;
+    const pre = el("pre", body, "file");
+    pre.tabIndex = 0;
+    pre.setAttribute("aria-label", "Contents of " + name);
+    d.append(el("summary", name), pre);
+    box.append(d);
+  }
+  if (res.switches) box.append(switchList(res.switches, r => render(r, true, box)));
+  if (res.approve) box.append(approveBlock(res.approve, box));
+  else if (files.length && res.status !== "good") box.append(approveBlock({ action: "review" }, box));
+  if (res.ai_message) box.append(aiBox(res.ai_message));
+  if (res.go && box === $("result")) {
+    const step = STEPS.find(x => x.id === res.go);
+    if (step) {
+      const b = el("button", "Next: " + step.name, "next primary");
+      b.type = "button";
+      b.addEventListener("click", () => run(res.go));
+      box.append(b);
+    }
+  }
+  if (!stay) { box.focus(); box.scrollIntoView({ block: "nearest" }); }
+}
+
+function switchList(list, after) {
+  const wrap = el("div", "", "switches");
+  let group = "";
+  for (const sw of list) {
+    if (sw.group !== group) { group = sw.group; wrap.append(el("h3", group, "group")); }
+    const row = el("div", "", "sw"), btn = el("button", sw.on ? "On" : "Off");
+    btn.type = "button";
+    btn.setAttribute("role", "switch");
+    btn.setAttribute("aria-checked", String(sw.on));
+    btn.setAttribute("aria-label", sw.label);
+    btn.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      btn.disabled = true;
+      try {
+        const r = await api("toggle", { id: sw.id, on: !sw.on });
+        (after || (x => render(x, true, $("settingsOut"))))(r);
+      } catch { btn.disabled = false; }
+      busy = false;
+    });
+    row.append(el("b", sw.label), el("div", sw.help, "desc"), btn);
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+function aiBox(message) {
+  const d = document.createElement("details");
+  d.open = true;
+  const copy = el("button", "Copy message for AI");
+  copy.type = "button";
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(message); copy.textContent = "Copied"; }
+    catch { copy.textContent = "Select the text above and copy it"; }
+  });
+  d.append(el("summary", "Ask an AI to fix this"), el("p", "Paste this into your AI chat:"), el("pre", message), copy);
+  return d;
+}
+
+let onApprove = null;
+function approveBlock(target, box) {
+  const cb = onApprove;
+  const wrap = el("div", "", "approve");
+  const label = el("label", "", "check"), chk = document.createElement("input");
+  chk.type = "checkbox";
+  const isAnswer = target.action === "answers";
+  label.append(chk, isAnswer ? "I checked this answer against its sources and it is accurate." : target.name ? "I read " + target.name + " above and I trust it." : "I read the files above and they look right.");
+  const btnText = isAnswer ? "Mark as checked" : target.name ? "Approve this item" : "Approve these files";
+  const btn = el("button", btnText, "primary");
+  btn.type = "button";
+  btn.disabled = true;
+  const why = el("span", "Tick the box first.", "hint");
+  chk.addEventListener("change", () => { btn.disabled = !chk.checked; why.hidden = chk.checked; });
+  btn.addEventListener("click", () => (cb ? cb() : runInPanel(target.action, { confirmed: true, name: target.name }, box || $("result"))));
+  wrap.append(label, btn, why);
+  return wrap;
+}
+
+function setBusy(on, box, label) {
+  busy = on;
+  document.querySelectorAll("button").forEach(b => { b.disabled = on; });
+  if (on && box) box.replaceChildren(el("p", label || "Working...", "busy"));
+}
+
+async function refresh() {
+  const s = await api("status");
+  $("state").textContent = !s.exists ? "That folder was not found. Check the path or press Browse." : "";
+  renderSteps(s);
+}
+
+async function run(action, extra = {}) {
+  if (currentTab !== "overview") selectTab("overview");
+  await runInPanel(action, extra, $("result"), false);
+}
+
+async function runInPanel(action, extra = {}, box = $("result"), stay = true) {
+  if (busy) return;
+  setBusy(true, box);
+  try { render(await api(action, extra), stay, box); }
+  catch { box.replaceChildren(el("p", "The toolkit stopped responding. Close this tab and start it again.")); }
+  setBusy(false);
+  await refresh();
+  loadOverview();
+}
+
+function routeAction(action) {
+  if (["design", "materials", "rules", "models"].includes(action)) return selectTab("design", action);
+  if (["wishlist", "library", "answers", "starter"].includes(action)) return selectTab("library", action);
+  if (action === "settings") return selectTab("settings");
+  return run(action);
+}
+
+function renderGuide(g) {
+  const part = (title, rows, open) => {
+    const d = document.createElement("details");
+    d.open = open;
+    d.append(el("summary", title));
+    const dl = document.createElement("dl");
+    for (const [t, text] of rows) dl.append(el("dt", t), el("dd", text));
+    d.append(dl);
+    return d;
+  };
+  $("guideBody").replaceChildren(part("How it works", g.how, false), part("Routine: what to do and when", g.routine, true));
+}
+api("guide").then(renderGuide);
+document.querySelectorAll("[data-run]").forEach(b => b.addEventListener("click", () => routeAction(b.dataset.run)));
+
+function renderFeatures(list) {
+  const box = $("featList");
+  box.replaceChildren();
+  let group = "";
+  for (const f of list) {
+    if (f.group !== group) {
+      group = f.group;
+      const h = el("h3", group, "group");
+      h.dataset.group = group;
+      box.append(h);
+    }
+    const row = el("div", "", "feat");
+    row.dataset.group = f.group;
+    row.dataset.text = (f.group + " " + f.name + " " + f.what + " " + f.command).toLowerCase();
+    row.append(el("b", f.name), el("div", f.what, "desc"), el("code", f.command));
+    const acts = el("div", "", "acts");
+    if (f.action) {
+      const o = el("button", "Open");
+      o.type = "button";
+      o.setAttribute("aria-label", "Open: " + f.name);
+      o.addEventListener("click", () => routeAction(f.action));
+      acts.append(o);
+    }
+    const c = el("button", "Copy command");
+    c.type = "button";
+    c.setAttribute("aria-label", "Copy command: " + f.name);
+    c.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(f.command); c.textContent = "Copied"; }
+      catch { c.textContent = "Select and copy it"; }
+    });
+    acts.append(c);
+    row.append(acts);
+    box.append(row);
+  }
+}
+$("find").addEventListener("input", () => {
+  const q = $("find").value.trim().toLowerCase();
+  let any = false;
+  document.querySelectorAll("#featList .feat").forEach(r => {
+    const hit = !q || r.dataset.text.includes(q);
+    r.hidden = !hit;
+    any = any || hit;
+  });
+  document.querySelectorAll("#featList h3").forEach(h => {
+    h.hidden = ![...document.querySelectorAll("#featList .feat")].some(r => r.dataset.group === h.dataset.group && !r.hidden);
+  });
+  $("featNone").hidden = any;
+});
+api("features").then(r => renderFeatures(r.features));
+
+function reloadFolder() {
+  $("result").replaceChildren();
+  $("designOut").replaceChildren();
+  $("libOut").replaceChildren();
+  $("settingsOut").replaceChildren();
+  refresh();
+  loadOverview();
+  pollProgress();
+  if (currentTab !== "overview" && currentTab !== "tools") selectTab(currentTab);
+}
+
+$("browse").addEventListener("click", async () => {
+  const r = await api("pick");
+  if (r.folder) { $("folder").value = r.folder; reloadFolder(); }
+  else $("state").textContent = "No folder picker available here. Type or paste the folder path instead.";
+});
+$("folder").addEventListener("change", reloadFolder);
+$("folder").addEventListener("keydown", e => { if (e.key === "Enter") reloadFolder(); });
+
+const WORD = { todo: "Waiting", doing: "Working", done: "Done", blocked: "Stuck" };
+const WHO = { toolkit: "Toolkit", ai: "AI", you: "You" };
+function renderProgress(p) {
+  const box = $("progPlan");
+  box.replaceChildren();
+  if (!p || !p.phases) return;
+  if (!p.phases.length) {
+    box.append(el("p", "No active AI plan right now.", "hint"));
+  } else {
+    box.append(el("b", (p.title || "Plan") + ": " + p.done + " of " + p.phases.length + " phases done"));
+    p.phases.forEach((ph, i) => {
+      const row = el("div", "", "phase");
+      row.append(el("span", WORD[ph.status] || ph.status, "chip " + ph.status));
+      row.append(el("div", (i + 1) + ". " + ph.name));
+      const bar = el("div", "", "bar " + ph.status), fill = el("i");
+      fill.style.setProperty("--w", { done: "100%", doing: "55%", blocked: "30%" }[ph.status] || "0%");
+      bar.append(fill);
+      bar.setAttribute("aria-hidden", "true");
+      row.append(bar);
+      if (ph.note) row.append(el("div", ph.note, "note"));
+      box.append(row);
+    });
+  }
+  const feed = $("progFeed");
+  feed.replaceChildren();
+  if (!p.recent.length) feed.append(el("li", "No activity logged yet for this folder."));
+  for (const r of p.recent) {
+    const li = el("li");
+    li.append(el("time", r.at.slice(11, 19)), el("span", WHO[r.who] || r.who, "who"), document.createTextNode(r.text));
+    feed.append(li);
+  }
+}
+let polling = false;
+async function pollProgress() {
+  if (polling || document.hidden) return;
+  polling = true;
+  try { renderProgress(await api("progress")); } catch { /* window keeps working */ }
+  polling = false;
+}
+setInterval(pollProgress, 4000);
+document.addEventListener("visibilitychange", pollProgress);
+pollProgress();
+
+function renderOverview(o) {
+  if (!o) return;
+  $("ovWait").textContent = String(o.pending);
+  $("ovWaitText").textContent = o.pending ? "waiting in wishlist" : "nothing waiting";
+  const badge = $("tabWaitCount");
+  badge.hidden = !o.pending;
+  badge.textContent = String(o.pending);
+  $("ovLib").textContent = String(o.approved_total);
+  const kinds = Object.entries(o.approved || {}).filter(([, n]) => n).map(([k, n]) => n + " " + k + (n === 1 ? "" : "s"));
+  $("ovLibText").textContent = kinds.length ? kinds.join(", ") : "none yet";
+  $("ovWish").textContent = String(o.wishes);
+  const total = o.days.reduce((a, d) => a + d.count, 0), top = Math.max(1, ...o.days.map(d => d.count)), svg = $("spark");
+  const pts = o.days.map((d, i) => (i * 140 / (o.days.length - 1)).toFixed(1) + "," + (44 - (d.count / top) * 38).toFixed(1)).join(" ");
+  svg.innerHTML = '<polyline points="' + pts + '" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+  svg.setAttribute("aria-label", total + " events in the last 7 days, peak day: " + top);
+  $("ovTag").textContent = o.answered_offline + " of " + o.lookups + " offline";
+  $("ovTokens").textContent = o.tokens_estimate ? "About " + o.tokens_estimate.toLocaleString() + " tokens saved (estimate)" : "No token savings recorded yet.";
+}
+async function loadOverview() {
+  if (document.hidden) return;
+  try { renderOverview(await api("overview")); } catch { /* keep last numbers */ }
+}
+setInterval(loadOverview, 15000);
+loadOverview();
+
+/* ---- Start page & guided setup ---- */
+const FLOWS = {
+  new: ["Name it", "Set it up", "Your AI tool", "Starter skills", "Ready"],
+  existing: ["Pick the folder", "Set it up", "Your AI tool", "Starter skills", "Ready"],
+};
+const wz = { mode: "", i: 0, folder: "", home: "", added: false };
+const show = (start, wiz, dash) => { $("startView").hidden = !start; $("wizard").hidden = !wiz; $("shell").hidden = !dash; };
+
+async function loadRecent() {
+  let r = { recent: [], here: "." };
+  try { r = await api("recent"); } catch { /* empty list is fine */ }
+  wz.home = r.home || "";
+  const rows = [...r.recent];
+  if (r.here && r.here !== "." && !rows.some(x => x.path === r.here)) {
+    rows.unshift({ path: r.here, name: r.here.split(/[\\/]/).filter(Boolean).pop() || r.here, here: true });
+  }
+  const list = $("recentList");
+  list.replaceChildren();
+  for (const p of rows) {
+    const row = el("div", "", "recent"), b = el("button", "Open");
+    b.type = "button";
+    b.setAttribute("aria-label", "Open " + p.name);
+    b.addEventListener("click", () => openProject(p.path));
+    row.append(el("b", p.name + (p.here ? " (current folder)" : "")), el("span", p.path), b);
+    list.append(row);
+  }
+  $("welcomeBack").hidden = !rows.length;
+  $("firstTime").hidden = rows.length > 0;
+  $("startTitle").textContent = rows.length ? "Welcome back" : "Welcome";
+}
+function showStart() { show(true, false, false); loadRecent(); $("startTitle").focus(); }
+async function openProject(path) {
+  $("folder").value = path;
+  try { await api("remember"); } catch { /* convenience only */ }
+  show(false, false, true);
+  selectTab("overview");
+  reloadFolder();
+  window.scrollTo(0, 0);
+}
+function startWizard(mode) { wz.mode = mode; wz.i = 0; wz.folder = ""; wz.added = false; show(false, true, false); wizStep(); }
+
+function wizBody() { const b = $("wizBody"); b.replaceChildren(); return b; }
+function wizNext(enabled, label) { const n = $("wizNext"); n.disabled = !enabled; n.textContent = label || "Next"; }
+function say(box, text, cls) { const p = el("p", text, cls || ""); box.append(p); return p; }
+function bigButton(text, fn, primary) {
+  const b = el("button", text, primary ? "primary" : "");
+  b.type = "button";
+  b.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    b.disabled = true;
+    try { await fn(b); } finally { busy = false; b.disabled = false; }
+  });
+  return b;
+}
+
+async function wizStep() {
+  const names = FLOWS[wz.mode], stepper = $("wizSteps");
+  stepper.replaceChildren();
+  names.forEach((n, i) => {
+    const li = el("li", "", i < wz.i ? "done" : "");
+    if (i === wz.i) li.setAttribute("aria-current", "step");
+    li.append(el("i", i < wz.i ? "✓" : String(i + 1)), n);
+    stepper.append(li);
+  });
+  $("wizHead").textContent = "Step " + (wz.i + 1) + " of " + names.length + ": " + names[wz.i];
+  $("wizWhere").textContent = wz.folder ? wz.folder : "";
+  $("wizPrev").hidden = wz.i === 0;
+  wizNext(false);
+  await [wizName, wizSetup, wizAi, wizSkills, wizReady][wz.i]();
+  $("wizHead").focus();
+}
+async function wizName() {
+  const b = wizBody();
+  if (wz.mode === "new") {
+    say(b, "Name your project and pick where the new folder should live.", "lead");
+    const f1 = el("div", "", "field-row"), l1 = el("label", "Project name", "field"); l1.htmlFor = "wzName";
+    const name = document.createElement("input"); name.type = "text"; name.id = "wzName"; name.autocomplete = "off"; name.spellcheck = false; name.placeholder = "for example: my-website";
+    f1.append(l1, name);
+    const f2 = el("div", "", "field-row"), l2 = el("label", "Parent folder", "field"); l2.htmlFor = "wzParent";
+    const row = el("div", "", "row"), parent = document.createElement("input"); parent.type = "text"; parent.id = "wzParent"; parent.autocomplete = "off"; parent.spellcheck = false; parent.value = wz.parent || wz.home;
+    const br = el("button", "Browse"); br.type = "button"; br.addEventListener("click", async () => { const r = await api("pick"); if (r.folder) parent.value = r.folder; });
+    row.append(parent, br); f2.append(l2, row);
+    const msg = el("p", "", "hint"); msg.setAttribute("aria-live", "polite");
+    const make = bigButton(wz.folder ? "Make a different folder" : "Create project folder", async () => {
+      const r = await api("newproject", { parent: parent.value.trim(), name: name.value });
+      if (!r.ok) { msg.textContent = r.error; name.focus(); return; }
+      wz.parent = parent.value.trim(); wz.folder = r.folder; $("folder").value = r.folder; await api("remember");
+      msg.textContent = "Created " + r.folder; $("wizWhere").textContent = r.folder; wizNext(true);
+    }, true);
+    b.append(f1, f2, make, msg);
+    if (wz.folder) { msg.textContent = "Created: " + wz.folder; wizNext(true); }
+  } else {
+    say(b, "Choose your project folder. Nothing is changed until the next step.", "lead");
+    const f = el("div", "", "field-row"), l = el("label", "Project folder", "field"); l.htmlFor = "wzFolder";
+    const row = el("div", "", "row"), inp = document.createElement("input"); inp.type = "text"; inp.id = "wzFolder"; inp.autocomplete = "off"; inp.spellcheck = false; inp.value = wz.folder;
+    const br = el("button", "Browse"); br.type = "button"; br.addEventListener("click", async () => { const r = await api("pick"); if (r.folder) { inp.value = r.folder; check.click(); } });
+    row.append(inp, br); f.append(l, row);
+    const out = el("div"); out.setAttribute("aria-live", "polite");
+    const check = bigButton("Check this folder", async () => {
+      $("folder").value = inp.value.trim(); const s = await api("status"); out.replaceChildren();
+      if (!s.exists) { say(out, "That folder was not found. Check the spelling or press Browse.", "hint"); wizNext(false); return; }
+      wz.folder = s.folder; await api("remember");
+      const call = el("div", "", "callout"); call.append(el("b", "Found folder"), el("div", s.folder));
+      call.append(el("div", s.git ? "Git tracking is active." : "Not tracked with Git yet; the next step initializes it safely."));
+      call.append(el("div", s.ai_files.length ? "AI rule files found (" + s.ai_files.join(", ") + "). You will review and approve them next." : "No AI rule files yet."));
+      out.append(call); $("wizWhere").textContent = s.folder; wizNext(true);
+    }, true);
+    b.append(f, check, out);
+    if (wz.folder) { check.click(); }
+  }
+}
+async function wizSetup() {
+  const b = wizBody(); $("folder").value = wz.folder;
+  say(b, "Install your project checklist (gate.json) and pre-commit save guard.", "lead");
+  const out = el("div"); out.setAttribute("aria-live", "polite");
+  const reviewBox = el("div");
+  const settle = async () => {
+    const s = await api("status");
+    if (s.state.setup !== "done") { wizNext(false); return; }
+    if (s.state.review === "todo") {
+      const res = await api("review");
+      onApprove = async () => { const r = await api("review", { confirmed: true }); onApprove = null; render(r, true, reviewBox); await settle(); };
+      reviewBox.replaceChildren(); render(res, true, reviewBox); onApprove = null; wizNext(false); return;
+    }
+    reviewBox.replaceChildren();
+    if (s.state.review === "done") reviewBox.append(el("p", "Your AI rule files are read and approved.", "callout"));
+    wizNext(true);
+  };
+  const s0 = await api("status");
+  if (s0.state.setup === "done") out.append(el("p", "This project is already set up.", "callout"));
+  else b.append(bigButton("Set up this project", async () => { const r = await api("setup"); render(r, true, out); await settle(); }, true));
+  b.append(out, reviewBox);
+  await settle();
+}
+async function wizAi() {
+  const b = wizBody();
+  say(b, "Switch on the AI tools you use in this folder. You can change these any time in Settings.", "lead");
+  const holder = el("div"); b.append(holder);
+  const draw = list => { holder.replaceChildren(switchList(list.filter(x => x.group === "Your AI tools" || x.id === "research"), r => draw(r.switches))); };
+  const res = await api("settings");
+  if (res.switches) draw(res.switches); else say(holder, "Finish setup first.", "hint");
+  wizNext(true);
+}
+async function wizSkills() {
+  const b = wizBody();
+  say(b, "Optional: add five starter web-design skills to your waiting area. Nothing runs until you approve each one.", "lead");
+  const out = el("div"); out.setAttribute("aria-live", "polite");
+  b.append(bigButton(wz.added ? "Added (press again to check)" : "Add starter skills", async () => { const r = await api("starter"); wz.added = true; render(r, true, out); }, true), out);
+  say(b, "You can skip this and add them later under Library & Wishlist.", "hint");
+  wizNext(true, "Next");
+}
+async function wizReady() {
+  const b = wizBody(); $("folder").value = wz.folder;
+  const s = await api("status"), set = await api("settings");
+  const on = (set.switches || []).filter(x => x.id.startsWith("agent:") && x.on).map(x => x.label.replace("Turn the toolkit on in ", ""));
+  const rows = [
+    ["Project folder", wz.folder],
+    ["Protection", s.state.setup === "done" ? "set up" : "not set up yet"],
+    ["AI tools enabled", on.length ? on.join(", ") : "none yet (change in Settings)"],
+    ["Starter skills", wz.added ? "added to waiting area" : "skipped"],
+  ];
+  say(b, "Setup complete. Summary:", "lead");
+  for (const [k, v] of rows) { const r = el("div", "", "tick"); r.append(el("b", k + ":"), el("span", v)); b.append(r); }
+  b.append(el("div", "", "navrow"), bigButton("Open project dashboard", async () => { await openProject(wz.folder); }, true));
+  wizNext(false, "Next"); $("wizNext").hidden = true;
+}
+$("wizNext").addEventListener("click", () => { if (wz.i < FLOWS[wz.mode].length - 1) { wz.i++; $("wizNext").hidden = false; wizStep(); } });
+$("wizPrev").addEventListener("click", () => { if (wz.i > 0) { wz.i--; $("wizNext").hidden = false; wizStep(); } });
+$("wizBack").addEventListener("click", showStart);
+$("chooseNew").addEventListener("click", () => startWizard("new"));
+$("chooseExisting").addEventListener("click", () => startWizard("existing"));
+$("switchProj").addEventListener("click", showStart);
+showStart();
+refresh();
+
+async function loadPrefs() {
+  const box = $("prefsBox");
+  if (!box) return;
+  const r = await api("prefs");
+  box.replaceChildren();
+  const vals = r.values || {}, choices = r.choices || {};
+  for (const [sec, fields] of Object.entries(vals)) {
+    const h = document.createElement("h4");
+    h.textContent = sec.toUpperCase();
+    box.appendChild(h);
+    for (const [k, v] of Object.entries(fields)) {
+      const full = `${sec}.${k}`;
+      const row = document.createElement("div");
+      row.className = "row";
+      const lbl = document.createElement("label");
+      lbl.textContent = k.replaceAll("_", " ");
+      lbl.htmlFor = `pref-${full}`;
+      row.appendChild(lbl);
+      let ctrl;
+      if (typeof v === "boolean") {
+        ctrl = document.createElement("input");
+        ctrl.type = "checkbox";
+        ctrl.checked = v;
+        ctrl.onchange = () => api("prefs_set", { key: full, value: ctrl.checked });
+      } else if (choices[full]) {
+        ctrl = document.createElement("select");
+        for (const opt of choices[full]) {
+          const o = document.createElement("option");
+          o.value = opt; o.textContent = opt; o.selected = (opt === v);
+          ctrl.appendChild(o);
+        }
+        ctrl.onchange = () => api("prefs_set", { key: full, value: ctrl.value });
+      } else {
+        ctrl = document.createElement("input");
+        ctrl.type = "text";
+        ctrl.value = v || "";
+        ctrl.onchange = () => api("prefs_set", { key: full, value: ctrl.value });
+      }
+      ctrl.id = `pref-${full}`;
+      row.appendChild(ctrl);
+      box.appendChild(row);
+    }
+  }
+}
+
+</script>
+</body>
+</html>

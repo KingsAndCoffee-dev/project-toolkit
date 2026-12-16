@@ -1,0 +1,19 @@
+{
+  "name": "scrolltide-shaders",
+  "kind": "skill",
+  "source": "https://github.com/scrolltide/shaders-skill",
+  "commit": "280da4d1104a91252ff415392dee71a803902a9b",
+  "retrieved": "2026-12-16",
+  "licence": "MIT",
+  "summary": "use when making animated WebGL backgrounds that loop seamlessly as single-file React components",
+  "tags": [
+    "shader",
+    "webgl",
+    "glsl",
+    "background",
+    "gradient",
+    "react",
+    "animation"
+  ],
+  "excluded": ""
+}

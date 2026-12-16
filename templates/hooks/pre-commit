@@ -1,0 +1,4 @@
+#!/bin/sh
+# Installed by toolkit/tools/init.py --hooks. Blocks a commit when the quick checks fail.
+python3 "toolkit/tools/tree_check.py" || exit 1
+python3 "toolkit/tools/instruction_check.py" || exit 1

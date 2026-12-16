@@ -1,0 +1,20 @@
+{
+  "name": "scrolltide-sections",
+  "kind": "skill",
+  "source": "https://github.com/scrolltide/sections-skill",
+  "commit": "aad6d8242b7fcd55111b873f2da633fb1e22e963",
+  "retrieved": "2026-12-16",
+  "licence": "MIT",
+  "summary": "use when building page sections (footer, pricing, contact, CTA, FAQ) that drop into an existing site without breaking it",
+  "tags": [
+    "section",
+    "footer",
+    "pricing",
+    "contact",
+    "faq",
+    "cta",
+    "css",
+    "landing"
+  ],
+  "excluded": "the restricted-licence library builds (all rights reserved by Scrolltide; may not be redistributed as part of another library) are not copied"
+}

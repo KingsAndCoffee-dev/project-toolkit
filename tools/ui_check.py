@@ -7,12 +7,18 @@
 
 The first run records .toolkit/ui-baseline.json; after that only new findings fail.
 Optional .toolkit/ui.json: {"radii": [4, 8, 12]} also flags corner radii off your scale.
+Silence a known false positive with a comment on the line or the line above: roast-ignore  (all rules) or
+roast-ignore: PILL,EMOJI  (named rules). Or list globs in .toolkit/ui-ignore.json:
+{"files": ["src/vendor/*"], "rules": {"EMOJI": ["src/i18n/*"]}}
+Findings are leads with a severity (HIGH blocks users, MED hurts consistency, LOW is taste). For what regex cannot
+see (contrast, tap size, overflow, focus), run tools/ui_render.cjs against the rendered page.
 Reads CSS, JS, TS, HTML, Vue, Svelte and message JSON line by line, so treat findings as leads. Stdlib only.
 """
 
 from __future__ import annotations
 
 import argparse
+from fnmatch import fnmatch
 import json
 import re
 import sys
@@ -21,6 +27,10 @@ from pathlib import Path
 
 BASELINE = Path(".toolkit/ui-baseline.json")
 CONFIG = Path(".toolkit/ui.json")
+IGNORE = Path(".toolkit/ui-ignore.json")
+SEVERITY = {"FOCUS": "HIGH", "MOTION": "HIGH", "PILL": "MED", "RADIUS": "MED", "HARDCODED_COLOR": "MED",
+            "GRADIENT": "LOW", "EMOJI": "LOW", "FILLER_COPY": "LOW"}
+IGNORE_COMMENT = re.compile(r"roast-ignore(?::\s*([A-Z_,\s]+))?")
 SUFFIXES = {".css", ".scss", ".js", ".jsx", ".ts", ".tsx", ".html", ".vue", ".svelte", ".json"}
 SKIP = {"node_modules", ".git", "dist", "build", "out", ".next", "coverage", ".toolkit"}
 FIXES = {
@@ -57,7 +67,27 @@ def sources(folders: list[str]):
                     yield path
 
 
+def ignored_by_comment(lines: list[str], index: int, rule: str) -> bool:
+    for line in lines[max(0, index - 1):index + 1]:
+        found = IGNORE_COMMENT.search(line)
+        if found and (not found[1] or rule in {name.strip() for name in found[1].split(",")}):
+            return True
+    return False
+
+
+def ignored_by_config(config: dict, path: Path, rule: str) -> bool:
+    name = path.as_posix()
+    return any(fnmatch(name, g) for g in config.get("files", [])) or any(fnmatch(name, g) for g in config.get("rules", {}).get(rule, []))
+
+
 def scan(path: Path, radii: set[float]):
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for rule, number, line in raw_scan(path, radii):
+        if not ignored_by_comment(lines, number - 1, rule):
+            yield rule, number, line
+
+
+def raw_scan(path: Path, radii: set[float]):
     text = path.read_text(encoding="utf-8", errors="replace")
     reduced = re.search(r"prefers-reduced-motion|prefersReducedMotion|motion-(?:reduce|safe)", text)
     visible = re.search(r"focus-visible|:focus\b|focus:", text)
@@ -92,16 +122,18 @@ def main() -> int:
         print(f"Status: fail: no such folder: {', '.join(missing)}")
         return 1
     radii = {float(v) for v in json.loads(CONFIG.read_text(encoding="utf-8"))["radii"]} if CONFIG.is_file() else set()
-    found = [(rule, path, number, line) for path in sources(args.folders) for rule, number, line in scan(path, radii)]
+    config = json.loads(IGNORE.read_text(encoding="utf-8")) if IGNORE.is_file() else {}
+    found = [(rule, path, number, line) for path in sources(args.folders) for rule, number, line in scan(path, radii)
+             if not ignored_by_config(config, path, rule)]
     counts = Counter(rule for rule, *_ in found)
     allowed = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.is_file() else None
     worse = [rule for rule in FIXES if allowed is not None and counts[rule] > allowed.get(rule, 0)]
     for rule, path, number, line in found:
         if args.list or allowed is None or rule in worse:
-            print(f"{rule}\t{path}:{number}\t{line.strip()[:60]}")
+            print(f"{SEVERITY[rule]}\t{rule}\t{path}:{number}\t{line.strip()[:60]}")
     for rule in FIXES:
         if counts[rule]:
-            print(f"{rule}: {counts[rule]}  fix: {FIXES[rule]}")
+            print(f"{rule} ({SEVERITY[rule]}): {counts[rule]}  fix: {FIXES[rule]}")
     if worse:
         print(f"Status: fail: more {', '.join(worse)} than before")
         return 1

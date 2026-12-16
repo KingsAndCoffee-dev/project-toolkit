@@ -10,7 +10,7 @@ CONTACTS: nothing. It reads files in the design-library folder and any HTML you 
     python3 tools/design_library.py similar FILE.html         which project's layout a page is closest to
     python3 tools/design_library.py check [--root FOLDER]    dead paths, outside web addresses, unverified claims, mixed palettes
 
-Where the library lives: $TOOLKIT_DESIGN, else design-library/ in the toolkit's folder, else ~/Developer/design.
+Where the library lives: $TOOLKIT_DESIGN, else design-library/ in the toolkit's folder.
 Everything here is advice for an AI and a person. A person approves changes to the profiles. Stdlib only.
 """
 
@@ -33,7 +33,7 @@ SOURCES = "EXTERNAL-SOURCES.md"
 
 
 def library_dir() -> Path | None:
-    for candidate in (os.environ.get("TOOLKIT_DESIGN"), HERE.parent / "design-library", Path.home() / "Developer" / "design"):
+    for candidate in (os.environ.get("TOOLKIT_DESIGN"), HERE.parent / "design-library"):
         if candidate and (Path(candidate) / "profiles").is_dir():
             return Path(candidate)
     return None
@@ -52,7 +52,7 @@ def read(path: Path) -> str:
 
 
 def find_project(lib: Path, name: str) -> str | None:
-    """Exact name first, then a unique substring ("starside" finds starside-movers)."""
+    """Exact name first, then a unique substring ("acme" finds acme-web)."""
     wanted = name.lower().replace(" ", "-")
     names = projects(lib)
     if wanted in names:
@@ -189,7 +189,7 @@ def need_lib() -> Path:
 
 
 def cmd_list(lib: Path) -> int:
-    taste = read(lib / "STEPHEN-TASTE-PROFILE.md")
+    taste = read(lib / "TASTE-PROFILE.md")
     print(f"Taste rules (every project): ~{tokens(taste)} tokens")
     for name in projects(lib):
         text = hand_written(read(lib / "profiles" / name / "PROFILE.md"))
@@ -205,7 +205,7 @@ def cmd_brief(lib: Path, name: str) -> int:
     if not project:
         print(f"Status: fail: no profile called {name!r}. Known: {', '.join(projects(lib))}")
         return 1
-    taste, prof = read(lib / "STEPHEN-TASTE-PROFILE.md"), hand_written(read(lib / "profiles" / project / "PROFILE.md"))
+    taste, prof = read(lib / "TASTE-PROFILE.md"), hand_written(read(lib / "profiles" / project / "PROFILE.md"))
     others = [n for n in projects(lib) if n != project]
     print(f"# Design brief: {project}\nUse the colours and fonts of THIS project's profile only. Never borrow from: {', '.join(others)}.\n")
     print("## Taste rules (all projects)\n" + taste.strip() + "\n\n## Project profile\n" + prof.strip())
@@ -336,9 +336,16 @@ def main(argv: list[str] | None = None) -> int:
         sub.add_parser(name).add_argument("file", type=Path)
     chk = sub.add_parser("check")
     chk.add_argument("--root", type=Path)
+    chk.add_argument("--optional", action="store_true", help="Pass if no design library is configured")
     args = parser.parse_args(argv)
     if args.cmd == "outline":
         return cmd_outline(args.file)
+    if args.cmd == "check" and getattr(args, "optional", False):
+        lib = library_dir()
+        if lib is None:
+            print("Status: pass: no design library configured (skipped)")
+            return 0
+        return cmd_check(lib, args.root)
     lib = need_lib()
     if args.cmd == "list":
         return cmd_list(lib)

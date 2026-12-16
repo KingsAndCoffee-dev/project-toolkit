@@ -1,6 +1,7 @@
 name: first-pour
 on:
   push:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,8 +11,26 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.9", "3.13"]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - run: python tools/first_pour.py
+      - run: python tools/network_audit.py
+  roast-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: python3 -m unittest tests/ui_render_test.py -v

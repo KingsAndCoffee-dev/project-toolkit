@@ -5,7 +5,7 @@
 
 Everything happens in a temporary folder that is deleted afterwards. Needs git and Node.
 """
-import contextlib, io, json, os, subprocess, sys, tempfile
+import contextlib, io, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
@@ -64,10 +64,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
     ship = Path(tmp) / "ship"
     tool = str(TOOLS / "secret_scan.mjs")
-    write(ship, "app.js", "const a = 1;\n")
-    check("SPILL CHECK passes clean output", run(tmp, "node", tool, str(ship)), 0)
-    write(ship, "app.js", "const t = 'gh" + "p_" + "a" * 36 + "';\n")
-    check("SPILL CHECK catches a fake token", run(tmp, "node", tool, str(ship)), 1)
+    if shutil.which("node"):
+        write(ship, "app.js", "const a = 1;\n")
+        check("SPILL CHECK passes clean output", run(tmp, "node", tool, str(ship)), 0)
+        write(ship, "app.js", "const t = 'gh" + "p_" + "a" * 36 + "';\n")
+        check("SPILL CHECK catches a fake token", run(tmp, "node", tool, str(ship)), 1)
+    else:
+        print("- skip SPILL CHECK (optional: Node is not installed)")
 
     ui = Path(tmp) / "ui"
     tool = str(TOOLS / "ui_check.py")
@@ -86,11 +89,14 @@ with tempfile.TemporaryDirectory() as tmp:
         steps = [{"name": f"s{i}", "run": [PY, "-c", f"raise SystemExit({c})"]} for i, c in enumerate(codes)]
         write(gate, "gate.json", json.dumps({"steps": steps}))
         check(f"LAST CALL {name}", run(gate, PY, tool), want)
-    steps = [{"name": "py", "run": ["python3", "-c", "pass"]}, {"name": "npm", "run": ["npm", "--version"]}]
-    write(gate, "gate.json", json.dumps({"steps": steps}))
-    check("LAST CALL finds python3 and npm on this system", run(gate, PY, tool), 0)
-    write(gate, "npm", "not the real npm\n")
-    check("LAST CALL ignores a stray file named like a command", run(gate, PY, tool), 0)
+    if shutil.which("npm"):
+        steps = [{"name": "py", "run": ["python3", "-c", "pass"]}, {"name": "npm", "run": ["npm", "--version"]}]
+        write(gate, "gate.json", json.dumps({"steps": steps}))
+        check("LAST CALL finds python3 and npm on this system", run(gate, PY, tool), 0)
+        write(gate, "npm", "not the real npm\n")
+        check("LAST CALL ignores a stray file named like a command", run(gate, PY, tool), 0)
+    else:
+        print("- skip LAST CALL npm lookup (optional: npm is not installed)")
 
     lint = Path(tmp) / "lint"
     tool = str(TOOLS / "lint_ratchet.py")
@@ -164,10 +170,10 @@ def called(*argv):
 
 called_it.gh = fake_gh
 thread.append({"body": "CALLED IT: claim by intruder", "author": {"login": "x"}, "authorAssociation": "NONE"})
-check("CALLED IT ignores an outsider's claim", called("claim", "1", "--as", "sarge"), 0)
+check("CALLED IT ignores an outsider's claim", called("claim", "1", "--as", "agent-a"), 0)
 check("CALLED IT blocks a second agent", called("claim", "1", "--as", "cody"), 1)
 check("CALLED IT blocks finishing another's item", called("done", "1", "--as", "cody", "x"), 1)
-check("CALLED IT hands off", called("handoff", "1", "--as", "sarge", "tests left"), 0)
+check("CALLED IT hands off", called("handoff", "1", "--as", "agent-a", "tests left"), 0)
 check("CALLED IT lets the next agent claim", called("claim", "1", "--as", "cody"), 0)
 check("CALLED IT finishes and closes", called("done", "1", "--as", "cody", "ok") or int(("issue", "close") not in calls), 0)
 

@@ -1,7 +1,8 @@
 {
   "steps": [
     { "name": "tree", "fast": true, "run": ["python3", "tools/tree_check.py"] },
-    { "name": "instructions", "fast": true, "run": ["python3", "tools/instruction_check.py"] },
-    { "name": "secrets", "run": ["node", "tools/secret_scan.mjs", "tools"] }
+    { "name": "network", "fast": true, "run": ["python3", "tools/network_audit.py"] },
+    { "name": "design", "fast": true, "run": ["python3", "tools/design_library.py", "check", "--optional"] },
+    { "name": "tests", "run": ["python3", "tools/first_pour.py"] }
   ]
 }

@@ -20,5 +20,20 @@ class DesignScan(unittest.TestCase):
         self.assertTrue(any("Swap `#FF8A3E`" in s for s in design_scan.suggestions(found, "orange #FF8A3D")))
 
 
+class DesignScanRuns(unittest.TestCase):
+    def test_the_command_runs_end_to_end_without_writing_when_dry(self):
+        import os, subprocess, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            home, proj = Path(tmp) / "home", Path(tmp) / "site"
+            (proj / "src").mkdir(parents=True)
+            (proj / "src" / "a.css").write_text("a { color: #112233; border-radius: 6px; font-family: 'Outfit'; }\n")
+            done = subprocess.run([sys.executable, str(Path(design_scan.__file__)), str(proj), "--dry"], capture_output=True, text=True,
+                                  env={**os.environ, "HOME": str(home), "USERPROFILE": str(home)})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("Status: pass", done.stdout)
+            self.assertTrue((proj / ".toolkit" / "design-report.md").is_file())
+            self.assertFalse((home / "Developer").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

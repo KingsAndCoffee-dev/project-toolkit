@@ -135,6 +135,10 @@ class GenericToolsTests(unittest.TestCase):
             applied = run_tool("rules_court.py", "--rules", str(rules), "--state-dir", str(state_dir),
                                "--apply-votes", str(votes), "--reviewer", "Grok")
             self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+            self.assertEqual(rules.read_text(encoding="utf-8"), "# Shared Rules\n")  # advisory: votes alone change nothing
+            auto = run_tool("rules_court.py", "--rules", str(rules), "--state-dir", str(state_dir), "--apply-votes", str(votes),
+                            "--reviewer", "Grok", "--auto-apply")
+            self.assertEqual(auto.returncode, 0, auto.stdout + auto.stderr)
             updated_rules = rules.read_text(encoding="utf-8")
             self.assertIn("Keep functions short.", updated_rules)
             self.assertNotIn("Auto push without asking.", updated_rules)

@@ -38,7 +38,8 @@ def main() -> int:
         return 0
     problems = []
     if not BASELINE.is_file():
-        problems.append("no reviewed baseline yet: review the files, then run --update-baseline")
+        if hashes:  # nothing to guard yet is fine; instruction files with no review are not
+            problems.append("no reviewed baseline yet: review the files, then run --update-baseline")
     else:
         known = json.loads(BASELINE.read_text(encoding="utf-8"))
         problems += [f"{name}: changed since the last review" for name in sorted({*known, *hashes}) if known.get(name) != hashes.get(name)]

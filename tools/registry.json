@@ -1,0 +1,782 @@
+{
+  "schema": 1,
+  "max_lines": 300,
+  "id_hash": "b9a6d128c4bb1e62",
+  "packs": {
+    "python-app": [
+      "T01",
+      "T03",
+      "T04",
+      "T07",
+      "T10"
+    ],
+    "static-site": [
+      "T01",
+      "T04",
+      "T11",
+      "T13"
+    ],
+    "icm-project": [
+      "T01",
+      "T02",
+      "T04",
+      "T08",
+      "T09"
+    ]
+  },
+  "tools": {
+    "T01": {
+      "id": "T01",
+      "file": "tree_check.py",
+      "category": "Quality gates",
+      "title": "Tree Bouncer",
+      "describer": "Catch stray files",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "**/.git"
+      ],
+      "children": []
+    },
+    "T02": {
+      "id": "T02",
+      "file": "instruction_check.py",
+      "category": "Agents & rules",
+      "title": "Rule Inspector",
+      "describer": "Check agent instructions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "AGENTS.md"
+      ],
+      "children": []
+    },
+    "T03": {
+      "id": "T03",
+      "file": "lint_ratchet.py",
+      "category": "Quality gates",
+      "title": "Ratchet Wrench",
+      "describer": "Stop lint regressions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "package.json",
+        "pyproject.toml"
+      ],
+      "children": []
+    },
+    "T04": {
+      "id": "T04",
+      "file": "gate.py",
+      "category": "Quality gates",
+      "title": "Airlock Gate",
+      "describer": "Run project checks",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "gate.json"
+      ],
+      "children": []
+    },
+    "T05": {
+      "id": "T05",
+      "file": "init.py",
+      "category": "Project structure",
+      "title": "First Light",
+      "describer": "Setup new project",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T06": {
+      "id": "T06",
+      "file": "library.py",
+      "category": "Agents & rules",
+      "title": "Star Archive",
+      "describer": "Offline tool shelf",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T07": {
+      "id": "T07",
+      "file": "owner_gate.py",
+      "category": "Quality gates",
+      "title": "Sidewalk Warden",
+      "describer": "Stop yard shortcuts",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "worker/app"
+      ],
+      "children": []
+    },
+    "T08": {
+      "id": "T08",
+      "file": "folder_map_sync.py",
+      "category": "Project structure",
+      "title": "Atlas Sync",
+      "describer": "Update folder map",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "FOLDER-MAP.md"
+      ],
+      "children": []
+    },
+    "T09": {
+      "id": "T09",
+      "file": "icm_layers.py",
+      "category": "Project structure",
+      "title": "Star Chart",
+      "describer": "Layer ICM folders",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "icm"
+      ],
+      "children": []
+    },
+    "T10": {
+      "id": "T10",
+      "file": "ocr_matrix_template.py",
+      "category": "Testing",
+      "title": "Orbit Matrix",
+      "describer": "Test across settings",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "tests"
+      ],
+      "children": []
+    },
+    "T11": {
+      "id": "T11",
+      "file": "secret_scan.mjs",
+      "category": "Security & secrets",
+      "title": "Vault Scanner",
+      "describer": "Find leaked secrets",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "dist",
+        "build"
+      ],
+      "children": []
+    },
+    "T12": {
+      "id": "T12",
+      "file": "network_audit.py",
+      "category": "Security & secrets",
+      "title": "Beacon Watch",
+      "describer": "Audit network calls",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "network_allow.json"
+      ],
+      "children": []
+    },
+    "T13": {
+      "id": "T13",
+      "file": "site_budget.py",
+      "category": "Web & design",
+      "title": "Fuel Gauge",
+      "describer": "Check page weight",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "index.html",
+        "web"
+      ],
+      "children": []
+    },
+    "T14": {
+      "id": "T14",
+      "file": "glb_audit.py",
+      "category": "Web & design",
+      "title": "Hull Inspector",
+      "describer": "Audit 3D models",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [
+        "*.glb"
+      ],
+      "children": []
+    },
+    "T15": {
+      "id": "T15",
+      "file": "house_blend.py",
+      "category": "Agents & rules",
+      "title": "Roast Master",
+      "describer": "Check house rules",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T16": {
+      "id": "T16",
+      "file": "rules_court.py",
+      "category": "Agents & rules",
+      "title": "High Court",
+      "describer": "Vet new rules",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T17": {
+      "id": "T17",
+      "file": "activity.py",
+      "category": "Project structure",
+      "title": "Live Progress",
+      "describer": "Track plan phases",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T18": {
+      "id": "T18",
+      "file": "agent_hooks.py",
+      "category": "Agents & rules",
+      "title": "Agent Hooks",
+      "describer": "Guard agent actions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T19": {
+      "id": "T19",
+      "file": "answer_cache.py",
+      "category": "Agents & rules",
+      "title": "Answer Cache",
+      "describer": "Cache local answers",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T20": {
+      "id": "T20",
+      "file": "button_map.cjs",
+      "category": "Web & design",
+      "title": "Button Map",
+      "describer": "Map clickable buttons",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T21": {
+      "id": "T21",
+      "file": "called_it.py",
+      "category": "Quality gates",
+      "title": "Called It",
+      "describer": "Verify predictions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T22": {
+      "id": "T22",
+      "file": "design_library.py",
+      "category": "Web & design",
+      "title": "Design Library",
+      "describer": "Load design profiles",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T23": {
+      "id": "T23",
+      "file": "design_rules.py",
+      "category": "Web & design",
+      "title": "Design Rules",
+      "describer": "Check UI source rules",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T24": {
+      "id": "T24",
+      "file": "design_scan.py",
+      "category": "Web & design",
+      "title": "Design Scan",
+      "describer": "Scan UI against profile",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T25": {
+      "id": "T25",
+      "file": "design_spec.py",
+      "category": "Web & design",
+      "title": "Design Spec",
+      "describer": "Compare layout specs",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T26": {
+      "id": "T26",
+      "file": "element_map.cjs",
+      "category": "Web & design",
+      "title": "Element Map",
+      "describer": "Record page elements",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T27": {
+      "id": "T27",
+      "file": "enable_hooks.py",
+      "category": "Agents & rules",
+      "title": "Enable Hooks",
+      "describer": "Install AI tool hooks",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T28": {
+      "id": "T28",
+      "file": "first_pour.py",
+      "category": "Testing",
+      "title": "First Pour",
+      "describer": "Run toolkit test suite",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T29": {
+      "id": "T29",
+      "file": "gaps.py",
+      "category": "Agents & rules",
+      "title": "Wish Tracker",
+      "describer": "Log missing tool wishes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T30": {
+      "id": "T30",
+      "file": "gemini_cli.py",
+      "category": "Agents & rules",
+      "title": "Gemini CLI",
+      "describer": "Run Gemini helper",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T31": {
+      "id": "T31",
+      "file": "house_rules.py",
+      "category": "Agents & rules",
+      "title": "House Rules",
+      "describer": "Manage shared rules",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T32": {
+      "id": "T32",
+      "file": "lookup_hook.py",
+      "category": "Agents & rules",
+      "title": "Lookup Hook",
+      "describer": "Search library on lookup",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T33": {
+      "id": "T33",
+      "file": "material_map.py",
+      "category": "Web & design",
+      "title": "Material Map",
+      "describer": "Map surface materials",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T34": {
+      "id": "T34",
+      "file": "mcp_server.py",
+      "category": "Agents & rules",
+      "title": "MCP Server",
+      "describer": "Expose toolkit via MCP",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T35": {
+      "id": "T35",
+      "file": "merge_check.py",
+      "category": "Quality gates",
+      "title": "Merge Check",
+      "describer": "Verify branch before merge",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T36": {
+      "id": "T36",
+      "file": "prompt_hook.py",
+      "category": "Agents & rules",
+      "title": "Prompt Hook",
+      "describer": "Match library on prompt",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T37": {
+      "id": "T37",
+      "file": "registry.py",
+      "category": "Project structure",
+      "title": "Tool Registry",
+      "describer": "Manage toolkit registry",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T38": {
+      "id": "T38",
+      "file": "researcher.py",
+      "category": "Agents & rules",
+      "title": "Researcher",
+      "describer": "Find reusable skills",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T39": {
+      "id": "T39",
+      "file": "review_trigger.py",
+      "category": "Quality gates",
+      "title": "Review Trigger",
+      "describer": "Flag high-risk diffs",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T40": {
+      "id": "T40",
+      "file": "round_table.py",
+      "category": "Agents & rules",
+      "title": "Round Table",
+      "describer": "Multi-AI review helper",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T41": {
+      "id": "T41",
+      "file": "safe_push.py",
+      "category": "Quality gates",
+      "title": "Safe Push",
+      "describer": "Push only after gate",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T42": {
+      "id": "T42",
+      "file": "stats.py",
+      "category": "Project structure",
+      "title": "Toolkit Stats",
+      "describer": "Show usage statistics",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T43": {
+      "id": "T43",
+      "file": "todo_batch.py",
+      "category": "Project structure",
+      "title": "Todo Batch",
+      "describer": "Run AI-TODO batches",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T44": {
+      "id": "T44",
+      "file": "toolkit.py",
+      "category": "Project structure",
+      "title": "Toolkit CLI",
+      "describer": "Main toolkit launcher",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T45": {
+      "id": "T45",
+      "file": "toolkit_ui.py",
+      "category": "Project structure",
+      "title": "Toolkit UI",
+      "describer": "Local browser dashboard",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T46": {
+      "id": "T46",
+      "file": "ui_check.py",
+      "category": "Web & design",
+      "title": "UI Check",
+      "describer": "Check UI rules in code",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T47": {
+      "id": "T47",
+      "file": "ui_render.cjs",
+      "category": "Web & design",
+      "title": "UI Render",
+      "describer": "Inspect rendered pages",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T48": {
+      "id": "T48",
+      "file": "settings.py",
+      "category": "Project structure",
+      "title": "Toolkit Settings",
+      "describer": "Manage user preferences",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T49": {
+      "id": "T49",
+      "file": "token_budget.py",
+      "category": "Agents & rules",
+      "title": "Token Budget",
+      "describer": "Estimate context tokens",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T50": {
+      "id": "T50",
+      "file": "context_pack.py",
+      "category": "Agents & rules",
+      "title": "Context Pack",
+      "describer": "Bundle files for AI",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T51": {
+      "id": "T51",
+      "file": "handoff_note.py",
+      "category": "Agents & rules",
+      "title": "Handoff Note",
+      "describer": "Draft AI handoff note",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T52": {
+      "id": "T52",
+      "file": "dep_audit.py",
+      "category": "Project structure",
+      "title": "Dep Audit",
+      "describer": "Flag unpinned deps",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T53": {
+      "id": "T53",
+      "file": "changelog_gen.py",
+      "category": "Project structure",
+      "title": "Changelog Gen",
+      "describer": "Draft changelog entries",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T54": {
+      "id": "T54",
+      "file": "dead_files.py",
+      "category": "Project structure",
+      "title": "Dead Files",
+      "describer": "Find empty files/dirs",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T55": {
+      "id": "T55",
+      "file": "complexity_check.py",
+      "category": "Quality gates",
+      "title": "Complexity Check",
+      "describer": "Flag oversized functions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T56": {
+      "id": "T56",
+      "file": "env_check.py",
+      "category": "Quality gates",
+      "title": "Env Check",
+      "describer": "Match .env.example vars",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T57": {
+      "id": "T57",
+      "file": "commit_msg_check.py",
+      "category": "Quality gates",
+      "title": "Commit Check",
+      "describer": "Validate commit style",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T58": {
+      "id": "T58",
+      "file": "license_check.py",
+      "category": "Security & secrets",
+      "title": "License Check",
+      "describer": "Verify repo license",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T59": {
+      "id": "T59",
+      "file": "pii_scan.py",
+      "category": "Security & secrets",
+      "title": "PII Scan",
+      "describer": "Catch personal paths/emails",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T60": {
+      "id": "T60",
+      "file": "perm_audit.py",
+      "category": "Security & secrets",
+      "title": "Perm Audit",
+      "describer": "Flag world-writable files",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T61": {
+      "id": "T61",
+      "file": "flaky_watch.py",
+      "category": "Testing",
+      "title": "Flaky Watch",
+      "describer": "Re-run tests for flakes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T62": {
+      "id": "T62",
+      "file": "coverage_gate.py",
+      "category": "Testing",
+      "title": "Coverage Gate",
+      "describer": "Enforce min coverage",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T63": {
+      "id": "T63",
+      "file": "smoke_check.py",
+      "category": "Testing",
+      "title": "Smoke Check",
+      "describer": "Fast CLI smoke check",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T64": {
+      "id": "T64",
+      "file": "a11y_check.py",
+      "category": "Web & design",
+      "title": "A11y Check",
+      "describer": "Static HTML a11y audit",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T65": {
+      "id": "T65",
+      "file": "asset_budget.py",
+      "category": "Web & design",
+      "title": "Asset Budget",
+      "describer": "Check image/font sizes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T66": {
+      "id": "T66",
+      "file": "link_check.py",
+      "category": "Web & design",
+      "title": "Link Check",
+      "describer": "Verify local MD links",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    }
+  }
+}
