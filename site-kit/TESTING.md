@@ -30,5 +30,7 @@ a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right
 - **Auto-play animations:** test both scrolling through and stopping mid-way (it should finish on its own).
 
 ## Forms
-Click through every path: empty submit (clear error), bad phone/ZIP/email, back button, optional step skipped,
-optional step filled. Confirm the lead is sent at the step-2 button, before any optional question.
+Click through every path:
+empty submit (clear error), bad phone/ZIP/email, back button.
+Also try the optional step both skipped and filled.
+Confirm the lead is sent at the step-2 button, before any optional question.

@@ -4,7 +4,7 @@ Small checks and blank Markdown templates for any project. Standard library only
 
 **New here? Read [START-HERE.md](START-HERE.md).**
 
-Copy this folder into your project as `toolkit/` and run the tools from the project root.
+Copy this folder into your project as `toolkit/`. Run the tools from the project root.
 
 | Name | File | What it does |
 | --- | --- | --- |

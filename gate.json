@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "name": "tree", "fast": true, "run": ["python3", "tools/tree_check.py"] },
+    { "name": "instructions", "fast": true, "run": ["python3", "tools/instruction_check.py"] },
+    { "name": "secrets", "run": ["node", "tools/secret_scan.mjs", "tools"] }
+  ]
+}

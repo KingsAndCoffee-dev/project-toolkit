@@ -27,7 +27,7 @@ Installs three.js, Vite and gltf-transform into this folder only.
 ## Live 3D, step by step
 1. **Shrink models:** `sh compress.sh path/to/source-models your-site/assets/models`
 2. **Build the script:** `npm run build` → copy `dist/live3d.js` into your site, e.g. `assets/vendor/`.
-3. **Mark up** each picture you want live (keep the `<img>`: it is the fallback):
+3. **Mark up** each picture you want live. Keep the `<img>`: it is the fallback.
    ```html
    <div class="stage" data-scene='{"cam":[0,1.3,5],"look":[0,0.9,0],"fov":30,
         "cast":[{"id":"robot","clip":"Idle","at":[0,0,0]}]}'><img src="robot.png" alt=""></div>
@@ -39,10 +39,11 @@ Installs three.js, Vite and gltf-transform into this folder only.
    .is-3d>img{visibility:hidden}
    ```
 5. **Add** `<script src="assets/vendor/live3d.js" defer></script>`, plus `window.LIVE3D_CONFIG` if models live elsewhere.
-6. **Step scenes:** put `data-steps='[scene1,scene2,scene3]'` on one element and call
-   `Live3D.steps(progress)` from your scroll code (works with `autoFinish`).
+6. **Step scenes:** put `data-steps='[scene1,scene2,scene3]'` on one element.
+   Call `Live3D.steps(progress)` from your scroll code (works with `autoFinish`).
    Give cast members `enter`, `path`/`along`, `clipAt`, `showAt` or `scaleIn` so the action happens in time with each step.
-7. **Fallback pictures:** list the same scenes in `render/shots.json`, run
+7. **Fallback pictures:** list the same scenes in `render/shots.json`.
+   Then run
    `python3 render/serve.py --models your-site/assets/models --out your-site/assets/stills`,
    then open http://127.0.0.1:8791/.
 
@@ -67,8 +68,10 @@ Installs three.js, Vite and gltf-transform into this folder only.
 1. Create a **Leads** CMS collection with visitor access off.
    Fields: title, phone, email, service, timing, zip, notes, stage, source, consentToContact.
 2. Backend: paste `hosts/wix-velo/backend/leads.web.js`.
-3. Page: add an **HTML embed** named `leadForm`, paste the form's HTML, and add `hosts/wix-velo/page.js` as page code.
+3. Page: add an **HTML embed** named `leadForm`. Paste the form's HTML into it.
+   Add `hosts/wix-velo/page.js` as page code.
 4. Alerts: Automations → "Leads item added" → email yourself.
-5. Live 3D on Wix: upload the `.glb` files (Media Manager or a CDN), set `LIVE3D_CONFIG.base` to that URL, and use an HTML embed or custom element.
+5. Live 3D on Wix: upload the `.glb` files (Media Manager or a CDN).
+   Set `LIVE3D_CONFIG.base` to that URL. Use an HTML embed or custom element.
 
 **Test in Wix preview before publishing.**

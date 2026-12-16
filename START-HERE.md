@@ -17,7 +17,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 
 | I want to | Run or open |
 | --- | --- |
-| Run all my checks | `python3 toolkit/tools/gate.py` (`--fast` for quick checks; start from `toolkit/gate.example.json`) |
+| Run all my checks | `python3 toolkit/tools/gate.py` (`--fast` for quick checks, `--fix` to auto-fix safe failures; start from `toolkit/gate.example.json`) |
 | Check before a commit | `python3 toolkit/tools/tree_check.py` |
 | Check AI instruction files | `python3 toolkit/tools/instruction_check.py` |
 | Stop lint getting worse | `python3 toolkit/tools/lint_ratchet.py` (needs ESLint) |
@@ -36,6 +36,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Multi-AI vote on shared AI rules | `python3 toolkit/tools/rules_court.py --rules AI-RULES.md --list` |
 | Run a local TODO task batch | `python3 toolkit/tools/todo_batch.py tasks.json --todo TODO.md` |
 | Ask/research/generate via Gemini | `python3 toolkit/tools/gemini_cli.py setup` (then `ask`, `research`, `image`) |
+| Decimate, smooth, and repack 3D `.glb` models | `toolkit/model-pipeline/README.md` |
 
 ## Good to know
 

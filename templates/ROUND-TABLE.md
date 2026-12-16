@@ -7,7 +7,8 @@ Copy this file to your project's top folder and edit it. Changes to it are alway
 1. Claim your item: `python3 toolkit/tools/called_it.py claim 12 --as yourname`
 2. Run your project's tests. A failure means do not push.
 3. Run `python3 toolkit/tools/round_table.py`
-4. `PUSH`: you may push to main. `HOLD`: push a new branch, open a pull request, and wait for a person who did not write it.
+4. `PUSH`: you may push to main. `HOLD`: push a new branch and open a pull request.
+   Then wait for a person who did not write it.
 
 Never force-push. An AI's review is advice; it does not count as the person's approval.
 

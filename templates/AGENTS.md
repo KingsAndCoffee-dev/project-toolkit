@@ -4,7 +4,8 @@
 
 ## Replies
 - Short and skimmable. Result first, bullets, plain words, no filler or recap.
-- No progress updates. Report once at the end, or earlier only if blocked or a decision is needed.
+- No progress updates.
+- Report once at the end, or earlier only if blocked or a decision is needed.
 - Don't re-read files, re-run slow checks, or re-explain what is already known.
 
 ## Work

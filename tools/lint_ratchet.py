@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """ESLint may only improve: fail when any rule reports more than the recorded count.
 
-    python3 path/to/lint_ratchet.py [folder] [--update]
+    python3 path/to/lint_ratchet.py [folder] [--update] [--fix]
 
-The first run records .toolkit/lint-baseline.json. --update records lower counts and never raises one. Stdlib only.
+The first run records .toolkit/lint-baseline.json. --update records lower counts and never raises one.
+--fix runs local eslint --fix first, then re-checks and ratchets the baseline down if improved. Stdlib only.
 """
 
 from __future__ import annotations
@@ -22,11 +23,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", nargs="?", default=".")
     parser.add_argument("--update", action="store_true")
+    parser.add_argument("--fix", action="store_true")
     args = parser.parse_args()
     eslint = Path(args.folder).resolve() / "node_modules" / ".bin" / ("eslint.cmd" if os.name == "nt" else "eslint")
     if not eslint.is_file():
         print("Status: fail: ESLint is not installed in that folder.")
         return 1
+    if args.fix:
+        subprocess.run([str(eslint), ".", "--fix"], cwd=args.folder, capture_output=True, text=True, encoding="utf-8", errors="replace")
     done = subprocess.run([str(eslint), ".", "-f", "json"], cwd=args.folder, capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
         report = json.loads(done.stdout)
@@ -41,7 +45,7 @@ def main() -> int:
         print("\n".join(worse))
         print("Status: fail: new lint problems")
         return 1
-    if args.update or allowed is None:
+    if args.update or args.fix or allowed is None:
         BASELINE.parent.mkdir(exist_ok=True)
         BASELINE.write_text(json.dumps(dict(sorted(found.items())), indent=2) + "\n", encoding="utf-8")
     print(f"Status: pass: {sum(found.values())} known problems left")
