@@ -100,11 +100,16 @@ class GenericToolsTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True, capture_output=True)
             subprocess.run(["git", "switch", "-c", "feature"], cwd=repo, check=True, capture_output=True)
             (repo / "feat.txt").write_text("feat\n", encoding="utf-8")
+            (repo / "runtime.dll").write_bytes(b"binary")
             subprocess.run(["git", "add", "feat.txt"], cwd=repo, check=True, capture_output=True)
             subprocess.run(["git", "commit", "-m", "feat"], cwd=repo, check=True, capture_output=True)
 
             res = run_tool("merge_check.py", "--repo", str(repo), "--base", "main", "--remote", "")
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo, capture_output=True, text=True).stdout.strip()
+            self.assertEqual(branch, "feature")
+            self.assertTrue((repo / "feat.txt").is_file())
+            self.assertTrue((repo / "runtime.dll").is_file())
             log = (repo / ".toolkit" / "merge-log.md").read_text(encoding="utf-8")
             self.assertIn("all tests pass", log)
 

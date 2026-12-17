@@ -30,6 +30,17 @@ class ExplainTests(unittest.TestCase):
     def test_same_problem_is_reported_once(self) -> None:
         self.assertEqual(len(toolkit.explain("a.md: changed since the last review\na.md: changed since the last review")), 1)
 
+    def test_stray_file_explanation_never_tells_anyone_to_delete_process_files(self) -> None:
+        items = toolkit.explain("stray new file (add to .gitignore; never delete OS/process files): app.log")
+        self.assertEqual(len(items), 1)
+        self.assertNotIn("Delete", items[0]["fix"])
+        self.assertIn(".gitignore", items[0]["fix"])
+
+    def test_setup_refuses_home_directory(self) -> None:
+        res = toolkit.setup(Path.home())
+        self.assertFalse(res["ok"])
+        self.assertIn("Refusing to set up", res["items"][0]["title"])
+
     def test_ai_message_tells_the_ai_not_to_touch_the_guarded_files(self) -> None:
         msg = toolkit.ai_message([toolkit.item("bad", "X is broken", fix="Fix X.")])
         self.assertIn("X is broken", msg)

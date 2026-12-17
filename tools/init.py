@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -36,7 +37,34 @@ PROFILES = {
 PROFILES["all"] = [item for group in ("core", "agents", "site") for item in PROFILES[group]]
 
 
+def unsafe_root_reason(path: Path, allow_user_dir: bool = False) -> str | None:
+    """Return a reason if `path` is an OS system or user root folder that should not be treated as a project."""
+    resolved = path.resolve()
+    home = Path.home().resolve()
+    if resolved == resolved.parent:
+        return f"filesystem root ({resolved})"
+    if not allow_user_dir:
+        if resolved == home:
+            return f"home directory ({resolved})"
+        user_dirs = {"Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Library", "Applications", "AppData", "OneDrive"}
+        if resolved.parent == home and resolved.name in user_dirs:
+            return f"user system folder ({resolved})"
+    if os.name == "nt":
+        if len(resolved.parts) >= 2 and resolved.parts[1].lower() in {"windows", "program files", "program files (x86)", "programdata"}:
+            return f"Windows system folder ({resolved})"
+    else:
+        for sys_dir in ("/System", "/Applications", "/Library", "/usr", "/bin", "/sbin", "/etc", "/opt"):
+            if str(resolved) == sys_dir or str(resolved).startswith(sys_dir + "/"):
+                return f"system folder ({resolved})"
+        if str(resolved) in {"/var", "/private/var"} or str(resolved).startswith(str(home / "Library")):
+            return f"system folder ({resolved})"
+    return None
+
+
 def install(dest: Path, profile: str) -> int:
+    if reason := unsafe_root_reason(dest):
+        print(f"Status: fail: refusing to install directly inside {reason}; choose a dedicated project subfolder.")
+        return 1
     target = dest / "toolkit"
     for item in PROFILES[profile]:
         src = TOOLKIT / item
@@ -100,6 +128,9 @@ def main(argv: list[str] | None = None) -> int:
         return install(args.install, args.profile)
 
     root = args.root.resolve()
+    if reason := unsafe_root_reason(root):
+        print(f"Status: fail: refusing to initialize inside {reason}; use a dedicated project subfolder.")
+        return 1
     try:
         tools = (TOOLKIT / "tools").relative_to(root).as_posix()
     except ValueError:

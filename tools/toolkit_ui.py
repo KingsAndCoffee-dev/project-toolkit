@@ -165,7 +165,9 @@ def make_server(folder: str) -> ThreadingHTTPServer:
 
 
 def serve(folder: Path, open_browser: bool = True) -> int:
-    server = make_server(str(folder))
+    import init
+    safe_default = "" if init.unsafe_root_reason(folder) else str(folder)
+    server = make_server(safe_default)
     url = f"http://127.0.0.1:{Handler.port}/?t={Handler.token}"
     print(f"The toolkit window is at:\n  {url}\nLeave this window open while you use it. Press Ctrl+C to stop.")
     if open_browser:

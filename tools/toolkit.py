@@ -85,10 +85,14 @@ EXPLAIN = [
     (re.compile(r"^(?P<f>.+?):(?P<n>\d+): download piped to a shell"),
      lambda m: item("bad", f"{m['f']} (line {m['n']}) runs a download without looking at it",
                     "That pattern installs whatever a website sends, sight unseen.", "Remove it, or download the file and read it first.")),
+    (re.compile(r"stray new file[^:]*: (?P<f>.+)"),
+     lambda m: item("warn", f"{m['f']} is an untracked copy or log file",
+                    "Leftover copies and logs clutter commits, though active apps or OS processes may still use them.",
+                    "Leave it alone if an app or process uses it, and add its name to .gitignore.")),
     (re.compile(r"stray or secret-looking new file: (?P<f>.+)"),
      lambda m: item("bad", f"{m['f']} looks like a password file, key, or leftover copy",
                     "Files like this must never be shared; they can give strangers access to your accounts.",
-                    "Do not share it. Delete it, or add its name to a file called .gitignore.")),
+                    "Do not share it. Move it out of the repo or add its name to a file called .gitignore.")),
     (re.compile(r"^(?P<f>.+?):(?P<n>\d+): (?:trailing whitespace|new blank line)"),
      lambda m: item("warn", f"{m['f']} (line {m['n']}) has stray spaces", "Harmless, but it makes later changes messy.", "Ask your AI to tidy it.")),
     (re.compile(r"^(?P<f>.+?):(?P<n>\d+): leftover (?:merge )?conflict marker"),
@@ -192,6 +196,11 @@ def status(root: Path) -> dict:
 def setup(root: Path, confirmed: bool = False, hooks: bool = True) -> dict:
     if not root.is_dir():
         return need_project(root)  # type: ignore[return-value]
+    import init
+    if reason := init.unsafe_root_reason(root):
+        return result("Choose a project folder", [item("bad", f"Refusing to set up {reason}",
+                      "Running Git or toolkit checks on a system or top-level user folder can interfere with OS and app files.",
+                      "Pick or create a dedicated project subfolder first.")])
     notes = []
     if not is_git(root):
         sh(["git", "init", "-q"], root)
@@ -822,6 +831,9 @@ def create_project(parent: Path, name: str) -> dict:
         return {"ok": False, "error": "Use letters, numbers, spaces, dots, dashes or underscores (up to 60), starting with a letter or number."}
     if not parent.is_dir():
         return {"ok": False, "error": "The place you chose does not exist. Pick it again."}
+    import init
+    if reason := init.unsafe_root_reason(parent, allow_user_dir=True):
+        return {"ok": False, "error": f"Cannot create a project inside {reason}. Pick your home, Desktop, Documents, or a projects folder."}
     target = parent / name
     if target.exists():
         return {"ok": False, "error": f"There is already something called {name} there. Pick another name, or use Existing project."}

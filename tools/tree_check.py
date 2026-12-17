@@ -11,7 +11,8 @@ from __future__ import annotations
 import re
 import subprocess
 
-STRAY = re.compile(r" \d+(\.[^/]*)?$|\.(orig|bak|rej|log)$|(^|/)\.DS_Store$")
+STRAY = re.compile(r" \d+(\.(?!dll$|dylib$|so$|exe$|sys$|drv$|app$|bin$)[^/]*)?$|\.(orig|bak|rej|log)$", re.I)
+OS_META = re.compile(r"(^|/)(?:\.DS_Store|desktop\.ini|Thumbs\.db|\.localized|Icon\r)$", re.I)
 SECRET = re.compile(r"(^|/)\.env(?!\.example)|\.(key|pem|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa|dsa)$")
 
 
@@ -22,8 +23,13 @@ def git(*args: str) -> str:
 def main() -> int:
     problems = [line for line in git("diff", "--check", "HEAD").splitlines() if not line.startswith("+")]
     new = git("ls-files", "--others", "--exclude-standard").splitlines()
-    problems += [f"stray or secret-looking new file: {name}" for name in new
-                 if not name.startswith(".toolkit/") and (STRAY.search(name) or SECRET.search(name))]
+    for name in new:
+        if name.startswith(".toolkit/") or OS_META.search(name):
+            continue
+        if SECRET.search(name):
+            problems.append(f"stray or secret-looking new file: {name}")
+        elif STRAY.search(name):
+            problems.append(f"stray new file (add to .gitignore; never delete OS/process files): {name}")
     for line in problems[:20]:
         print(line)
     print(f"Status: {'pass' if not problems else f'fail: {len(problems)}'}")

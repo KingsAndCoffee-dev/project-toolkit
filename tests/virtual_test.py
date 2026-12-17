@@ -46,6 +46,9 @@ with tempfile.TemporaryDirectory() as tmp:
     write(tree, ".env", "X=1\n")
     check("WIPE DOWN catches a new .env file", run(tree, PY, tool), 1)
     (tree / ".env").unlink()
+    write(tree, ".DS_Store", "meta")
+    write(tree, "DLSS 5.dll", "bin")
+    check("WIPE DOWN ignores OS metadata and runtime binaries", run(tree, PY, tool), 0)
     write(tree, "notes 2.txt", "copy\n")
     check("WIPE DOWN catches a duplicate ' 2' file", run(tree, PY, tool), 1)
 

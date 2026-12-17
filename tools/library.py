@@ -535,6 +535,9 @@ def cmd_approve(root: Path, store: Path, name: str, yes: bool) -> int:
             return 0
     entry.update(approved=True, approved_manifest=manifest_hash(entry["files"]), approved_on=time.strftime("%Y-%m-%d"))
     target = entry_dir(store, name, False)
+    if target.exists():
+        print(f"Status: fail: {target} already exists; remove it first before approving {name}")
+        return 1
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(folder), str(target))
     (target / "entry.json").write_text(json.dumps(entry, indent=2) + "\n", encoding="utf-8")

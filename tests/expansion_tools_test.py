@@ -38,9 +38,15 @@ class ExpansionToolsTests(unittest.TestCase):
             (p / "requirements.txt").write_text("requests\n", encoding="utf-8")
             self.assertEqual(run_tool("dep_audit.py", "--root", str(p)).returncode, 1)
 
+            (p / ".gitkeep").write_text("", encoding="utf-8")
+            (p / "app.lock").write_text("", encoding="utf-8")
+            (p / ".DS_Store").write_text("", encoding="utf-8")
+            (p / "desktop.ini").write_text("", encoding="utf-8")
+            (p / "dist").mkdir()
             self.assertEqual(run_tool("dead_files.py", "--root", str(p)).returncode, 0)
             (p / "empty.txt").write_text("", encoding="utf-8")
             self.assertEqual(run_tool("dead_files.py", "--root", str(p)).returncode, 1)
+            self.assertEqual(run_tool("dead_files.py", "--root", str(Path.home())).returncode, 1)
 
             self.assertEqual(run_tool("changelog_gen.py", "--root", str(p)).returncode, 1)
 
