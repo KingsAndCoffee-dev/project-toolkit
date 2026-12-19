@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """TODO BATCH: run a JSON batch of local tasks idempotently and prune finished lines from a TODO file.
 
-    python3 path/to/todo_batch.py tasks.json [--todo TODO.md] [--stop-fast] [--dry-run]
+    python3 path/to/todo_batch.py tasks.json [--todo TODO.md] [--stop-fast] [--dry-run] [--force]
 
 Each task in tasks.json is:
   {"name": "lint", "run": ["python3", "tools/tree_check.py"], "cwd": ".", "timeout": 120, "todo_match": "text in TODO.md"}
 
 A matching line in --todo is removed ONLY after its task succeeds (exit code 0).
+A task that already succeeded has a done record in --done-dir and is skipped on rerun; --force runs it anyway.
+shortcut: done record is per task name, so a changed command still skips until --force, and records never expire.
 Stdlib only; works on Windows, macOS and Linux.
 """
 
@@ -15,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -50,6 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--todo", type=Path, help="Markdown TODO file to prune matching lines from on success")
     parser.add_argument("--stop-fast", action="store_true", help="Stop immediately on the first failed task")
     parser.add_argument("--dry-run", action="store_true", help="Show tasks without running them")
+    parser.add_argument("--force", action="store_true", help="Run tasks even if they already have a done record")
+    parser.add_argument("--done-dir", type=Path, default=Path(".toolkit/done"), help="Directory for per-task done records")
     parser.add_argument("--log-dir", type=Path, default=Path(".toolkit/logs"), help="Directory for batch logs")
     args = parser.parse_args(argv)
 
@@ -73,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
 
     for task in tasks:
         name = task["name"]
+        record = args.done_dir / (re.sub(r"[^A-Za-z0-9._-]", "_", name) + ".json")
+        if record.is_file() and not args.force:
+            print(f"- skip {name} (already done; --force to rerun)", flush=True)
+            continue
         cwd = Path(task.get("cwd", ".")).resolve()
         timeout = int(task.get("timeout", 300))
         prog, *rest = task["run"]
@@ -91,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
 
         elapsed = time.monotonic() - started
         pruned = False
+        if code == 0:
+            args.done_dir.mkdir(parents=True, exist_ok=True)
+            record.write_text(json.dumps({"name": name, "finished_at": datetime.now().isoformat(timespec="seconds")}), encoding="utf-8")
         if code == 0 and args.todo and task.get("todo_match"):
             pruned = remove_todo_match(args.todo, task["todo_match"])
         status = "pass" if code == 0 else "FAIL"

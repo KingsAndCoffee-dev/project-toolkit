@@ -27,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -112,18 +113,26 @@ def save_key(key: str) -> str:
     return f"private file ({KEY_FILE})"
 
 
-def call_gemini(model: str, payload: dict, key: str) -> dict:
-    req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        json.dumps(payload).encode("utf-8"),
-        {"Content-Type": "application/json", "x-goog-api-key": key},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")[:300]
-        raise SystemExit(f"Gemini error {exc.code}: {body}") from exc
+def call_gemini(model: str, payload: dict, key: str, attempts: int = 3) -> dict:
+    # shortcut: retries only 429/503 and network errors, fixed 1s/2s backoff, no jitter
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    for i in range(attempts):
+        req = urllib.request.Request(
+            url,
+            json.dumps(payload).encode("utf-8"),
+            {"Content-Type": "application/json", "x-goog-api-key": key},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 503) or i == attempts - 1:
+                body = exc.read().decode("utf-8", errors="replace")[:300]
+                raise SystemExit(f"Gemini error {exc.code}: {body}") from exc
+        except urllib.error.URLError:
+            if i == attempts - 1:
+                raise
+        time.sleep(2 ** i)
 
 
 def cmd_setup() -> int:
