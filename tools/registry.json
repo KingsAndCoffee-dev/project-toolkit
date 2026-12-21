@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "ec19fc627f4aac21",
+  "id_hash": "5ad462fd479067d1",
   "packs": {
     "python-app": [
       "T01",
@@ -14,7 +14,11 @@
       "T01",
       "T04",
       "T11",
-      "T13"
+      "T13",
+      "T46",
+      "T64",
+      "T65",
+      "T66"
     ],
     "icm-project": [
       "T01",
@@ -22,7 +26,15 @@
       "T04",
       "T08",
       "T09",
-      "T67"
+      "T67",
+      "T69"
+    ],
+    "pre-commit": [
+      "T01",
+      "T02",
+      "T03",
+      "T46",
+      "T11"
     ]
   },
   "tools": {
@@ -278,7 +290,7 @@
       "file": "called_it.py",
       "category": "Quality gates",
       "title": "Called It",
-      "describer": "Verify predictions",
+      "describer": "Claim and hand off work",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
@@ -487,7 +499,7 @@
       "file": "round_table.py",
       "category": "Agents & rules",
       "title": "Round Table",
-      "describer": "Multi-AI review helper",
+      "describer": "Push or hold for review",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
@@ -785,6 +797,39 @@
       "category": "Agents & rules",
       "title": "Nano Actuator",
       "describer": "Offload local tasks cleanly",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T68": {
+      "id": "T68",
+      "file": "social_card.py",
+      "category": "Web & design",
+      "title": "Social Card",
+      "describer": "Make social preview cards",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T69": {
+      "id": "T69",
+      "file": "graphify_all.py",
+      "category": "Project structure",
+      "title": "Map Room",
+      "describer": "Refresh all code maps",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T70": {
+      "id": "T70",
+      "file": "video_frames.py",
+      "category": "Agents & rules",
+      "title": "Frame Grab",
+      "describer": "Video transcript and frames",
       "version": "1.0.0",
       "status": "active",
       "detect": [],

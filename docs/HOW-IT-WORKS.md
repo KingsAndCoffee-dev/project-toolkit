@@ -118,4 +118,6 @@ reaching the network.
 - `asset_budget.py` — Check image/font sizes (Web & design).
 - `link_check.py` — Verify local MD links (Web & design).
 - `social_card.py` — generate social preview cards.
+- `graphify_all.py` — refresh the local graphify code map of every project in a folder (Project structure).
+- `video_frames.py` — transcript and deduplicated keyframes from a YouTube URL or local video (Agents & rules).
 - `nano_actuator.py` — Check warm local `icm-actuator` server on startup and offload routine checks (Agents & rules).

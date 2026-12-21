@@ -5,8 +5,9 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 ## Starter Packs
 
 - **python-app**: `T01, T03, T04, T07, T10`
-- **static-site**: `T01, T04, T11, T13`
-- **icm-project**: `T01, T02, T04, T08, T09, T67`
+- **static-site**: `T01, T04, T11, T13, T46, T64, T65, T66`
+- **icm-project**: `T01, T02, T04, T08, T09, T67, T69`
+- **pre-commit**: `T01, T02, T03, T46, T11`
 
 ## Agents & rules
 
@@ -26,11 +27,12 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T34` | **MCP Server** | *Expose toolkit via MCP* | `mcp_server.py` |
 | `T36` | **Prompt Hook** | *Match library on prompt* | `prompt_hook.py` |
 | `T38` | **Researcher** | *Find reusable skills* | `researcher.py` |
-| `T40` | **Round Table** | *Multi-AI review helper* | `round_table.py` |
+| `T40` | **Round Table** | *Push or hold for review* | `round_table.py` |
 | `T49` | **Token Budget** | *Estimate context tokens* | `token_budget.py` |
 | `T50` | **Context Pack** | *Bundle files for AI* | `context_pack.py` |
 | `T51` | **Handoff Note** | *Draft AI handoff note* | `handoff_note.py` |
 | `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `nano_actuator.py` |
+| `T70` | **Frame Grab** | *Video transcript and frames* | `video_frames.py` |
 
 ## Project structure
 
@@ -49,6 +51,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T52` | **Dep Audit** | *Flag unpinned deps* | `dep_audit.py` |
 | `T53` | **Changelog Gen** | *Draft changelog entries* | `changelog_gen.py` |
 | `T54` | **Dead Files** | *Find empty files/dirs* | `dead_files.py` |
+| `T69` | **Map Room** | *Refresh all code maps* | `graphify_all.py` |
 
 ## Quality gates
 
@@ -58,7 +61,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T03` | **Ratchet Wrench** | *Stop lint regressions* | `lint_ratchet.py` |
 | `T04` | **Airlock Gate** | *Run project checks* | `gate.py` |
 | `T07` | **Sidewalk Warden** | *Stop yard shortcuts* | `owner_gate.py` |
-| `T21` | **Called It** | *Verify predictions* | `called_it.py` |
+| `T21` | **Called It** | *Claim and hand off work* | `called_it.py` |
 | `T35` | **Merge Check** | *Verify branch before merge* | `merge_check.py` |
 | `T39` | **Review Trigger** | *Flag high-risk diffs* | `review_trigger.py` |
 | `T41` | **Safe Push** | *Push only after gate* | `safe_push.py` |
@@ -104,3 +107,4 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T64` | **A11y Check** | *Static HTML a11y audit* | `a11y_check.py` |
 | `T65` | **Asset Budget** | *Check image/font sizes* | `asset_budget.py` |
 | `T66` | **Link Check** | *Verify local MD links* | `link_check.py` |
+| `T68` | **Social Card** | *Make social preview cards* | `social_card.py` |

@@ -105,6 +105,46 @@ class ExpansionToolsTests(unittest.TestCase):
             (p / "doc.md").write_text("[bad](nope.html)\n", encoding="utf-8")
             self.assertEqual(run_tool("link_check.py", "--root", str(p)).returncode, 1)
 
+    def test_token_budget_counts_skill_catalog_and_long_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            (p / "AGENTS.md").write_text("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\n", encoding="utf-8")
+            (p / "skills" / "fat").mkdir(parents=True)
+            (p / "skills" / "fat" / "SKILL.md").write_text("---\nname: fat\ndescription: " + "word " * 120 + "\n---\nbody\n", encoding="utf-8")
+            res = run_tool("token_budget.py", "--root", str(p), "--skills", str(p / "skills"), "--max", "100000")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("(1 lines over 15 words)", res.stdout)
+            self.assertIn("skill catalog per turn", res.stdout)
+            self.assertIn("trim: fat description", res.stdout)
+
+    @unittest.skipIf(os.name == "nt", "fake graphify is a shell script")
+    def test_graphify_all_maps_projects_and_skips_copies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            for name in ("app", "app-backup", "notes"):
+                (p / "root" / name).mkdir(parents=True)
+            (p / "root" / "app" / "AGENTS.md").write_text("x", encoding="utf-8")
+            (p / "root" / "app-backup" / "AGENTS.md").write_text("x", encoding="utf-8")
+            worktree = p / "root" / "wt"
+            worktree.mkdir()
+            (worktree / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
+            (p / "bin").mkdir()
+            fake = p / "bin" / "graphify"
+            fake.write_text("#!/bin/sh\necho \"$2\" >> \"$(dirname \"$0\")/calls\"\n", encoding="utf-8")
+            fake.chmod(0o755)
+            env = {**os.environ, "PATH": f"{p / 'bin'}{os.pathsep}{os.environ['PATH']}", "HOME": str(p)}
+            res = subprocess.run([PY, str(TOOLS / "graphify_all.py"), "--root", str(p / "root")], capture_output=True, text=True, env=env)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertEqual([Path(c).name for c in (p / "bin" / "calls").read_text().split()], ["app"])
+
+    def test_video_frames_cleans_rolling_captions(self):
+        sys.path.insert(0, str(TOOLS))
+        import video_frames
+        with tempfile.TemporaryDirectory() as tmp:
+            vtt = Path(tmp) / "a.vtt"
+            vtt.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhello\n\n00:00:02.000 --> 00:00:03.000\nhello <c>world</c>\nhello world\n", encoding="utf-8")
+            self.assertEqual(video_frames.clean_vtt(str(vtt)), "[00:00:02] hello world")
+
 
 if __name__ == "__main__":
     unittest.main()

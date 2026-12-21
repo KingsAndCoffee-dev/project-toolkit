@@ -8,6 +8,13 @@
 - NANO ACTUATOR is declared in the network allowlist (local 127.0.0.1:9931 only).
 - Tests no longer leave a todo_batch done record in the toolkit folder. A new test checks that every tool answers `--help`.
 
+**Map and new tools**
+- New: MAP ROOM (`graphify_all.py`, T69) refreshes every project's code map; FRAME GRAB (`video_frames.py`, T70) pulls a video's transcript and keyframes.
+- SOCIAL CARD (`social_card.py`) is now registered (T68).
+- TOKEN BUDGET adds `--skills DIR` (per-turn skill catalog cost, flags fat descriptions) and counts lines over 15 words.
+- New `pre-commit` pack; `static-site` pack adds UI, link, a11y and asset checks; `icm-project` adds MAP ROOM.
+- Fixed describers for CALLED IT (T21) and ROUND TABLE (T40).
+
 ## 0.14.0
 
 **A start page that guides you**
