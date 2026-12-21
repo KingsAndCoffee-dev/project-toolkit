@@ -37,6 +37,10 @@
           {
             "type": "command",
             "command": "python3 toolkit/tools/instruction_check.py"
+          },
+          {
+            "type": "command",
+            "command": "python3 toolkit/tools/nano_actuator.py"
           }
         ]
       }
