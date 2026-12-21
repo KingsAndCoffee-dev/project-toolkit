@@ -65,6 +65,9 @@ def check(cfg: dict) -> int:
 
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]):
+        print(__doc__)
+        raise SystemExit(0)
     config = load()
     if sys.argv[1:2] == ["build"]:
         build(config)

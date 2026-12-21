@@ -9,5 +9,6 @@
   "rules_court.py": "local claude and agy CLIs, which send rule text to their providers",
   "safe_push.py": "git push to your remote after a typed yes",
   "toolkit_ui.py": "listens on 127.0.0.1 only (random port, secret link); contacts nothing",
-  "library.py": "fetches a tool only when you run `add --url` (https, size-capped); everything else is offline"
+  "library.py": "fetches a tool only when you run `add --url` (https, size-capped); everything else is offline",
+  "nano_actuator.py": "the local ICM actuator on 127.0.0.1:9931 only; nothing off this Mac"
 }

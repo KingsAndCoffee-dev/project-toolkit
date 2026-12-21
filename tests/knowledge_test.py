@@ -149,7 +149,7 @@ class McpServer(Base):
                             {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         self.assertEqual(len(replies), 2)  # the notification gets no reply
         names = {t["name"] for t in replies[1]["result"]["tools"]}
-        self.assertEqual(names, {"toolkit_find", "toolkit_show", "toolkit_propose", "toolkit_gaps", "toolkit_stats", "toolkit_progress"})
+        self.assertEqual(names, {"toolkit_find", "toolkit_show", "toolkit_propose", "toolkit_gaps", "toolkit_stats", "toolkit_progress", "toolkit_actuator"})
         self.assertFalse(any(w in n for n in names for w in ("approve", "remove", "run", "use", "switch")))
 
     def test_propose_then_find_and_show_follow_the_same_rules_as_the_command_line(self) -> None:

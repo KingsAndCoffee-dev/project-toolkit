@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Fixes from the toolkit audit**
+- `--help` now prints help and exits on every tool. Before, `first_pour.py --help` ran the whole test suite, and a few others ran their checks.
+- BUTTON MAP says it needs Electron instead of crashing when run with plain node.
+- NANO ACTUATOR is declared in the network allowlist (local 127.0.0.1:9931 only).
+- Tests no longer leave a todo_batch done record in the toolkit folder. A new test checks that every tool answers `--help`.
+
 ## 0.14.0
 
 **A start page that guides you**

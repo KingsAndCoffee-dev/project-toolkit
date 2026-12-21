@@ -12,6 +12,7 @@ Tools it offers (all of them read-only, except filing a proposal):
   toolkit_progress show the person your plan and progress live in the window (a display only)
   toolkit_gaps     what has been asked for and nothing stored could answer
   toolkit_stats    the honest numbers
+  toolkit_actuator offload routine local tasks to the warm ICM nano actuator (:9931, 0 cloud tokens, safe read-only)
 
 It cannot approve, remove, switch on or run anything. Approving stays a person's job in the toolkit window or a terminal. Stdlib only.
 """
@@ -32,9 +33,12 @@ import answer_cache  # noqa: E402
 import gaps  # noqa: E402
 import library  # noqa: E402
 import lookup_hook  # noqa: E402
+import nano_actuator  # noqa: E402
 import stats  # noqa: E402
+import subprocess  # noqa: E402
 
 VERSION = "1.0.0"
+CLIENT: dict = {}  # which AI app connected (from initialize clientInfo), for savings reports
 PROTOCOL = "2024-11-05"
 MAX_OUT = 16_000
 
@@ -58,6 +62,15 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "toolkit_stats", "description": "How much the library is being used, with token savings labelled as estimates.",
      "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "toolkit_actuator", "description": "Offload routine local read/check/toolkit tasks to the warm local ICM nano actuator (:9931, 0 cloud tokens). Safe read-only: mutating actions are blocked by Tier 2 safety gate.",
+     "inputSchema": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["status", "route", "run", "batch", "loop"], "description": "status checks warm server, route shows top cartridges, run executes one safe action, batch runs newline-separated tasks, loop runs bounded In->Do->Out->Check"},
+         "task": {"type": "string", "description": "plain-English local task or newline-separated tasks for batch (required for route, run, batch, loop)"},
+         "cwd": {"type": "string", "description": "optional project directory for run, batch, or loop"},
+         "brief": {"type": "boolean", "description": "optional concise output (status + result only)"},
+         "caller": {"type": "string", "description": "optional AI caller label (default: mcp)"},
+         "max_steps": {"type": "integer", "description": "for loop only, 1..6 (default 4)"}},
+         "required": ["action"]}},
 ]
 
 
@@ -116,6 +129,46 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         return ("\n".join(f"- asked {r['count']}x: {', '.join(r['words'])}" for r in rows) or "No open wishes."), False
     if name == "toolkit_stats":
         return stats.text(stats.collect(root)), False
+    if name == "toolkit_actuator":
+        act = str(args.get("action", "status"))
+        if act == "status":
+            code, text = captured(nano_actuator.cmd_status)
+            return text.strip(), code != 0
+        bin_path = nano_actuator.find_actuator_bin()
+        if not bin_path:
+            return "icm-actuator binary not found on PATH.", True
+        max_len = 2000 if act == "batch" else 500
+        task = str(args.get("task", "")).strip()[:max_len]
+        if not task:
+            return f"task is required for action '{act}'.", True
+        caller = str(args.get("caller") or CLIENT.get("name") or "mcp").strip()[:40] or "mcp"
+        cwd_arg = str(args.get("cwd") or "").strip()[:300]
+        brief = bool(args.get("brief", False))
+        out_flag = "--brief" if brief else "--json"
+        if act == "route":
+            cmd = [bin_path, "route", task]
+        elif act == "run":
+            cmd = [bin_path, "run", task, out_flag, "--caller", caller]
+            if cwd_arg:
+                cmd.extend(["--cwd", cwd_arg])
+        elif act == "batch":
+            cmd = [bin_path, "batch", task, out_flag, "--caller", caller]
+            if cwd_arg:
+                cmd.extend(["--cwd", cwd_arg])
+        elif act == "loop":
+            steps = args.get("max_steps", 4)
+            steps = max(1, min(6, steps if isinstance(steps, int) else 4))
+            cmd = [bin_path, "loop", task, "--max-steps", str(steps), out_flag, "--caller", caller]
+            if cwd_arg:
+                cmd.extend(["--cwd", cwd_arg])
+        else:
+            return "action must be status, route, run, batch, or loop.", True
+        try:
+            proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=20, check=False)
+        except subprocess.TimeoutExpired:
+            return "icm-actuator timed out after 20s.", True
+        out = (proc.stdout or proc.stderr or "").strip()
+        return (out or f"exit {proc.returncode}")[:MAX_OUT], proc.returncode not in (0, 2)
     return f"Unknown tool {name}.", True
 
 
@@ -126,6 +179,9 @@ def handle(msg: dict, root: Path) -> dict | None:
     def ok(result: dict) -> dict:
         return {"jsonrpc": "2.0", "id": ident, "result": result}
     if method == "initialize":
+        info = (msg.get("params") or {}).get("clientInfo") or {}
+        if isinstance(info, dict) and isinstance(info.get("name"), str):
+            CLIENT["name"] = "".join(c for c in info["name"].lower() if c.isalnum() or c in "-_")[:40] or "mcp"
         asked = (msg.get("params") or {}).get("protocolVersion")
         return ok({"protocolVersion": asked if isinstance(asked, str) else PROTOCOL, "capabilities": {"tools": {}},
                    "serverInfo": {"name": "royal-roast-toolkit", "version": VERSION}})

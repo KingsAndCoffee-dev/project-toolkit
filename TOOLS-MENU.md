@@ -6,7 +6,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 
 - **python-app**: `T01, T03, T04, T07, T10`
 - **static-site**: `T01, T04, T11, T13`
-- **icm-project**: `T01, T02, T04, T08, T09`
+- **icm-project**: `T01, T02, T04, T08, T09, T67`
 
 ## Agents & rules
 
@@ -30,6 +30,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T49` | **Token Budget** | *Estimate context tokens* | `token_budget.py` |
 | `T50` | **Context Pack** | *Bundle files for AI* | `context_pack.py` |
 | `T51` | **Handoff Note** | *Draft AI handoff note* | `handoff_note.py` |
+| `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `nano_actuator.py` |
 
 ## Project structure
 

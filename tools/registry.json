@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "b9a6d128c4bb1e62",
+  "id_hash": "ec19fc627f4aac21",
   "packs": {
     "python-app": [
       "T01",
@@ -21,7 +21,8 @@
       "T02",
       "T04",
       "T08",
-      "T09"
+      "T09",
+      "T67"
     ]
   },
   "tools": {
@@ -773,6 +774,17 @@
       "category": "Web & design",
       "title": "Link Check",
       "describer": "Verify local MD links",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T67": {
+      "id": "T67",
+      "file": "nano_actuator.py",
+      "category": "Agents & rules",
+      "title": "Nano Actuator",
+      "describer": "Offload local tasks cleanly",
       "version": "1.0.0",
       "status": "active",
       "detect": [],

@@ -163,7 +163,7 @@ class GenericToolsTests(unittest.TestCase):
                 ]
             }), encoding="utf-8")
 
-            res = run_tool("todo_batch.py", str(cfg), "--todo", str(todo), "--log-dir", str(root / "logs"))
+            res = run_tool("todo_batch.py", str(cfg), "--todo", str(todo), "--log-dir", str(root / "logs"), "--done-dir", str(root / "done"))
             self.assertEqual(res.returncode, 1)
             remaining = todo.read_text(encoding="utf-8")
             self.assertNotIn("Task A", remaining)
@@ -177,6 +177,16 @@ class GenericToolsTests(unittest.TestCase):
         img = run_tool("gemini_cli.py", "image", "a coffee mug")
         self.assertEqual(img.returncode, 4)
         self.assertIn("Refused", img.stderr)
+
+    def test_every_cli_answers_help_without_running(self) -> None:
+        clis = [p.name for p in sorted(TOOLS.glob("*.py")) if '__name__ == "__main__"' in p.read_text(encoding="utf-8")]
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in clis:
+                with self.subTest(tool=name):
+                    res = subprocess.run([sys.executable, str(TOOLS / name), "--help"], cwd=tmp, capture_output=True,
+                                         text=True, encoding="utf-8", errors="replace", timeout=30, stdin=subprocess.DEVNULL)
+                    self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                    self.assertEqual(list(Path(tmp).iterdir()), [], "--help must not write files")
 
 
 if __name__ == "__main__":

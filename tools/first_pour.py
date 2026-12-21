@@ -13,6 +13,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+if {"-h", "--help"} & set(sys.argv[1:]):
+    print(__doc__)
+    raise SystemExit(0)
+
 OPTIONAL = [
     ("node", "SPILL CHECK, ROAST RENDER, BUTTON MAP"),
     ("npm", "LAST CALL steps that run npm test"),

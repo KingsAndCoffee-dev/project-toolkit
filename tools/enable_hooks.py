@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-TOOL_NAMES = ("agent_hooks.py", "lookup_hook.py", "prompt_hook.py", "instruction_check.py")
+TOOL_NAMES = ("agent_hooks.py", "lookup_hook.py", "prompt_hook.py", "instruction_check.py", "nano_actuator.py")
 AGENTS = ("claude", "codex", "gemini")
 LABEL = {"claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI"}
 
@@ -35,9 +35,16 @@ WIRING = {
         ("PostToolUse", "WebSearch", "lookup_hook.py"),
         ("UserPromptSubmit", None, "prompt_hook.py"),
         ("SessionStart", None, "instruction_check.py"),
+        ("SessionStart", None, "nano_actuator.py"),
     ],
-    "codex": [("UserPromptSubmit", None, "prompt_hook.py")],
-    "gemini": [("BeforeAgent", None, "prompt_hook.py")],
+    "codex": [
+        ("UserPromptSubmit", None, "prompt_hook.py"),
+        ("SessionStart", None, "nano_actuator.py"),
+    ],
+    "gemini": [
+        ("BeforeAgent", None, "prompt_hook.py"),
+        ("SessionStart", None, "nano_actuator.py"),
+    ],
 }
 
 

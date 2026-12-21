@@ -2,8 +2,13 @@
 // CONTACTS: loads the website you name, then requests each http(s) link it finds (GET only) to check status.
 // Read-only: it never clicks or types, and every non-GET request is blocked (no bookings, forms or visit beacons).
 // Use: electron button_map.cjs OUT_DIR URL [URL...]
+const USE = 'Use: electron button_map.cjs OUT_DIR URL [URL...]';
+const ARGS = process.argv.slice(2).filter(a => a !== '--');
+if (ARGS.some(a => a === '-h' || a === '--help')) { console.log(USE); process.exit(0); }
+if (!process.versions.electron) { console.error(`Status: fail: needs Electron (npm i -D electron). ${USE}`); process.exit(2); }
+if (ARGS.length < 2) { console.error(USE); process.exit(2); }
 const { app, BrowserWindow, session } = require('electron'), fs = require('fs'), path = require('path');
-const [OUT, ...URLS] = process.argv.slice(2).filter(a => a !== '--');
+const [OUT, ...URLS] = ARGS;
 const SIZES = { desktop: [1280, 800], phone: [390, 844] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const PROBE = `(() => {

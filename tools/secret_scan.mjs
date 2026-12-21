@@ -29,6 +29,10 @@ function walk(folder, problems) {
   }
 }
 
+if (process.argv.some(a => a === "-h" || a === "--help")) {
+  console.log("Usage: node secret_scan.mjs <folder>...");
+  process.exit(0);
+}
 const folders = process.argv.slice(2);
 const problems = folders.length ? [] : ["no folder was given to check"];
 for (const folder of folders) {

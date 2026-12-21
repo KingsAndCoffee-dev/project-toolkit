@@ -118,3 +118,4 @@ reaching the network.
 - `asset_budget.py` — Check image/font sizes (Web & design).
 - `link_check.py` — Verify local MD links (Web & design).
 - `social_card.py` — generate social preview cards.
+- `nano_actuator.py` — Check warm local `icm-actuator` server on startup and offload routine checks (Agents & rules).
