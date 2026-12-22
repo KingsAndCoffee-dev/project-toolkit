@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -138,6 +139,8 @@ class Wishes(Base):
 class McpServer(Base):
     def talk(self, *messages: dict) -> list[dict]:
         env = {"TOOLKIT_ROOT": str(self.root), "PATH": "/usr/bin:/bin"}
+        if "SYSTEMROOT" in os.environ:  # Windows cannot load sockets without it
+            env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
         done = subprocess.run([sys.executable, str(TOOLS / "mcp_server.py")], input="\n".join(json.dumps(m) for m in messages) + "\n", capture_output=True, text=True, env=env, cwd=self.root)
         return [json.loads(line) for line in done.stdout.splitlines()]
 
