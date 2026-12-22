@@ -117,7 +117,8 @@ class OtherAgentTests(unittest.TestCase):
             cmd = eh.command_for("claude", "prompt_hook.py", TOOLS.parent)
         self.assertFalse(cmd.startswith("python3 "))
         self.assertTrue(cmd.startswith('"' + Path(sys.executable).as_posix() + '"'), cmd)
-        self.assertTrue(eh.command_for("claude", "prompt_hook.py", TOOLS.parent).startswith("python3 "))
+        with mock.patch.object(eh.os, "name", "posix"):  # the CI runner may itself be Windows
+            self.assertTrue(eh.command_for("claude", "prompt_hook.py", TOOLS.parent).startswith("python3 "))
 
     def test_the_design_note_names_the_tools_folder_as_it_really_is(self) -> None:
         import shutil
@@ -132,7 +133,7 @@ class OtherAgentTests(unittest.TestCase):
         codex = json.loads((self.root / ".codex" / "hooks.json").read_text())
         gemini = json.loads((self.root / ".gemini" / "settings.json").read_text())
         self.assertIn("prompt_hook.py", json.dumps(codex["hooks"]["UserPromptSubmit"]))
-        self.assertIn(str(TOOLS / "prompt_hook.py"), codex["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"])
+        self.assertIn((TOOLS / "prompt_hook.py").as_posix(), codex["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"])
         inside = eh.command_for("codex", "prompt_hook.py", TOOLS.parent)  # a toolkit that lives inside the project
         self.assertIn("git rev-parse --show-toplevel", inside)
         self.assertIn("$CLAUDE_PROJECT_DIR", eh.command_for("claude", "prompt_hook.py", TOOLS.parent))
