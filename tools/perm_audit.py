@@ -16,6 +16,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path("."))
     args = ap.parse_args(argv)
+    if os.name == "nt":  # Windows has no owner/group/other bits; st_mode always looks o+w
+        print("Status: pass: n/a on Windows (no POSIX permissions)")
+        return 0
     bad = []
     for dp, dn, fn in os.walk(args.root):
         dn[:] = [d for d in dn if d not in SKIP]

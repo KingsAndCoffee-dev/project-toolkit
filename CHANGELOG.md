@@ -7,6 +7,8 @@
 - BUTTON MAP says it needs Electron instead of crashing when run with plain node.
 - NANO ACTUATOR is declared in the network allowlist (local 127.0.0.1:9931 only).
 - Tests no longer leave a todo_batch done record in the toolkit folder. A new test checks that every tool answers `--help`.
+- PERM AUDIT passes as n/a on Windows, which has no POSIX permission bits.
+- CI tests Python 3.9 on ubuntu-24.04; ubuntu-latest no longer ships it.
 
 **Map and new tools**
 - New: MAP ROOM (`graphify_all.py`, T69) refreshes every project's code map; FRAME GRAB (`video_frames.py`, T70) pulls a video's transcript and keyframes.
