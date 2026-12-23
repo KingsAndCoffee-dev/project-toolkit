@@ -5,7 +5,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 ## Starter Packs
 
 - **python-app**: `T01, T03, T04, T07, T10`
-- **static-site**: `T01, T04, T11, T13, T46, T64, T65, T66`
+- **static-site**: `T01, T04, T11, T13, T46, T64, T65, T66, T71, T72, T73, T74, T75`
 - **icm-project**: `T01, T02, T04, T08, T09, T67, T69`
 - **pre-commit**: `T01, T02, T03, T46, T11`
 
@@ -108,3 +108,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T65` | **Asset Budget** | *Check image/font sizes* | `asset_budget.py` |
 | `T66` | **Link Check** | *Verify local MD links* | `link_check.py` |
 | `T68` | **Social Card** | *Make social preview cards* | `social_card.py` |
+| `T71` | **Equal Access** | *Scan WCAG 2.2 in a browser* | `equal_access.py` |
+| `T72` | **Renderlint** | *Check drawn contrast and overflow* | `renderlint.py` |
+| `T73` | **Lighthouse CI** | *Lab performance and SEO scores* | `lighthouse_ci.py` |
+| `T74` | **Linkinator** | *Crawl live page links* | `linkinator_check.py` |
+| `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `openseo_check.py` |

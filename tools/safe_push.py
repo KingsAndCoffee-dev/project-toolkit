@@ -69,13 +69,14 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\n== Commits to push to {args.remote}/{current} ==")
     print(commits)
     print()
-    if not sys.stdin.isatty():
+    if not sys.stdin or sys.stdin.closed or not sys.stdin.isatty():
         print("Status: fail: interactive confirmation required; run in a terminal.", file=sys.stderr)
         return 1
     try:
         answer = input(f"Push these to {args.remote} ({current})? Type yes to push: ").strip()
     except EOFError:
-        answer = ""
+        print("Status: fail: interactive confirmation required; run in a terminal.", file=sys.stderr)
+        return 1
     if answer != "yes":
         print("Not pushed.")
         return 0
