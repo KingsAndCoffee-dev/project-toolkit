@@ -116,6 +116,16 @@ with tempfile.TemporaryDirectory() as tmp:
         fake(n)
         check(f"NO REFILLS {name}", run(lint, PY, tool), want)
 
+    if shutil.which("ruff"):
+        lint_py = Path(tmp) / "lint_py"
+        for n, want, name in ((2, 0, "records the first Python count"),
+                              (3, 1, "catches a new Python problem"),
+                              (1, 0, "allows fewer Python problems")):
+            write(lint_py, "a.py", "".join(f"import os{i}\n" for i in range(n)))
+            check(f"NO REFILLS {name}", run(lint_py, PY, tool), want)
+    else:
+        print("- skip NO REFILLS Python counts (optional: ruff is not installed)")
+
     table = project(tmp, "table")
     tool = str(TOOLS / "round_table.py")
     rt = lambda: run(table, PY, tool, "base")
