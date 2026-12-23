@@ -28,7 +28,7 @@ talk to a service (see "What leaves your computer").
 | **Agent hooks** (`agent_hooks.py`) | Makes Claude Code obey: no password files, no force-pushes, no push without a fresh passing check, ask before editing rule files. | Rules that were only ever a suggestion. |
 | **Password scan** (`secret_scan.mjs`) | Looks in a folder about to be published. | Shipping a key. |
 | **Lint ratchet** (`lint_ratchet.py`) | Lets code-style problems go down, never up. | A slow slide in quality. |
-| **Design checks** (`ui_check.py`, `ui_render.cjs`, `design_scan.py`, `button_map.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, `openseo_check.py`, `_design_cli.py`) | Read the code, and look at the real page for contrast, tap size, overflow, focus, WCAG 2.2, lab scores, live links, and SEO tags. The five new wrappers call a CLI already on the computer and do not install it. | Pages that look generic or cannot be used. |
+| **Design checks** (`ui_check.py`, `ui_render.cjs`, `design_scan.py`, `button_map.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, `openseo_check.py`, `axe_core.py`, `pa11y_check.py`, `html_validate.py`, `markuplint_check.py`, `backstop_check.py`, `_design_cli.py`) | Read the code, and look at the real page for contrast, tap size, overflow, focus, WCAG 2.2, lab scores, live links, SEO tags, HTML lint, and screenshot diffs. The wrappers call a CLI already on the computer and do not install it. | Pages that look generic or cannot be used. |
 | **Push control** (`round_table.py`, `safe_push.py`, `merge_check.py`) | Decides whether work may go out, asks you to type `yes`, never force-pushes. | Pushing something large or sensitive by accident. |
 | **Second opinion** (`review_trigger.py`, `rules_court.py`) | A script decides when another AI must look, and logs whether that ever helps. Rule suggestions are advice; a person picks. | Costly mistakes that one AI misses, without paying for reviews that find nothing. |
 | **Tool library** (`library.py`) | A shelf of tools you fetched once, read, approved and pinned by fingerprint. They run offline, and `find` answers "do I already have a tool for this?" before you spend tokens asking an AI. | Re-asking an AI for something a script already does; a stored tool quietly changing; an AI installing code on its own. |
@@ -68,7 +68,7 @@ talk to a service (see "What leaves your computer").
 
 Nothing, unless you use one of these: `called_it.py` and `house_rules.py` (GitHub), `gemini_cli.py` (Google),
 `library.py add --url` (one https download, only when you run it), `rules_court.py` (your own `claude` and `agy`), `safe_push.py` (your git remote, after you type `yes`),
-`button_map.cjs`, `ui_render.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, and `openseo_check.py` (the page you point them at). The window listens only on your own computer,
+`button_map.cjs`, `ui_render.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, `openseo_check.py`, `axe_core.py`, `pa11y_check.py`, and `backstop_check.py` (the page you point them at). `html_validate.py` and `markuplint_check.py` read the HTML files you name. The window listens only on your own computer,
 behind a secret link, and can run only its fixed actions. `network_audit.py` fails if any other tool starts
 reaching the network.
 
@@ -126,4 +126,9 @@ reaching the network.
 - `lighthouse_ci.py` — lab performance, accessibility, best practices, and SEO scores through `@lhci/cli` (Web & design).
 - `linkinator_check.py` — crawl live http(s) links through the installed linkinator CLI (Web & design).
 - `openseo_check.py` — title, canonical, social tags, and structured data through the OpenSEO CLI (Web & design).
+- `axe_core.py` — WCAG scan through the installed axe-core CLI (Web & design).
+- `pa11y_check.py` — accessibility scan through Pa11y with the htmlcs runner (Web & design).
+- `html_validate.py` — HTML file lint through the installed html-validate CLI (Web & design).
+- `markuplint_check.py` — HTML names, ARIA, and permitted content through the installed markuplint CLI (Web & design).
+- `backstop_check.py` — screenshot comparison through the installed BackstopJS CLI (Web & design).
 - `_design_cli.py` — find optional design CLIs already on this computer. Does not install them.

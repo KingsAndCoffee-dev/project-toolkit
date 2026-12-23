@@ -35,6 +35,11 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Lab performance and SEO scores | `python3 toolkit/tools/lighthouse_ci.py http://127.0.0.1:8000/` (needs `lhci`) |
 | Crawl live page links | `python3 toolkit/tools/linkinator_check.py http://127.0.0.1:8000/` (needs `linkinator`) |
 | Check title, social tags, JSON-LD | `python3 toolkit/tools/openseo_check.py http://127.0.0.1:8000/` (needs `openseo`) |
+| Scan a page with axe-core | `python3 toolkit/tools/axe_core.py http://127.0.0.1:8000/` (needs `axe`) |
+| Scan a page with Pa11y htmlcs | `python3 toolkit/tools/pa11y_check.py http://127.0.0.1:8000/` (needs `pa11y`) |
+| Lint HTML files | `python3 toolkit/tools/html_validate.py index.html` (needs `html-validate`) |
+| Lint HTML names and ARIA | `python3 toolkit/tools/markuplint_check.py index.html` (needs `markuplint`) |
+| Compare page screenshots | `python3 toolkit/tools/backstop_check.py test --config backstop.json` (needs `backstop`) |
 | Know when a second AI must review | `python3 toolkit/tools/review_trigger.py check --base origin/main` |
 | Run all my checks | `python3 toolkit/tools/gate.py` (`--fast` for quick checks; start from `toolkit/gate.example.json`) |
 | Check before a commit | `python3 toolkit/tools/tree_check.py` |

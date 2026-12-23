@@ -32,6 +32,11 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **LIGHTHOUSE CI** | `tools/lighthouse_ci.py` | Lab scores for performance, a11y, best practices, SEO (needs `@lhci/cli`) |
 | **LINKINATOR** | `tools/linkinator_check.py` | Crawls live http(s) links (needs the linkinator CLI) |
 | **OPENSEO** | `tools/openseo_check.py` | Title, canonical, social tags, structured data (needs the OpenSEO CLI; no PageSpeed key) |
+| **AXE CORE** | `tools/axe_core.py` | WCAG scan in a browser (needs `@axe-core/cli` and a matching ChromeDriver) |
+| **PA11Y** | `tools/pa11y_check.py` | Accessibility scan with the htmlcs runner (needs the pa11y CLI) |
+| **HTML VALIDATE** | `tools/html_validate.py` | Lint HTML files (needs the html-validate CLI) |
+| **MARKUPLINT** | `tools/markuplint_check.py` | Lint HTML names, ARIA, and permitted content (needs the markuplint CLI) |
+| **BACKSTOPJS** | `tools/backstop_check.py` | Compare page screenshots to a saved reference (needs the BackstopJS CLI) |
 | **REVIEW TRIGGER** | `tools/review_trigger.py` | A script decides when a second AI must review, and measures whether reviews ever find anything |
 | **NETWORK AUDIT** | `tools/network_audit.py` | Fails if a tool reaches the network without being declared in `tools/network_allow.json` |
 | **LATTE ART** | `site-kit/` | Site mockup kit: live 3D models with picture fallbacks, auto-finish scroll, lead-first form, Wix hand-off (needs `npm install` in `site-kit/live3d`) |

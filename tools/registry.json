@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "eaac5f633efbb793",
+  "id_hash": "a49e041e38df27f9",
   "packs": {
     "python-app": [
       "T01",
@@ -23,7 +23,12 @@
       "T72",
       "T73",
       "T74",
-      "T75"
+      "T75",
+      "T76",
+      "T77",
+      "T78",
+      "T79",
+      "T80"
     ],
     "icm-project": [
       "T01",
@@ -890,6 +895,61 @@
       "category": "Web & design",
       "title": "OpenSEO",
       "describer": "Check title, social tags, JSON-LD",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T76": {
+      "id": "T76",
+      "file": "axe_core.py",
+      "category": "Web & design",
+      "title": "Axe Core",
+      "describer": "Scan WCAG in a browser",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T77": {
+      "id": "T77",
+      "file": "pa11y_check.py",
+      "category": "Web & design",
+      "title": "Pa11y",
+      "describer": "Scan with the htmlcs runner",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T78": {
+      "id": "T78",
+      "file": "html_validate.py",
+      "category": "Web & design",
+      "title": "HTML Validate",
+      "describer": "Lint HTML files",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T79": {
+      "id": "T79",
+      "file": "markuplint_check.py",
+      "category": "Web & design",
+      "title": "Markuplint",
+      "describer": "Lint HTML names and ARIA",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T80": {
+      "id": "T80",
+      "file": "backstop_check.py",
+      "category": "Web & design",
+      "title": "BackstopJS",
+      "describer": "Compare page screenshots",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
