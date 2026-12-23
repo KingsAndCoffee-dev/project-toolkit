@@ -14,7 +14,7 @@ Tools it offers (all of them read-only, except filing a proposal):
   toolkit_stats    the honest numbers
   toolkit_actuator offload routine local tasks to the warm ICM nano actuator (:9931, 0 cloud tokens, safe read-only)
 
-It cannot approve, remove, switch on or run anything. Approving stays a person's job in the toolkit window or a terminal. Stdlib only.
+It cannot approve, remove or switch on anything. (DSM addition: orchestrate queues jobs; paid ones wait for approval.) Approving stays a person's job in the toolkit window or a terminal. Stdlib only.
 """
 
 from __future__ import annotations
@@ -44,6 +44,8 @@ PROTOCOL = "2024-11-05"
 MAX_OUT = 16_000
 
 TOOLS = [
+    {"name": "orchestrate", "description": "Use when the person says 'orchestrate this': hand a task to their two-PC orchestrator, or check its jobs. It picks the cheapest way to do it. Jobs that use a paid model wait for the person's approval in the orchestrator page (http://127.0.0.1:8770).",
+     "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["ask", "status"]}, "request": {"type": "string", "description": "the task in plain words (for ask)"}}, "required": ["action"]}},
     {"name": "toolkit_find", "description": "Check the person's own shelf BEFORE researching or writing code: approved tools, skills and techniques that fit a task, and a saved answer if one exists. Free and offline.",
      "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "the task in a few words"}}, "required": ["query"]}},
     {"name": "toolkit_show", "description": "Read an approved skill or technique by name (as returned by toolkit_find). Verified unchanged since a person approved it.",
@@ -130,6 +132,17 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         return ("\n".join(f"- asked {r['count']}x: {', '.join(r['words'])}" for r in rows) or "No open wishes."), False
     if name == "toolkit_stats":
         return stats.text(stats.collect(root)), False
+    if name == "orchestrate":
+        app = Path.home() / ".dsm-orchestrator" / "app" / "run.py"
+        if not app.is_file():
+            return "The orchestrator is not installed on this computer (it runs on PART-ONE).", True
+        action = str(args.get("action", "status"))
+        command = ["ask", str(args.get("request", ""))] if action == "ask" else ["status"]
+        if action == "ask" and not command[1].strip():
+            return "Give the task in 'request'.", True
+        done = subprocess.run([sys.executable, str(app), *command], stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=60)
+        return (done.stdout or done.stderr).strip(), done.returncode != 0
     if name == "toolkit_actuator":
         act = str(args.get("action", "status"))
         if act == "status":
