@@ -17,6 +17,7 @@ def run_tool(script: str, *args: str, cwd: Path | None = None) -> subprocess.Com
     return subprocess.run(
         [sys.executable, str(TOOLS / script), *args],
         cwd=cwd,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",

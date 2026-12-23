@@ -13,7 +13,8 @@ GIT = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "c
 def run(script: str, *args: str, cwd: Path, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
     path = script if Path(script).is_absolute() else str(TOOLS / script)
     cmd = ["node", path, *args] if path.endswith((".cjs", ".mjs")) else [sys.executable, path, *args]
-    return subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    kwargs = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kwargs)
 
 
 def git(repo: Path, *args: str) -> str:

@@ -84,7 +84,7 @@ def main(argv: list[str] | None = None) -> int:
             str(local.absolute()) if ("/" in name or os.sep in name) and local.is_file() else shutil.which(name) or name)
         try:
             done = subprocess.run([program, *rest], cwd=step.get("cwd", "."), env={**os.environ, **step.get("env", {})},
-                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
             code, text = done.returncode, done.stdout + done.stderr
         except OSError as exc:
             code, text = 1, str(exc)

@@ -41,14 +41,14 @@ test = Path(__file__).resolve().parent.parent / "tests" / "virtual_test.py"
 if not test.is_file():
     print("Status: fail: tests/virtual_test.py is missing; copy the whole toolkit folder")
     raise SystemExit(1)
-code = subprocess.run([sys.executable, str(test)]).returncode
+code = subprocess.run([sys.executable, str(test)], stdin=subprocess.DEVNULL).returncode
 total = 0
 if code == 0:
     for unit in sorted(test.parent.glob("*_test.py")):
         if unit.name == "virtual_test.py":
             continue
-        done = subprocess.run([sys.executable, "-m", "unittest", str(unit)], capture_output=True, text=True,
-                              encoding="utf-8", errors="replace")
+        done = subprocess.run([sys.executable, "-m", "unittest", str(unit)], stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         ran = re.search(r"Ran (\d+) tests?", done.stderr + done.stdout)
         count = int(ran[1]) if ran else 0
         total += count
