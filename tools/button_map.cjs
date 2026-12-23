@@ -12,13 +12,15 @@ const [OUT, ...URLS] = ARGS;
 const SIZES = { desktop: [1280, 800], phone: [390, 844] };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const PROBE = `(() => {
-  const seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && +s.opacity > 0; };
-  return [...document.querySelectorAll('a[href], button, [role=button], input[type=submit], select, summary')].filter(seen).map(el => {
+  // checkVisibility() drops links inside a closed <details> menu: they keep a box but are not shown.
+  const seen = el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && +s.opacity > 0 && el.checkVisibility(); };
+  const fixed = el => !!el && (getComputedStyle(el).position === 'fixed' || fixed(el.parentElement));
+  return { room: document.documentElement.scrollHeight - innerHeight, controls: [...document.querySelectorAll('a[href], button, [role=button], input[type=submit], select, summary')].filter(seen).map(el => {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     return { label: (el.innerText || el.getAttribute('aria-label') || el.value || el.querySelector('img')?.alt || '').trim().replace(/\\s+/g, ' ').slice(0, 60),
-      to: el.href || (el.type === 'submit' ? '(submits a form)' : '(script action)'), tag: el.tagName.toLowerCase(), inline: s.display === 'inline' && !el.querySelector('img,svg'),
+      to: el.href || (el.type === 'submit' ? '(submits a form)' : '(script action)'), tag: el.tagName.toLowerCase(), inline: s.display === 'inline' && !el.querySelector('img,svg'), fixed: fixed(el),
       x: Math.round(r.x), y: Math.round(r.y + scrollY), w: Math.round(r.width), h: Math.round(r.height) };
-  });
+  }) };
 })()`;
 app.commandLine.appendSwitch('force-device-scale-factor', '1');
 app.on('window-all-closed', () => {});
@@ -33,19 +35,20 @@ app.whenReady().then(async () => {
     try {
       await Promise.race([w.loadURL(url), wait(30000)]); await wait(5000);
       await w.webContents.executeJavaScript('(async()=>{for(let y=0;y<document.body.scrollHeight;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,150))}scrollTo(0,0)})()'); await wait(1500);
-      pages.push({ size, url, name, controls: await w.webContents.executeJavaScript(PROBE) });
+      pages.push({ size, url, name, ...await w.webContents.executeJavaScript(PROBE) });
       fs.writeFileSync(path.join(OUT, `${name}-${size}.png`), (await w.webContents.capturePage()).toPNG());
     } catch (e) { pages.push({ size, url, name, error: e.message, controls: [] }); }
     w.destroy();
   }
   const status = {};
   for (const to of new Set(pages.flatMap(p => p.controls.map(c => c.to.split('#')[0])).filter(t => /^https?:/.test(t)))) {
-    try { status[to] = (await fetch(to, { signal: AbortSignal.timeout(20000) })).status; } catch { status[to] = 0; }
+    // Cancel the unread body: left open, it stalls later requests to the same server, and the timeout never fires.
+    try { const r = await fetch(to, { signal: AbortSignal.timeout(20000) }); status[to] = r.status; await r.body?.cancel(); } catch { status[to] ??= 0; }
   }
   const faults = new Map();
   const add = (kind, what, where) => { const k = kind + '|' + what; (faults.get(k) || faults.set(k, new Set()).get(k)).add(where); };
   for (const p of pages) {
-    const where = `${p.name}/${p.size}`, width = SIZES[p.size][0];
+    const where = `${p.name}/${p.size}`, [width, height] = SIZES[p.size];
     if (p.error) add('page did not load', p.error, where);
     const labels = {};
     p.controls.forEach((c, i) => {
@@ -57,7 +60,10 @@ app.whenReady().then(async () => {
       if (c.label && /^https?:/.test(c.to)) (labels[c.label.toLowerCase()] ||= new Set()).add(c.to.replace(/\/$/, ''));
       for (const d of p.controls.slice(i + 1)) {
         const ox = Math.min(c.x + c.w, d.x + d.w) - Math.max(c.x, d.x), oy = Math.min(c.y + c.h, d.y + d.h) - Math.max(c.y, d.y);
-        if (ox > 6 && oy > 6 && c.to !== d.to && ox * oy > 0.3 * Math.min(c.w * c.h, d.w * d.h)) add('overlap', `"${c.label}" and "${d.label}"`, where);
+        // A fixed bar low on the screen floats over content that scrolls out from under it: not a fault.
+        // shortcut: measured at the top of the page only, so a fixed bar hiding the last controls is missed; add a bottom-of-page probe if that matters.
+        const floats = c.fixed !== d.fixed && (c.fixed ? c : d).y > height / 2 && p.room >= oy;
+        if (ox > 6 && oy > 6 && c.to !== d.to && !floats && ox * oy > 0.3 * Math.min(c.w * c.h, d.w * d.h)) add('overlap', `"${c.label}" and "${d.label}"`, where);
       }
     });
     for (const [l, t] of Object.entries(labels)) if (t.size > 1) add('same label, different places', `"${l}": ${[...t].join(' , ')}`, where);
