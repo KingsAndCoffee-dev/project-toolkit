@@ -24,6 +24,8 @@ import re
 import subprocess
 import sys
 import time
+import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -57,8 +59,24 @@ def fetch(url: str) -> bytes:
     if parts.scheme != "https" or parts.hostname not in HOSTS:
         raise ValueError("not an allowed address")
     req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json, application/atom+xml"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # certificates are verified; nothing is disabled
-        data = resp.read(MAX_BYTES + 1)
+    def read() -> bytes:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # certificates are verified; nothing is disabled
+            return resp.read(MAX_BYTES + 1)
+
+    try:
+        data = read()
+    except urllib.error.URLError as exc:
+        if os.name != "nt" or not isinstance(exc.reason, ssl.SSLCertVerificationError):
+            raise
+        # Python can't complete some chains that Windows can (GitHub's, for one). Windows' own curl verifies the
+        # certificate too; it follows no redirects without being told to.
+        curl = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "curl.exe")
+        got = subprocess.run([curl, "-sS", "--fail", "--proto", "=https", "--max-time", str(TIMEOUT), "--max-filesize",
+                              str(MAX_BYTES), "-A", AGENT, "-H", "Accept: application/json, application/atom+xml", url],
+                             capture_output=True, timeout=TIMEOUT + 2)
+        if got.returncode != 0:
+            raise
+        data = got.stdout
     if len(data) > MAX_BYTES:
         raise ValueError("answer too large")
     return data
@@ -125,6 +143,7 @@ def find(root: Path, words: list[str]) -> list[dict]:
             found += got
         except Exception as exc:  # a down network or a rate limit must never matter
             log(root, name, query, 0, f"{type(exc).__name__}")
+            print(f"Note: {name} did not answer ({type(exc).__name__}), so its results are missing.")
     return found
 
 
