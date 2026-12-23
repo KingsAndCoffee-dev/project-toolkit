@@ -27,6 +27,11 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **HOUSE BLEND** | `tools/house_blend.py` | One `AI-RULES.md` generates `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`; `--check` catches drift |
 | **INIT** | `tools/init.py` | Detects your project, writes `gate.json`, records the KINGSGUARD baseline after you confirm, installs a pre-commit hook (`--hooks`), copies a profile (`--install`) |
 | **ROAST RENDER** | `tools/ui_render.cjs` | Checks the drawn page: contrast, tap size, overflow, focus rings, screenshots (needs Playwright) |
+| **EQUAL ACCESS** | `tools/equal_access.py` | WCAG 2.2 scan in a browser (needs the accessibility-checker CLI) |
+| **RENDERLINT** | `tools/renderlint.py` | Drawn contrast, overflow, overlap, small text (needs the renderlint CLI) |
+| **LIGHTHOUSE CI** | `tools/lighthouse_ci.py` | Lab scores for performance, a11y, best practices, SEO (needs `@lhci/cli`) |
+| **LINKINATOR** | `tools/linkinator_check.py` | Crawls live http(s) links (needs the linkinator CLI) |
+| **OPENSEO** | `tools/openseo_check.py` | Title, canonical, social tags, structured data (needs the OpenSEO CLI; no PageSpeed key) |
 | **REVIEW TRIGGER** | `tools/review_trigger.py` | A script decides when a second AI must review, and measures whether reviews ever find anything |
 | **NETWORK AUDIT** | `tools/network_audit.py` | Fails if a tool reaches the network without being declared in `tools/network_allow.json` |
 | **LATTE ART** | `site-kit/` | Site mockup kit: live 3D models with picture fallbacks, auto-finish scroll, lead-first form, Wix hand-off (needs `npm install` in `site-kit/live3d`) |

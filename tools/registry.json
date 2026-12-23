@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "5ad462fd479067d1",
+  "id_hash": "eaac5f633efbb793",
   "packs": {
     "python-app": [
       "T01",
@@ -18,7 +18,12 @@
       "T46",
       "T64",
       "T65",
-      "T66"
+      "T66",
+      "T71",
+      "T72",
+      "T73",
+      "T74",
+      "T75"
     ],
     "icm-project": [
       "T01",
@@ -830,6 +835,61 @@
       "category": "Agents & rules",
       "title": "Frame Grab",
       "describer": "Video transcript and frames",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T71": {
+      "id": "T71",
+      "file": "equal_access.py",
+      "category": "Web & design",
+      "title": "Equal Access",
+      "describer": "Scan WCAG 2.2 in a browser",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T72": {
+      "id": "T72",
+      "file": "renderlint.py",
+      "category": "Web & design",
+      "title": "Renderlint",
+      "describer": "Check drawn contrast and overflow",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T73": {
+      "id": "T73",
+      "file": "lighthouse_ci.py",
+      "category": "Web & design",
+      "title": "Lighthouse CI",
+      "describer": "Lab performance and SEO scores",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T74": {
+      "id": "T74",
+      "file": "linkinator_check.py",
+      "category": "Web & design",
+      "title": "Linkinator",
+      "describer": "Crawl live page links",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T75": {
+      "id": "T75",
+      "file": "openseo_check.py",
+      "category": "Web & design",
+      "title": "OpenSEO",
+      "describer": "Check title, social tags, JSON-LD",
       "version": "1.0.0",
       "status": "active",
       "detect": [],

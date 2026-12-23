@@ -18,7 +18,7 @@ if {"-h", "--help"} & set(sys.argv[1:]):
     raise SystemExit(0)
 
 OPTIONAL = [
-    ("node", "SPILL CHECK, ROAST RENDER, BUTTON MAP"),
+    ("node", "SPILL CHECK, ROAST RENDER, BUTTON MAP, and the optional design CLIs"),
     ("npm", "LAST CALL steps that run npm test"),
     ("gh", "CALLED IT and HOUSE RULES"),
     ("claude", "THE COURT reviewer"),

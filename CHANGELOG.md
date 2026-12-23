@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Design toolkit additions (Stephen OK, 23 Dec 2026)**
+- New wrappers, not installers: EQUAL ACCESS (`equal_access.py`, T71), RENDERLINT (`renderlint.py`, T72), LIGHTHOUSE CI (`lighthouse_ci.py`, T73), LINKINATOR (`linkinator_check.py`, T74), OPENSEO (`openseo_check.py`, T75).
+- Each wrapper looks for a CLI already on the computer and exits if it is missing. slop-guard, stylelint, jest-image-snapshot, the fluid type calculator, and Tabler Icons were not added.
+- `static-site` pack includes the five new checks.
+
 **Fixes from the toolkit audit**
 - `--help` now prints help and exits on every tool. Before, `first_pour.py --help` ran the whole test suite, and a few others ran their checks.
 - BUTTON MAP says it needs Electron instead of crashing when run with plain node.

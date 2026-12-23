@@ -30,6 +30,11 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Make my AI rules enforced, not just requested | Merge `toolkit/templates/hooks/claude-settings.example.json` into `.claude/settings.json` |
 | Keep every AI on one rules file | `python3 toolkit/tools/house_blend.py --write` (from `AI-RULES.md`) |
 | Check the page a browser draws (contrast, tap size, focus) | `node toolkit/tools/ui_render.cjs index.html --shots shots` (needs Playwright) |
+| Scan WCAG 2.2 in a browser | `python3 toolkit/tools/equal_access.py http://127.0.0.1:8000/` (needs `achecker`) |
+| Check drawn contrast and overflow | `python3 toolkit/tools/renderlint.py http://127.0.0.1:8000/` (needs `renderlint`) |
+| Lab performance and SEO scores | `python3 toolkit/tools/lighthouse_ci.py http://127.0.0.1:8000/` (needs `lhci`) |
+| Crawl live page links | `python3 toolkit/tools/linkinator_check.py http://127.0.0.1:8000/` (needs `linkinator`) |
+| Check title, social tags, JSON-LD | `python3 toolkit/tools/openseo_check.py http://127.0.0.1:8000/` (needs `openseo`) |
 | Know when a second AI must review | `python3 toolkit/tools/review_trigger.py check --base origin/main` |
 | Run all my checks | `python3 toolkit/tools/gate.py` (`--fast` for quick checks; start from `toolkit/gate.example.json`) |
 | Check before a commit | `python3 toolkit/tools/tree_check.py` |
