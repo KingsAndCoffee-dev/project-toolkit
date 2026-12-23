@@ -83,9 +83,10 @@ class Research(Base):
         self.assertFalse(researcher.maybe_launch(self.root, "s", ["password", "hunter2", "login", "token"], now=1e9))
 
     def test_host_allow_list(self) -> None:
-        with self.assertRaises(Exception):
+        # Name the error: a blind Exception would pass on a typo too.
+        with self.assertRaisesRegex(ValueError, "not an allowed address"):
             researcher.fetch("https://evil.example.com/x")
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(ValueError, "not an allowed address"):
             researcher.fetch("http://api.github.com/x")
 
     def test_failing_source_is_skipped_and_logged_with_keywords_only(self) -> None:
