@@ -47,6 +47,21 @@ class SafePushTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertEqual(self.remote_head(), before)
 
+    def test_closed_stdin_means_no_push(self) -> None:
+        before = self.remote_head()
+        done = subprocess.run(
+            [sys.executable, str(TOOLS / "safe_push.py"), "--skip-gate"],
+            cwd=self.repo,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("interactive confirmation", done.stderr)
+        self.assertEqual(self.remote_head(), before)
+
     @unittest.skipIf(pty is None, "needs a pseudo-terminal")
     def test_typed_yes_pushes_and_anything_else_does_not(self) -> None:
         for answer, pushed in (("no\n", False), ("yes\n", True)):
