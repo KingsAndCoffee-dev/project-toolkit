@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brand presets: generic site template</title>
+<!-- Preview of index.html in each brand preset. Serve the folder (python3 -m http.server) and open this page. -->
+<style>
+:root{--bg:#F4F4F2;--surface:#FFFFFF;--ink:#1C1E22;--ink-muted:#565A62;--line:#D9D7CE;--accent:#1D5FA8;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{margin:0 0 4px;font-size:22px}
+.sub{margin:0 0 20px;color:var(--ink-muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}
+figure{margin:0}
+.frame{position:relative;aspect-ratio:1280/860;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.frame iframe{position:absolute;left:0;top:0;width:1280px;height:860px;border:0;transform-origin:0 0;transform:scale(var(--s,.4))}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding-top:8px}
+figcaption b{font-size:16px}
+figcaption span{color:var(--ink-muted)}
+a{color:var(--accent);text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Brand presets</h1>
+<p class="sub">One starter page, four looks. Set <code>data-brand</code> on <code>&lt;html&gt;</code>. Rules: <code>python3 tools/design_library.py brief generic</code>.</p>
+<div class="grid">
+  <figure><div class="frame"><iframe src="index.html?brand=trust" title="Trust preset" loading="lazy" tabindex="-1"></iframe></div>
+    <figcaption><b>trust</b><span>Local services, trades, clinics, firms</span><a href="index.html?brand=trust">Open</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="index.html?brand=playful" title="Playful preset" loading="lazy" tabindex="-1"></iframe></div>
+    <figcaption><b>playful</b><span>Kids, family, schools, food</span><a href="index.html?brand=playful">Open</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="index.html?brand=bold" title="Bold preset" loading="lazy" tabindex="-1"></iframe></div>
+    <figcaption><b>bold</b><span>Creators, gaming, sports, events</span><a href="index.html?brand=bold">Open</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="index.html?brand=premium" title="Premium preset" loading="lazy" tabindex="-1"></iframe></div>
+    <figcaption><b>premium</b><span>Products, apps, studios, hospitality</span><a href="index.html?brand=premium">Open</a></figcaption></figure>
+</div>
+<script>
+// Scale each 1280px-wide page to fit its frame.
+document.querySelectorAll('.frame').forEach(f => new ResizeObserver(([e]) => f.style.setProperty('--s', e.contentRect.width / 1280)).observe(f));
+</script>
+</body>
+</html>

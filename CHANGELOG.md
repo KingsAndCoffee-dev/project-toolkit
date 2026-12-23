@@ -17,6 +17,7 @@
 - TOKEN BUDGET adds `--skills DIR` (per-turn skill catalog cost, flags fat descriptions) and counts lines over 15 words.
 - New `pre-commit` pack; `static-site` pack adds UI, link, a11y and asset checks; `icm-project` adds MAP ROOM.
 - Fixed describers for CALLED IT (T21) and ROUND TABLE (T40).
+- New `generic` design profile (`design_library.py brief generic`) and a brand-free starter page, `site-kit/template/index.html`, with four brand presets (`presets.html`).
 
 ## 0.14.0
 

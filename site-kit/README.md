@@ -15,6 +15,7 @@ Bring your own 3D models (ones you made or have the rights to); the kit ships no
 | **Word band** | `patterns/word-band.js` | Big sliding row of words that always ends with the last word fully on screen |
 | **Float hero** | `patterns/float-hero.css` | Gently bobbing hero images, balanced left/right, safe with scroll motion |
 | **Design lessons** | `DESIGN-LESSONS.md` | Calm hero, balance, no circle crops, soft lighting, phone gaps |
+| **Generic template** | `template/index.html` | Brand-free starter page with four brand presets (trust, playful, bold, premium); gallery `template/presets.html`. Rules: `python3 tools/design_library.py brief generic` |
 | **Testing** | `TESTING.md` | Overflow/overlap checks and the gotchas that waste time |
 
 ## Setup (once)
