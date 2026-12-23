@@ -25,3 +25,15 @@ Nothing should look generic or machine made. Check every screen before it ships.
 - Never remove a focus outline without giving a visible replacement. **(checked)**
 - Destructive actions ask first, with the same dialog everywhere.
 - A disabled item says why, in a few words.
+
+## Motion
+- Stagger list rows slightly instead of showing them all at once.
+- Open dropdowns in ~250ms.
+- Make exit animations shorter than entrances.
+- Start popovers at scale 0.95, not 0.
+- Use ease-in-out for moving elements.
+- No bounce on everyday UI; save springs for playful moments.
+- Add subtle squash and stretch only on expressive, tactile elements.
+- Use brief anticipation before big transitions or launches.
+- Add subtle follow-through so motion settles naturally.
+- Move floating elements along gentle arcs rather than rigid straight lines.
