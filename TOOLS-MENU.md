@@ -5,7 +5,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 ## Starter Packs
 
 - **python-app**: `T01, T03, T04, T07, T10`
-- **static-site**: `T01, T04, T11, T13, T46, T64, T65, T66, T71, T72, T73, T74, T75`
+- **static-site**: `T01, T04, T11, T13, T46, T64, T65, T66, T71, T72, T73, T74, T75, T76, T77, T78, T79, T80`
 - **icm-project**: `T01, T02, T04, T08, T09, T67, T69`
 - **pre-commit**: `T01, T02, T03, T46, T11`
 
@@ -113,3 +113,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T73` | **Lighthouse CI** | *Lab performance and SEO scores* | `lighthouse_ci.py` |
 | `T74` | **Linkinator** | *Crawl live page links* | `linkinator_check.py` |
 | `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `openseo_check.py` |
+| `T76` | **Axe Core** | *Scan WCAG in a browser* | `axe_core.py` |
+| `T77` | **Pa11y** | *Scan with the htmlcs runner* | `pa11y_check.py` |
+| `T78` | **HTML Validate** | *Lint HTML files* | `html_validate.py` |
+| `T79` | **Markuplint** | *Lint HTML names and ARIA* | `markuplint_check.py` |
+| `T80` | **BackstopJS** | *Compare page screenshots* | `backstop_check.py` |

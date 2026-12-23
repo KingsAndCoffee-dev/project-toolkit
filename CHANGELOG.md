@@ -8,6 +8,11 @@
 - `static-site` pack includes the five new checks.
 - SAFE PUSH exits 1 when stdin is closed or hits end-of-file, including Windows `DEVNULL`. A missing terminal no longer looks like a quiet "not pushed".
 
+**Leader wrappers (Stephen OK, 23 Dec 2026)**
+- New wrappers, not installers: AXE CORE (`axe_core.py`, T76), PA11Y (`pa11y_check.py`, T77, htmlcs runner), HTML VALIDATE (`html_validate.py`, T78), MARKUPLINT (`markuplint_check.py`, T79), BACKSTOPJS (`backstop_check.py`, T80).
+- Each wrapper looks for a CLI already on the computer and exits if it is missing. Held leaders stay out: Lighthouse standalone, Unlighthouse, pixelmatch, web-vitals, style-dictionary, and fontsource.
+- `static-site` pack includes the five leader checks.
+
 **Fixes from the toolkit audit**
 - `--help` now prints help and exits on every tool. Before, `first_pour.py --help` ran the whole test suite, and a few others ran their checks.
 - BUTTON MAP says it needs Electron instead of crashing when run with plain node.
