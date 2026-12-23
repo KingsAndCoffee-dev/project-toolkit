@@ -10,6 +10,7 @@
 - PERM AUDIT passes as n/a on Windows, which has no POSIX permission bits.
 - CI tests Python 3.9 on ubuntu-24.04; ubuntu-latest no longer ships it.
 - BUTTON MAP no longer flags links inside a closed menu, or a fixed bottom bar over content that scrolls past it; link checks no longer stall on unread replies. Its test runs when Electron is found.
+- The toolkit page's preferences window works again: `toolkit_ui.py` never imported `settings`. A new test covers it.
 
 **Map and new tools**
 - New: MAP ROOM (`graphify_all.py`, T69) refreshes every project's code map; FRAME GRAB (`video_frames.py`, T70) pulls a video's transcript and keyframes.

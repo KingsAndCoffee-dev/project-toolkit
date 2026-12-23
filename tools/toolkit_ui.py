@@ -24,6 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import settings  # noqa: E402
 import toolkit  # noqa: E402
 
 PAGE = (Path(__file__).resolve().parent / "toolkit_ui.html")

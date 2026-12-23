@@ -56,6 +56,12 @@ class UiServerTests(unittest.TestCase):
         self.assertFalse(next(s for s in json.loads(body)["switches"] if s["id"] == "prompt_hook")["on"])
         self.assertEqual(self.api("toggle", {"folder": str(self.proj), "id": "prompt_hook", "on": False}, token="bad")[0], 403)
 
+    def test_the_prefs_window_reads_settings_and_refuses_unknown_keys(self) -> None:
+        code, body = self.api("prefs")
+        self.assertEqual(code, 200, body)
+        self.assertIn("choices", json.loads(body))
+        self.assertEqual(self.api("prefs_set", {"key": "no.such_key", "value": 1})[0], 400)  # refused before any write
+
     def test_the_feature_index_and_read_only_design_actions(self) -> None:
         code, body = self.api("features")
         feats = json.loads(body)["features"]
