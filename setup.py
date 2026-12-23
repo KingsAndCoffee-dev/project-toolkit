@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from setuptools import setup
 
 version = (Path(__file__).parent / "VERSION").read_text(encoding="utf-8").strip()

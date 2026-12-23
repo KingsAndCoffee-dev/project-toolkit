@@ -1,6 +1,7 @@
 """PROMPT HOOK and ENABLE HOOKS: the toolkit is on from the first prompt, and says nothing when it has nothing to say."""
 
 from __future__ import annotations
+
 import json
 import subprocess
 import sys
@@ -10,11 +11,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, make_repo, run  # noqa: E402
-import agent_hooks  # noqa: E402
-import answer_cache as ac  # noqa: E402
-import enable_hooks as eh  # noqa: E402
-import prompt_hook as ph  # noqa: E402
+import agent_hooks
+import answer_cache as ac
+import enable_hooks as eh
+import prompt_hook as ph
+from support import TOOLS, make_repo, run
 
 
 class PromptTests(unittest.TestCase):

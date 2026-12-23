@@ -1,6 +1,7 @@
 """LIBRARY: nothing runs before a person approves it, every file is pinned, hostile downloads are refused."""
 
 from __future__ import annotations
+
 import argparse
 import contextlib
 import importlib.util
@@ -15,9 +16,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, make_repo, run, write  # noqa: E402
-import library  # noqa: E402
-import toolkit  # noqa: E402
+import library
+import toolkit
+from support import TOOLS, make_repo, run, write
 
 spec = importlib.util.spec_from_file_location("agent_hooks", TOOLS / "agent_hooks.py")
 hooks = importlib.util.module_from_spec(spec)
@@ -79,7 +80,8 @@ class LibraryCliTests(unittest.TestCase):
         self.assertEqual(self.lib("verify").returncode, 0)
 
     def test_an_archive_that_unpacks_huge_is_refused(self) -> None:
-        import io, zipfile
+        import io
+        import zipfile
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("big.txt", "0" * (6 * 1024 * 1024))
@@ -193,7 +195,7 @@ class DownloadSafetyTests(unittest.TestCase):
             payload = b"print('hi')\n"
             original, library.fetch = library.fetch, lambda url, limit=0: payload
             try:
-                args = lambda **kw: argparse.Namespace(**{"name": "t", "url": "https://x.example/t.py", "from_folder": None, "sha256": None,  # noqa: E731
+                args = lambda **kw: argparse.Namespace(**{"name": "t", "url": "https://x.example/t.py", "from_folder": None, "sha256": None,
                                                          "licence": "MIT", "allow_licence": False, "version": "1", "summary": "s", "tags": "", "run": None, **kw})
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(library.cmd_add(root, store, args(sha256="0" * 64)), 1)

@@ -19,8 +19,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import gaps  # noqa: E402
-import library  # noqa: E402
+import gaps
+import library
 
 FLAT_TOOL_HIT = 300
 
@@ -35,7 +35,7 @@ def rows(path: Path) -> list[dict]:
 def collect(root: Path) -> dict:
     lib = rows(root / ".toolkit" / "library-log.jsonl")
     ans = rows(root / ".toolkit" / "answers-log.jsonl")
-    count = lambda rs, ev: sum(r.get("event") == ev for r in rs)  # noqa: E731
+    count = lambda rs, ev: sum(r.get("event") == ev for r in rs)
     answer_hits = [r for r in ans if r.get("event") == "hit"]
     tool_hits = [r for r in answer_hits if str(r.get("how", "")).endswith("tool")]
     entries = library.all_entries(library.store_dir(root, None))

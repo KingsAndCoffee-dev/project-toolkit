@@ -6,10 +6,14 @@
 Stdlib only. Flags wildcard (*, latest) or unpinned entries.
 """
 from __future__ import annotations
-import argparse, json, re, sys
+
+import argparse
+import json
+import re
+import sys
 from pathlib import Path
 
-UNPINNED_JS = re.compile(r"^(\*|latest|>=|>)$", re.I)
+UNPINNED_JS = re.compile(r"^(\*|latest|>=|>)$", re.IGNORECASE)
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")

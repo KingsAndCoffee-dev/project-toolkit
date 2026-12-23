@@ -5,17 +5,16 @@ import io
 import json
 import sys
 import tempfile
-import time
 import unittest
 import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, make_repo, run, write  # noqa: E402
-import answer_cache as ac  # noqa: E402
-import gemini_cli  # noqa: E402
-import toolkit  # noqa: E402
+import answer_cache as ac
+import gemini_cli
+import toolkit
+from support import TOOLS, make_repo, run, write
 
 spec = importlib.util.spec_from_file_location("agent_hooks", TOOLS / "agent_hooks.py")
 hooks = importlib.util.module_from_spec(spec)
@@ -96,9 +95,8 @@ class CacheCoreTests(unittest.TestCase):
         self.assertEqual(len(list(self.store.glob("*.json"))), 1)
 
     def test_lookup_checks_stored_tools_before_saved_answers(self) -> None:
-        import library
         src = write(self.root / "src", "t.py", "print(1)\n").parent
-        library_cmd = lambda *a: run("library.py", "--root", str(self.root), *a, cwd=self.root)  # noqa: E731
+        library_cmd = lambda *a: run("library.py", "--root", str(self.root), *a, cwd=self.root)
         library_cmd("add", "scanner", "--from-folder", str(src), "--licence", "MIT", "--summary", "scan for secret files", "--run", "python3 {dir}/t.py")
         library_cmd("approve", "scanner", "--yes")
         self.put("how to scan for secret files in a repo")
@@ -187,7 +185,7 @@ class GeminiIntegrationTests(unittest.TestCase):
 
 class IntegrationTests(unittest.TestCase):
     def test_agents_cannot_verify_their_own_answers(self) -> None:
-        decide = lambda c: hooks.decide({"tool_name": "Bash", "tool_input": {"command": c}})[0]  # noqa: E731
+        decide = lambda c: hooks.decide({"tool_name": "Bash", "tool_input": {"command": c}})[0]
         self.assertEqual(decide("python3 toolkit/tools/answer_cache.py verify abc123"), "deny")
         self.assertEqual(decide("python3 toolkit/tools/answer_cache.py lookup how to x"), "allow")
         self.assertEqual(decide("python3 toolkit/tools/answer_cache.py put q --answer a"), "allow")

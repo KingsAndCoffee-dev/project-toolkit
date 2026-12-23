@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import answer_cache  # noqa: E402
+import answer_cache
 
 DEFAULT_TOOLS = ["WebSearch"]
 ONCE_WINDOW = 600          # seconds: a repeated search within this time is let through

@@ -26,7 +26,7 @@ GATE_MAX_AGE = 3600  # seconds a passing gate run stays valid for a push
 SECRET_PATH = re.compile(
     r"(^|[\s/='\"])\.env(\.(?!example|sample|template)[\w-]+)?(?=$|[\s'\";|&)])"
     r"|\.(pem|key|p12|pfx)(?=$|[\s'\";|&)])|(^|[\s/])id_(rsa|ed25519|ecdsa|dsa)(?=$|[\s'\";|&)])",
-    re.I,
+    re.IGNORECASE,
 )
 PROTECTED = ("design-library/*", "*/design-library/*", ".codex/*", ".gemini/*", "AGENTS.md", "*/AGENTS.md", "CLAUDE.md", "*/CLAUDE.md", "GEMINI.md", "*/GEMINI.md", ".claude/*", ".mcp.json", "*/.mcp.json",
              "gate.json", "ROUND-TABLE.md", "*/ROUND-TABLE.md", "AI-RULES.md", ".toolkit/instruction-hashes.json")
@@ -48,7 +48,7 @@ WRITES_PROTECTED = re.compile(
     r"(\b(sed\s+-[a-zA-Z]*i|tee|cp|mv|rm|truncate|perl\s+-[a-zA-Z]*i|ed)\b[^\n;|&]*|>>?\s*)"
     r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\S*\.(claude|codex|gemini)/\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
 DESIGN_WRITE = re.compile(r"design_scan\.py\b(?![^\n;|&]*--dry)")  # without --dry it rewrites a design profile
-PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.I)
+PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE)
 
 
 def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tuple[str, str]:

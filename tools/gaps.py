@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import answer_cache  # noqa: E402
+import answer_cache
 
 MIN_TOKENS = 5        # shorter prompts are chat, not tasks
 MAX_WORDS = 8
@@ -31,7 +31,7 @@ MAX_GAPS = 200
 HINT_EVERY = 6 * 3600  # one nudge per session (or per six hours when the AI tool gives no session id)
 TASK_VERBS = re.compile(r"\b(build|make|create|write|add|fix|convert|generate|parse|extract|analy[sz]e|scan|compare|install|deploy|migrate|refactor|"
                         r"test|check|download|resize|compress|validate|format|rename|merge|split|summari[sz]e|scrape|plot|draw|design|export|import|"
-                        r"automate|schedule|monitor|clean|transform|encode|decode|render|translate|optimi[sz]e|set up|setup|integrate|connect|sync)\b", re.I)
+                        r"automate|schedule|monitor|clean|transform|encode|decode|render|translate|optimi[sz]e|set up|setup|integrate|connect|sync)\b", re.IGNORECASE)
 
 
 def path_of(root: Path, name: str) -> Path:

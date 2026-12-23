@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, ROOT, write  # noqa: E402
-import design_spec as ds  # noqa: E402
+import design_spec as ds
+from support import TOOLS, write
 
 
 def el(i: int, parent: int, tag: str, text: str, x: int, y: int, w: int, h: int, **style: str) -> dict:

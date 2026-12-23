@@ -6,7 +6,11 @@
 Stdlib only. Ignores placeholder .example / .invalid addresses.
 """
 from __future__ import annotations
-import argparse, os, re, sys
+
+import argparse
+import os
+import re
+import sys
 from pathlib import Path
 
 SKIP = {".git", "node_modules", "__pycache__", ".venv", ".toolkit", ".pytest_cache"}

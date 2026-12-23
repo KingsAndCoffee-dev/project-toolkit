@@ -1,17 +1,17 @@
 """TOOLKIT: plain-language results a beginner can act on."""
 import json
 import subprocess
-import time
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import git, make_repo, run, write  # noqa: E402
-import gate  # noqa: E402
-import toolkit  # noqa: E402
+import gate
+import toolkit
+from support import git, make_repo, run, write
 
 
 class ExplainTests(unittest.TestCase):
@@ -169,7 +169,7 @@ class ActionTests(unittest.TestCase):
         proj = self.base / "p"
         write(proj, "a.txt", "a\n")
         toolkit.setup(proj)
-        titles = lambda r: [i["title"] for i in r["items"]]  # noqa: E731
+        titles = lambda r: [i["title"] for i in r["items"]]
         self.assertIn("You have never run a full check", titles(toolkit.health(proj)))
         toolkit.check(proj)
         res = toolkit.health(proj)
@@ -246,8 +246,8 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(self.on(toolkit.toggle(self.proj, "agent:codex", False), "agent:codex"))
 
     def test_a_stored_tool_can_be_switched_off_and_is_then_not_offered_or_run(self) -> None:
-        import library
         import answer_cache
+        import library
         store = library.store_dir(self.proj, None)
         entry = {"name": "hello", "version": "1", "summary": "say hello to anyone", "tags": ["greeting"], "licence": "MIT", "files": {}, "run": ["python3", "-c", "print(1)"]}
         (store / "hello").mkdir(parents=True)

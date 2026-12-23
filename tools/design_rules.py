@@ -15,7 +15,11 @@ narrow layouts) are not covered here
 and are looked at by eye or with tools/ui_render.cjs.
 """
 from __future__ import annotations
-import argparse, json, re, sys
+
+import argparse
+import json
+import re
+import sys
 from pathlib import Path
 
 RULES = ("RADIUS", "HARDCODED_COLOR", "GRADIENT", "EMOJI", "MARKETING_COPY", "FONT", "NATIVE_CHECKBOX", "REDUCED_MOTION")
@@ -24,19 +28,19 @@ OK_FONTS = {"outfit", "mona sans", "sans-serif", "serif", "monospace", "system-u
 CSS_CMT = re.compile(r"/\*[\s\S]*?\*/")
 TS_STRIP = re.compile(r'("(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`)|/\*[\s\S]*?\*/|//[^\n]*')
 COLOR_RE = re.compile(r"(?<![\w/&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b|\b(?:rgba?|hsla?)\s*\(")
-GRAD_RE = re.compile(r"\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bbg-gradient-to-[a-z]+\b", re.I)
+GRAD_RE = re.compile(r"\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bbg-gradient-to-[a-z]+\b", re.IGNORECASE)
 EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF\U0001F1E6-\U0001F1FF\u2600-\u26FF\u2702-\u2705\u2708-\u270D\u2728\u2744\u274C\u274E\u2753-\u2755\u2757\u2764\u2B50\u2B55]|.\uFE0F")
-SLOP_RE = re.compile(r"\b(?:supercharge|unleash\s+(?:your|the)|level\s+up\s+your|game[\s-]changer|revolutionary|effortless(?:ly)?|seamlessly|unlock\s+(?:the\s+power|your\s+potential)|elevate\s+your|streamline\s+your|cutting[\s-]edge|next[\s-]gen(?:eration)?|ai[\s-]powered|skyrocket|10x\s+your|transform\s+your\s+workflow|potencia\s+tu|sin\s+esfuerzo|revolucionari[oa]|impulsado\s+por\s+ia)\b", re.I)
-DOT_RE = re.compile(r"dot|avatar", re.I)
+SLOP_RE = re.compile(r"\b(?:supercharge|unleash\s+(?:your|the)|level\s+up\s+your|game[\s-]changer|revolutionary|effortless(?:ly)?|seamlessly|unlock\s+(?:the\s+power|your\s+potential)|elevate\s+your|streamline\s+your|cutting[\s-]edge|next[\s-]gen(?:eration)?|ai[\s-]powered|skyrocket|10x\s+your|transform\s+your\s+workflow|potencia\s+tu|sin\s+esfuerzo|revolucionari[oa]|impulsado\s+por\s+ia)\b", re.IGNORECASE)
+DOT_RE = re.compile(r"dot|avatar", re.IGNORECASE)
 RAD_PROP = re.compile(r"^border(?:-(?:top|bottom)-(?:left|right))?-radius$")
 TS_RAD = re.compile(r"\bborder(?:Top|Bottom)?(?:Left|Right)?Radius\s*:\s*(?:(\d+(?:\.\d+)?)|['\"]([^'\"]+)['\"])")
 TW_RAD = re.compile(r"\brounded-(full|pill|\[[^\]]+\])\b")
 TS_FONT = re.compile(r"\bfontFamily\s*:\s*['\"]([^'\"]+)['\"]")
-NATIVE_CB = re.compile(r"<input\b[^>]*\btype\s*=\s*(?:\{\s*)?['\"]checkbox['\"]", re.S)
+NATIVE_CB = re.compile(r"<input\b[^>]*\btype\s*=\s*(?:\{\s*)?['\"]checkbox['\"]", re.DOTALL)
 JS_ANIM = re.compile(r"\bbehavior\s*:\s*['\"]smooth['\"]|\.animate\s*\(")
 
 def check_radii(val: str, ctx: str, rel: str, ln: int, out: list[tuple[str, str, int, str]]) -> None:
-    cleaned = re.sub(r"!important\b", "", re.sub(r"calc\([^)]*VAR[^)]*\)", "", re.sub(r"var\([^)]*\)", "VAR", val)), flags=re.I)
+    cleaned = re.sub(r"!important\b", "", re.sub(r"calc\([^)]*VAR[^)]*\)", "", re.sub(r"var\([^)]*\)", "VAR", val)), flags=re.IGNORECASE)
     for tok in re.split(r"[\s/]+", cleaned.strip()):
         if not tok or tok in {"0", "0px", "VAR", "inherit", "initial", "unset", "none"}:
             continue
@@ -51,7 +55,7 @@ def check_radii(val: str, ctx: str, rel: str, ln: int, out: list[tuple[str, str,
             out.append(("RADIUS", rel, ln, f"non-ladder {tok}")); return
 
 def check_fonts(val: str, rel: str, ln: int, out: list[tuple[str, str, int, str]]) -> None:
-    val = re.sub(r"!important\b", "", val, flags=re.I).strip()
+    val = re.sub(r"!important\b", "", val, flags=re.IGNORECASE).strip()
     if val.startswith("var("):
         return
     for fam in (p.strip().strip("\"'") for p in val.split(",")):

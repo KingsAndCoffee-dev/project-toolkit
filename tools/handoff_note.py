@@ -6,8 +6,12 @@
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, subprocess, sys
+
+import argparse
+import subprocess
+import sys
 from pathlib import Path
+
 
 def git(root: Path, *args: str) -> str:
     r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)

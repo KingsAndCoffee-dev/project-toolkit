@@ -39,7 +39,7 @@ WIN_KEY_FILE = Path.home() / ".config" / "project-toolkit" / "gemini.dpapi"
 PRIVATE_RE = re.compile(
     r"(ssn|social security|medicare|ssdi|bank|routing|card number|password|invoice|"
     r"customer list|@gmail\.com|@outlook\.com)",
-    re.I,
+    re.IGNORECASE,
 )
 
 

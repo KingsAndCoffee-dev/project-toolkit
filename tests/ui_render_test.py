@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import run, write  # noqa: E402
+from support import run, write
 
 
 def playwright_ready() -> bool:

@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 import subprocess
 
-STRAY = re.compile(r" \d+(\.(?!dll$|dylib$|so$|exe$|sys$|drv$|app$|bin$)[^/]*)?$|\.(orig|bak|rej|log)$", re.I)
-OS_META = re.compile(r"(^|/)(?:\.DS_Store|desktop\.ini|Thumbs\.db|\.localized|Icon\r)$", re.I)
+STRAY = re.compile(r" \d+(\.(?!dll$|dylib$|so$|exe$|sys$|drv$|app$|bin$)[^/]*)?$|\.(orig|bak|rej|log)$", re.IGNORECASE)
+OS_META = re.compile(r"(^|/)(?:\.DS_Store|desktop\.ini|Thumbs\.db|\.localized|Icon\r)$", re.IGNORECASE)
 SECRET = re.compile(r"(^|/)\.env(?!\.example)|\.(key|pem|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa|dsa)$")
 
 

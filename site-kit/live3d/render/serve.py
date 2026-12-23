@@ -4,7 +4,12 @@
 
 Then open http://127.0.0.1:8791/ in a browser: every shot in shots.json is rendered and saved to --out.
 """
-import argparse, base64, functools, http.server, json, pathlib
+import argparse
+import base64
+import functools
+import http.server
+import json
+import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 KIT = HERE.parent  # live3d/ (holds node_modules/three after `npm install`)

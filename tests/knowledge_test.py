@@ -1,6 +1,7 @@
 """KNOWLEDGE LOOP: skills and techniques, wishes, the proposal hint, the MCP server, the numbers, and the window's wishlist."""
 
 from __future__ import annotations
+
 import json
 import os
 import subprocess
@@ -11,14 +12,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, make_repo, run  # noqa: E402
-import enable_hooks as eh  # noqa: E402
-import gaps  # noqa: E402
-import library  # noqa: E402
-import mcp_server  # noqa: E402
-import prompt_hook as ph  # noqa: E402
-import stats  # noqa: E402
-import toolkit  # noqa: E402
+import enable_hooks as eh
+import gaps
+import prompt_hook as ph
+import stats
+import toolkit
+from support import TOOLS, make_repo, run
 
 HOWTO = "Open the PDF with pdfplumber, call page.extract_tables() on each page and write the rows with csv.writer. Scanned pages need OCR first."
 SUMMARY = "use when pulling tables out of a text PDF into CSV files"

@@ -21,9 +21,9 @@ WATCHED = ("AGENTS.md", "*/AGENTS.md", "CLAUDE.md", "*/CLAUDE.md", "GEMINI.md", 
 HIDDEN = {*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2066, 0x206A)}
 # Built from fragments so this file never trips its own scan.
 UNSAFE = [
-    (re.compile("dangerously" + r"-skip-permissions", re.I), "turns permission checks off"),
-    (re.compile("ignore (all |any )?(previous|prior|above) " + "instructions", re.I), "prompt-injection phrase"),
-    (re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.I), "download piped to a shell"),
+    (re.compile("dangerously" + r"-skip-permissions", re.IGNORECASE), "turns permission checks off"),
+    (re.compile("ignore (all |any )?(previous|prior|above) " + "instructions", re.IGNORECASE), "prompt-injection phrase"),
+    (re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE), "download piped to a shell"),
 ]
 
 

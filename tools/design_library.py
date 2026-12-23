@@ -25,8 +25,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HEX = re.compile(r"(?<![\w&/])#([0-9a-fA-F]{6})\b")
-LAYOUT_HEADS = re.compile(r"layout|placement|nav|grid|spacing|responsive|component|poster|wireframe|pattern", re.I)
-OPEN_LINE = re.compile(r"unverified|open question|open items?|gaps and inconsistencies|not yet verified|needs? (a )?person|todo", re.I)
+LAYOUT_HEADS = re.compile(r"layout|placement|nav|grid|spacing|responsive|component|poster|wireframe|pattern", re.IGNORECASE)
+OPEN_LINE = re.compile(r"unverified|open question|open items?|gaps and inconsistencies|not yet verified|needs? (a )?person|todo", re.IGNORECASE)
 EXTERNAL = re.compile(r"(?:/workspace|~/Developer)/[A-Za-z0-9_./-]+")
 PATH_REF = re.compile(r"`((?:design-library|tools)/[A-Za-z0-9_./-]+)`|\b((?:design-library|tools)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)*\.\w+)")
 SOURCES = "EXTERNAL-SOURCES.md"

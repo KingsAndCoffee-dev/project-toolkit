@@ -200,7 +200,7 @@ def main() -> None:
     # Write manifest
     transcript_path = os.path.join(out_dir, "transcript.txt")
     manifest_lines = [
-        f"# Video Extraction Manifest",
+        "# Video Extraction Manifest",
         f"- Source: {args.source}",
         f"- Title: {meta.get('title', os.path.basename(video_path))}",
         f"- Transcript: `{transcript_path}` ({'found' if os.path.exists(transcript_path) else 'none'})",

@@ -8,12 +8,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import make_repo, run  # noqa: E402
-import activity  # noqa: E402
-import glb_audit  # noqa: E402
-import site_budget  # noqa: E402
-import mcp_server  # noqa: E402
-import toolkit  # noqa: E402
+import activity
+import glb_audit
+import mcp_server
+import site_budget
+import toolkit
+from support import make_repo, run
 
 
 def glb(doc: dict, binary: bytes = b"") -> bytes:

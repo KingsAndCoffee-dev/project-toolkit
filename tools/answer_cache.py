@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rules_court import PRIVATE_RE, SECRET_RE  # noqa: E402
+from rules_court import PRIVATE_RE, SECRET_RE
 
 TTL_DAYS = {"research": 30, "ask": 90, "search": 14}  # search = results saved automatically from web searches; the web moves fast
 SIMILAR = 0.8
@@ -50,7 +50,7 @@ def entry_id(kind: str, question: str) -> str:
 
 
 # Same families gemini_cli.py refuses to send. Over-cautious on purpose: not saving a good answer costs one re-ask, saving a private one costs more.
-PRIVATE_EXTRA = re.compile(r"\b(ssn|social security|medicare|ssdi|bank|routing|card number|password|passcode|invoice|customer list|salary|diagnosis)\b", re.I)
+PRIVATE_EXTRA = re.compile(r"\b(ssn|social security|medicare|ssdi|bank|routing|card number|password|passcode|invoice|customer list|salary|diagnosis)\b", re.IGNORECASE)
 
 
 def sensitive(*texts: str) -> bool:

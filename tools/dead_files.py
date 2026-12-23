@@ -8,11 +8,14 @@ files or folders without verifying no OS, build tool, or running process relies 
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, os, sys
+
+import argparse
+import os
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from init import unsafe_root_reason  # noqa: E402
+from init import unsafe_root_reason
 
 SKIP = {
     ".git", "node_modules", "__pycache__", ".venv", "venv", "env", ".toolkit",

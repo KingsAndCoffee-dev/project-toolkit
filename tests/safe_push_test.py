@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import GIT, TOOLS, git, make_repo, run, write  # noqa: E402
+from support import TOOLS, git, make_repo, run, write
 
 try:
     import pty

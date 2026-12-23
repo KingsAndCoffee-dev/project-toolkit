@@ -1,7 +1,6 @@
 """AGENT HOOKS: secrets denied, protected edits need a person, pushes need a fresh passing gate."""
 import importlib.util
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -9,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import TOOLS, git, make_repo, run, write  # noqa: E402
+from support import TOOLS, git, make_repo, run, write
 
 spec = importlib.util.spec_from_file_location("agent_hooks", TOOLS / "agent_hooks.py")
 hooks = importlib.util.module_from_spec(spec)

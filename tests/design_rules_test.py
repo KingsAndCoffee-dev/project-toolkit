@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import TOOLS, write  # noqa: E402
+from support import TOOLS, write
 
 
 def run(*args: str, cwd: Path):

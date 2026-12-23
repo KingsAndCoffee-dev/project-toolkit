@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import GIT, ROOT, git, make_repo, run, write  # noqa: E402
+from support import ROOT, git, make_repo, run, write
 
 
 class InitTests(unittest.TestCase):
@@ -84,7 +84,8 @@ class InitTests(unittest.TestCase):
 
     def test_a_closed_input_that_claims_to_be_a_keyboard_does_not_crash_setup(self) -> None:
         # Windows reports NUL (a closed input) as a terminal, so input() raised EOFError and setup failed.
-        import contextlib, io
+        import contextlib
+        import io
         from unittest import mock
         repo = self.project({"AGENTS.md": "# Rules\n"})
 

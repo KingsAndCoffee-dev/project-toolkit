@@ -7,7 +7,10 @@
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, re, sys
+
+import argparse
+import re
+import sys
 from pathlib import Path
 
 PAT = re.compile(r"^(feat|fix|docs|chore|refactor|test|ci|build|perf|style)(\([a-z0-9_.-]+\))?!?: .{3,72}$")
@@ -20,7 +23,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     msg = args.file.read_text(encoding="utf-8").splitlines()[0].strip() if args.file else (args.message or "").strip()
     if PAT.match(msg):
-        print(f"Status: pass: valid commit message")
+        print("Status: pass: valid commit message")
         return 0
     print(f"Status: fail: invalid commit message: {msg!r}")
     return 1

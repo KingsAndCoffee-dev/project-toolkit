@@ -1,6 +1,7 @@
 """TOOLKIT WINDOW: only reachable through its secret link, only runs fixed actions, readable by everyone."""
 
 from __future__ import annotations
+
 import json
 import subprocess
 import sys
@@ -13,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, run, write  # noqa: E402
-import toolkit_ui  # noqa: E402
+import toolkit_ui
+from support import run, write
 
 
 def call(url: str, data: dict | None = None, headers: dict | None = None):

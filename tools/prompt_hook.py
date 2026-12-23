@@ -19,16 +19,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import activity  # noqa: E402
-import answer_cache  # noqa: E402
-import design_library  # noqa: E402
-import gaps  # noqa: E402
-import library  # noqa: E402
-import lookup_hook  # noqa: E402
-import researcher  # noqa: E402
+import activity
+import answer_cache
+import design_library
+import gaps
+import library
+import lookup_hook
+import researcher
 
 UI_WORDS = re.compile(r"\b(design|ui|ux|layout|wireframe|mockup|page|screen|landing|hero|navbar|nav|button|colou?rs?|palette|font|typography|"
-                      r"theme|style|styling|css|component|section|dashboard|homepage|responsive|figma|logo)\b", re.I)
+                      r"theme|style|styling|css|component|section|dashboard|homepage|responsive|figma|logo)\b", re.IGNORECASE)
 MIN_WORDS = 3        # shorter prompts ("yes", "continue") are never looked up
 MAX_EXCERPT = 700
 

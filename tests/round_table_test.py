@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import git, make_repo, run, write  # noqa: E402
+from support import git, make_repo, run, write
 
 RULES = "# Round table\n- max-files: 2\n- max-lines: 50\n- hold: `docs/*`\n"
 

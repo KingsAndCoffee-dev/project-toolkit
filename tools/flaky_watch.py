@@ -6,7 +6,11 @@
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, subprocess, sys
+
+import argparse
+import subprocess
+import sys
+
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")

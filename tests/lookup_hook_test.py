@@ -1,6 +1,7 @@
 """LOOKUP HOOK: your shelf before a search, every search kept, and never a trap."""
 
 from __future__ import annotations
+
 import json
 import subprocess
 import sys
@@ -11,10 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, make_repo, run, write  # noqa: E402
-import answer_cache as ac  # noqa: E402
-import lookup_hook as lh  # noqa: E402
-import toolkit  # noqa: E402
+import answer_cache as ac
+import lookup_hook as lh
+import toolkit
+from support import TOOLS, make_repo, run, write
 
 Q = "how do I undo my last git commit but keep the changes"
 
@@ -71,7 +72,7 @@ class HookTests(unittest.TestCase):
 
     def test_an_approved_tool_is_offered_but_a_pending_one_is_not(self) -> None:
         src = write(self.root / "src", "t.py", "print(1)\n").parent
-        lib = lambda *a: run("library.py", "--root", str(self.root), *a, cwd=self.root)  # noqa: E731
+        lib = lambda *a: run("library.py", "--root", str(self.root), *a, cwd=self.root)
         lib("add", "secret-scanner", "--from-folder", str(src), "--licence", "MIT", "--summary", "scan files for leaked secrets", "--run", "python3 {dir}/t.py")
         self.assertIsNone(self.pre("scan files for leaked secrets in my repo"))
         lib("approve", "secret-scanner", "--yes")
@@ -151,7 +152,7 @@ class WiringTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_repo(Path(tmp) / "p", {"a.txt": "a\n"})
             toolkit.setup(proj)
-            titles = lambda: [i["title"] for i in toolkit.health(proj)["items"]]  # noqa: E731
+            titles = lambda: [i["title"] for i in toolkit.health(proj)["items"]]
             self.assertIn("Web searches do not check your saved answers first", titles())
             write(proj, ".claude/settings.json", (TOOLS.parent / "templates/hooks/claude-settings.example.json").read_text(encoding="utf-8"))
             self.assertIn("Web searches check your saved answers first", titles())

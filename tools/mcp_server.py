@@ -28,14 +28,15 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import activity  # noqa: E402
-import answer_cache  # noqa: E402
-import gaps  # noqa: E402
-import library  # noqa: E402
-import lookup_hook  # noqa: E402
-import nano_actuator  # noqa: E402
-import stats  # noqa: E402
-import subprocess  # noqa: E402
+import subprocess
+
+import activity
+import answer_cache
+import gaps
+import library
+import lookup_hook
+import nano_actuator
+import stats
 
 VERSION = "1.0.0"
 CLIENT: dict = {}  # which AI app connected (from initialize clientInfo), for savings reports

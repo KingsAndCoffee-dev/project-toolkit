@@ -30,8 +30,8 @@ DEFAULT = {"first_screen_kb": 500, "js_gz_kb": 60, "hero_image_kb": 150, "pinned
 TEXT = {".html", ".css", ".js", ".mjs", ".svg", ".json"}
 RASTER = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif"}
 VIDEO = {".mp4", ".webm", ".mov"}
-ATTR = re.compile(r"""<(script|link|img|source|video|iframe)\b([^>]*)>""", re.I | re.S)
-URL_IN_CSS = re.compile(r"""url\(\s*['"]?([^'")]+)""", re.I)
+ATTR = re.compile(r"""<(script|link|img|source|video|iframe)\b([^>]*)>""", re.IGNORECASE | re.DOTALL)
+URL_IN_CSS = re.compile(r"""url\(\s*['"]?([^'")]+)""", re.IGNORECASE)
 SKIP = {"node_modules", ".git", ".toolkit"}
 
 
@@ -44,12 +44,12 @@ def gz(data: bytes) -> int:
 
 
 def attr(tag: str, name: str) -> str | None:
-    m = re.search(r"""\b""" + name + r"""\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", tag, re.I)
+    m = re.search(r"""\b""" + name + r"""\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", tag, re.IGNORECASE)
     return (m.group(1) or m.group(2) or m.group(3)) if m else None
 
 
 def local(ref: str, page: Path, root: Path) -> Path | None:
-    if not ref or ref.startswith(("data:", "#", "mailto:", "tel:", "javascript:")) or re.match(r"[a-z][a-z0-9+.-]*:|//", ref, re.I):
+    if not ref or ref.startswith(("data:", "#", "mailto:", "tel:", "javascript:")) or re.match(r"[a-z][a-z0-9+.-]*:|//", ref, re.IGNORECASE):
         return None
     clean = unquote(urlparse(ref).path)
     path = (root / clean.lstrip("/")) if clean.startswith("/") else (page.parent / clean)
@@ -70,12 +70,12 @@ def audit_page(page: Path, root: Path, budget: dict) -> dict:
     html = page.read_text(encoding="utf-8", errors="replace")
     files: dict[Path, str] = {page: "page"}
     external, lazy, notes_video, webgl = [], set(), [], False
-    css_texts = [(page, "".join(re.findall(r"<style[^>]*>(.*?)</style>", html, re.I | re.S)))]
+    css_texts = [(page, "".join(re.findall(r"<style[^>]*>(.*?)</style>", html, re.IGNORECASE | re.DOTALL)))]
     for kind, tag in ((m.group(1).lower(), m.group(2)) for m in ATTR.finditer(html)):
         ref = attr(tag, "src") or (attr(tag, "href") if kind == "link" else None) or attr(tag, "poster")
-        if kind == "link" and not re.search(r"stylesheet|preload|icon", attr(tag, "rel") or "", re.I):
+        if kind == "link" and not re.search(r"stylesheet|preload|icon", attr(tag, "rel") or "", re.IGNORECASE):
             ref = None
-        if ref and re.match(r"(https?:)?//", ref, re.I) and kind in ("script", "link"):
+        if ref and re.match(r"(https?:)?//", ref, re.IGNORECASE) and kind in ("script", "link"):
             external.append(ref[:80])
         target = local(ref or "", page, root)
         if target:
@@ -97,11 +97,11 @@ def audit_page(page: Path, root: Path, budget: dict) -> dict:
             if t and t not in files:
                 files[t] = "css-asset"
     scripts = [p for p, k in files.items() if p.suffix.lower() in (".js", ".mjs")]
-    js_text = "".join(p.read_text(encoding="utf-8", errors="replace") for p in scripts) + "".join(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.I | re.S))
+    js_text = "".join(p.read_text(encoding="utf-8", errors="replace") for p in scripts) + "".join(re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.IGNORECASE | re.DOTALL))
     css_all = "".join(c for _, c in css_texts)
     webgl = bool(re.search(r"getContext\(\s*['\"](?:experimental-)?webgl|three(?:\.min)?\.js|THREE\.", js_text))
     pins = len(re.findall(r"\bpin\s*:\s*(?:true|['\"\[#.\w])", js_text)) + len(re.findall(r"position\s*:\s*sticky", css_all))
-    no_font_display = [m for m in re.findall(r"@font-face\s*\{([^}]*)\}", css_all, re.I | re.S) if "font-display" not in m]
+    no_font_display = [m for m in re.findall(r"@font-face\s*\{([^}]*)\}", css_all, re.IGNORECASE | re.DOTALL) if "font-display" not in m]
     first, js_total, biggest = 0, 0, ("", 0)
     for p in files:
         w = weight(p)

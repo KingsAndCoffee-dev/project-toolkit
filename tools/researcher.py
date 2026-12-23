@@ -30,10 +30,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import activity  # noqa: E402
-import answer_cache  # noqa: E402
-import gaps  # noqa: E402
-import library  # noqa: E402
+import activity
+import answer_cache
+import gaps
+import library
 
 HOSTS = {"api.github.com", "export.arxiv.org", "hn.algolia.com"}
 MAX_BYTES = 400_000

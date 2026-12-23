@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import design_scan  # noqa: E402
+import design_scan
 
 
 class DesignScan(unittest.TestCase):
@@ -22,7 +22,9 @@ class DesignScan(unittest.TestCase):
 
 class DesignScanRuns(unittest.TestCase):
     def test_the_command_runs_end_to_end_without_writing_when_dry(self):
-        import os, subprocess, tempfile
+        import os
+        import subprocess
+        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             home, proj = Path(tmp) / "home", Path(tmp) / "site"
             (proj / "src").mkdir(parents=True)

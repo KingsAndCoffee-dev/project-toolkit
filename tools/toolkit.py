@@ -232,7 +232,7 @@ def check(root: Path) -> dict:
     if not (root / "gate.json").is_file():
         return result("Nothing to check yet", [item("warn", "This project has no checklist", fix="Choose \"Set up this project\" first.")], needs="setup")
     done = tool("gate.py", root=root)
-    steps = re.findall(r"^- (pass|FAIL) (\S+)", done.stdout, re.M)
+    steps = re.findall(r"^- (pass|FAIL) (\S+)", done.stdout, re.MULTILINE)
     items: list[dict] = []
     for outcome, name in steps:
         if outcome == "pass":
@@ -398,6 +398,7 @@ def library_view(root: Path, confirmed: bool = False, name: str | None = None) -
     """The tool library in plain words: what is stored, what waits for a person, and a place to approve it."""
     import contextlib
     import io
+
     import library
     store = library.store_dir(root, None)
     if name and not library.NAME_RE.match(name):
@@ -518,7 +519,7 @@ def library_items(root: Path) -> list[dict]:
 
 def design_note(level: str, text: str) -> dict:
     """One design-library note in plain words: what file, what is wrong, what to do."""
-    found = re.match(r"(?P<f>[^:]+):(?P<n>\d+): unverified claim: (?P<c>.*)", text, re.S)
+    found = re.match(r"(?P<f>[^:]+):(?P<n>\d+): unverified claim: (?P<c>.*)", text, re.DOTALL)
     if found:
         name = found["f"].split("/", 2)[-1] if found["f"].count("/") > 2 else found["f"]
         claim = " ".join(found["c"].split())[:160]
@@ -724,6 +725,7 @@ def starter_view(root: Path, confirmed: bool = False, name: str | None = None) -
         return blocked
     import contextlib
     import io
+
     import library
     store = library.store_dir(root, None)
     with contextlib.redirect_stdout(io.StringIO()):

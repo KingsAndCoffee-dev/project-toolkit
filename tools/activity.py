@@ -150,7 +150,7 @@ def sync_stages(root: Path, folder: Path) -> str:
             check = (s / "output" / "check.md").read_text(encoding="utf-8", errors="replace")
         except OSError:
             check = ""
-        statuses.append("done" if re.search(r"^Status:\s*pass", check, re.M | re.I) else "blocked" if re.search(r"^Status:\s*(fail|blocked)", check, re.M | re.I) else "todo")
+        statuses.append("done" if re.search(r"^Status:\s*pass", check, re.MULTILINE | re.IGNORECASE) else "blocked" if re.search(r"^Status:\s*(fail|blocked)", check, re.MULTILINE | re.IGNORECASE) else "todo")
     first = next((i for i, st in enumerate(statuses) if st != "done"), None)
     if first is not None and statuses[first] == "todo":
         statuses[first] = "doing"

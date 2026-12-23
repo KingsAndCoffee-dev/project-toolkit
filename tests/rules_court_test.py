@@ -8,8 +8,9 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import TOOLS, write  # noqa: E402
-import subprocess  # noqa: E402
+import subprocess
+
+from support import TOOLS, write
 
 FAKE = """#!{py}
 import json, sys

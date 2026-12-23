@@ -6,7 +6,11 @@
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, os, stat, sys
+
+import argparse
+import os
+import stat
+import sys
 from pathlib import Path
 
 SKIP = {".git", "node_modules", "__pycache__", ".venv", ".toolkit"}

@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from support import TOOLS, write  # noqa: E402
-import material_map as mm  # noqa: E402
+import material_map as mm
+from support import TOOLS, write
 
 
 def cli(*args: str):

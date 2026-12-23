@@ -19,7 +19,7 @@ from called_it import gh
 
 LABEL = "house-rules"
 USER = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
-ANSWER = re.compile(r"(?<![\w.])([1-6])[\s.:)=-]{1,3}(yes|no)\b", re.I)
+ANSWER = re.compile(r"(?<![\w.])([1-6])[\s.:)=-]{1,3}(yes|no)\b", re.IGNORECASE)
 QUESTIONS = (
     ("Push straight to main?", "Small, tested changes skip review. ROUND TABLE still holds protected or big ones."),
     ("Approve other people's held changes?", "Their yes lets someone else's held change go in. Never their own."),

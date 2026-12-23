@@ -41,7 +41,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import activity  # noqa: E402
+import activity
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,40}$")
 OK_LICENCES = {"MIT", "APACHE-2.0", "BSD-2-CLAUSE", "BSD-3-CLAUSE", "ISC", "MPL-2.0", "UNLICENSE", "CC0-1.0", "0BSD"}
@@ -57,12 +57,12 @@ MAX_FILE = 5 * 1024 * 1024
 MAX_UNPACKED = 30 * 1024 * 1024
 HIDDEN = {*range(0x200B, 0x2010), *range(0x202A, 0x202F), *range(0x2066, 0x206A)}
 LOOK_AT = [
-    (re.compile(r"urllib\.request|requests\.|http\.client|\bsocket\b|\bfetch\(|\bcurl\b|\bwget\b|XMLHttpRequest", re.I), "talks to the network"),
-    (re.compile(r"subprocess|os\.system|child_process|\bexec\(|\beval\(|Runtime\.getRuntime", re.I), "starts other programs or runs built text as code"),
+    (re.compile(r"urllib\.request|requests\.|http\.client|\bsocket\b|\bfetch\(|\bcurl\b|\bwget\b|XMLHttpRequest", re.IGNORECASE), "talks to the network"),
+    (re.compile(r"subprocess|os\.system|child_process|\bexec\(|\beval\(|Runtime\.getRuntime", re.IGNORECASE), "starts other programs or runs built text as code"),
     (re.compile(r"b64decode|atob\(|fromCharCode|[A-Za-z0-9+/=]{200,}"), "contains encoded or hard-to-read blobs"),
-    (re.compile(r"rm\s+-rf|rmtree|os\.remove|unlink\(|shutil\.move", re.I), "deletes or moves files"),
-    (re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.I), "pipes a download into a shell"),
-    (re.compile(r"\.ssh|\.aws|\.env\b|id_rsa|credentials|password|api[_-]?key", re.I), "mentions passwords, keys or credential folders"),
+    (re.compile(r"rm\s+-rf|rmtree|os\.remove|unlink\(|shutil\.move", re.IGNORECASE), "deletes or moves files"),
+    (re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE), "pipes a download into a shell"),
+    (re.compile(r"\.ssh|\.aws|\.env\b|id_rsa|credentials|password|api[_-]?key", re.IGNORECASE), "mentions passwords, keys or credential folders"),
 ]
 
 
@@ -368,9 +368,9 @@ def cmd_propose(root: Path, store: Path, args: argparse.Namespace) -> int:
         return 1
     if kind == "skill":
         if text.startswith("---"):
-            front = re.match(r"^---\n(.*?)\n---", text, re.S)
-            declared = re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.M) if front else None
-            if not (front and declared and declared.group(1).strip("\"'") == name and re.search(r"^description:\s*\S", front.group(1), re.M)):
+            front = re.match(r"^---\n(.*?)\n---", text, re.DOTALL)
+            declared = re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.MULTILINE) if front else None
+            if not (front and declared and declared.group(1).strip("\"'") == name and re.search(r"^description:\s*\S", front.group(1), re.MULTILINE)):
                 print(f"Status: fail: a skill's front matter needs name: {name} (the same as its folder) and a description:")
                 return 1
         else:
@@ -436,9 +436,9 @@ def skill_problem(name: str, files: dict[str, bytes]) -> str | None:
     raw = files.get("SKILL.md")
     if raw is None:
         return "a skill needs a SKILL.md at its top"
-    front = re.match(r"^---\r?\n(.*?)\r?\n---", raw.decode("utf-8", errors="replace"), re.S)
-    declared = re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.M) if front else None
-    if not (front and declared and declared.group(1).strip("\"'") == name and re.search(r"^description:\s*\S", front.group(1), re.M)):
+    front = re.match(r"^---\r?\n(.*?)\r?\n---", raw.decode("utf-8", errors="replace"), re.DOTALL)
+    declared = re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.MULTILINE) if front else None
+    if not (front and declared and declared.group(1).strip("\"'") == name and re.search(r"^description:\s*\S", front.group(1), re.MULTILINE)):
         return f"the SKILL.md front matter needs name: {name} (the same as the entry name) and a description:"
     return None
 

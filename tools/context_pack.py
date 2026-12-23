@@ -6,8 +6,11 @@
 Stdlib only. Useful for handing minimal context to an AI without bloat.
 """
 from __future__ import annotations
-import argparse, sys
+
+import argparse
+import sys
 from pathlib import Path
+
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")

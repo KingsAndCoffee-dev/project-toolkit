@@ -8,7 +8,10 @@ Each file also shows how many prose lines run past 15 words (the ICM line rule).
 Exits 1 if total estimated tokens exceed --max.
 """
 from __future__ import annotations
-import argparse, re, sys
+
+import argparse
+import re
+import sys
 from pathlib import Path
 
 DEFAULT_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", "AI-RULES.md", "CONTEXT.md")
@@ -21,7 +24,7 @@ def skill_description(text: str) -> str:
     if not text.startswith("---"):
         return ""
     end = text.find("\n---", 3)
-    m = re.search(r"^description:\s*(?:[>|]-?\s*\n)?((?:[ \t]+.+\n?)+|.+)$", text[3:end if end > 0 else None], re.M)
+    m = re.search(r"^description:\s*(?:[>|]-?\s*\n)?((?:[ \t]+.+\n?)+|.+)$", text[3:end if end > 0 else None], re.MULTILINE)
     return " ".join(line.strip() for line in m.group(1).splitlines()) if m else ""
 
 def long_lines(text: str) -> int:

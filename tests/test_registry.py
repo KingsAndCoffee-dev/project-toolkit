@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
 TOOLKIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLKIT / "tools"))
 
-import registry  # noqa: E402
+import registry
 
 
 def test_doctor_passes_on_seed_registry():

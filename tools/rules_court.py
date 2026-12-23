@@ -41,17 +41,17 @@ DEFAULT_SOURCES = [
 SECRET_RE = re.compile(
     r"(sk-|xai-|AIza|ghp_|github_pat_)[\w-]{10,}|-----BEGIN|"
     r"(password|token|secret|api[_ ]?key)\s*[:=]\s*\S{6,}|[\w.+-]+@[\w-]+\.\w+",
-    re.I,
+    re.IGNORECASE,
 )
 PRIVATE_RE = re.compile(
     r"SSDI|Medicare|benefits|\bSSN\b|social security|routing number|customer list|"
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
-    re.I,
+    re.IGNORECASE,
 )
 RISKY_RE = re.compile(
     r"bypass|skip-permissions|sandbox|permission|without (asking|ok|confirm)|"
     r"auto.?(commit|push|send|buy|delete)|\b(push|commit|delete|send|buy|post|submit|password|2FA|cookie)",
-    re.I,
+    re.IGNORECASE,
 )
 
 SKEPTIC_PROMPT = """Be skeptical. Default to REJECT. Vote ADD only if the rule is clearly beneficial across projects,
@@ -292,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     write_report(items, report_file, names, args.quorum)
     log_run(args.state_dir, suggestions=len(items), reviewers=called, prompt_chars=len(prompt),
             seconds=round(time.monotonic() - started), auto_applied=added)
-    hint = "" if args.auto_apply else f"; nothing was added. Read the report, then run with --approve S1,S2"
+    hint = "" if args.auto_apply else "; nothing was added. Read the report, then run with --approve S1,S2"
     print(f"Status: pass: {len(items)} suggestion(s), {len(called)} reviewer(s) called; report {report_file}{hint}")
     return 0
 

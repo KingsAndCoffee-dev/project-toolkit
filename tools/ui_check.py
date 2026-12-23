@@ -18,11 +18,11 @@ Reads CSS, JS, TS, HTML, Vue, Svelte and message JSON line by line, so treat fin
 from __future__ import annotations
 
 import argparse
-from fnmatch import fnmatch
 import json
 import re
 import sys
 from collections import Counter
+from fnmatch import fnmatch
 from pathlib import Path
 
 BASELINE = Path(".toolkit/ui-baseline.json")
@@ -43,19 +43,19 @@ FIXES = {
     "FOCUS": "style :focus-visible so keyboard users can see where they are",
     "MOTION": "add a prefers-reduced-motion rule for this file's animation",
 }
-PILL = re.compile(r"border-?radius\s*:\s*['\"]?(?:999+\d*px|100vm?ax|9999)|\brounded-full\b|border-?radius\s*:\s*['\"]?50%", re.I)
-ROUND_OK = re.compile(r"dot|avatar|spinner|radio", re.I)
-RADIUS = re.compile(r"border-?radius\s*:\s*['\"]?(\d+(?:\.\d+)?)(?:px)?\b", re.I)
-GRADIENT = re.compile(r"\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bbg-(?:gradient|linear)-to-[a-z]+\b", re.I)
+PILL = re.compile(r"border-?radius\s*:\s*['\"]?(?:999+\d*px|100vm?ax|9999)|\brounded-full\b|border-?radius\s*:\s*['\"]?50%", re.IGNORECASE)
+ROUND_OK = re.compile(r"dot|avatar|spinner|radio", re.IGNORECASE)
+RADIUS = re.compile(r"border-?radius\s*:\s*['\"]?(\d+(?:\.\d+)?)(?:px)?\b", re.IGNORECASE)
+GRADIENT = re.compile(r"\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bbg-(?:gradient|linear)-to-[a-z]+\b", re.IGNORECASE)
 EMOJI = re.compile(r"[\U0001F300-\U0001FAFF\U0001F1E6-\U0001F1FF☀-⛿✅✨❌❗❤⭐]")
 FILLER = re.compile(
     r"\b(?:supercharge|unleash\s+(?:your|the)|level\s+up\s+your|game[\s-]changer|revolutionary|effortless(?:ly)?|"
     r"seamless(?:ly)?|unlock\s+(?:the\s+power|your\s+potential)|elevate\s+your|streamline\s+your|cutting[\s-]edge|"
-    r"next[\s-]gen(?:eration)?|ai[\s-]powered|skyrocket|10x\s+your|transform\s+your\s+workflow|delve)\b", re.I)
-COLOR = re.compile(r"(?<![\w/&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b(?:rgba?|hsla?|oklch)\s*\(", re.I)
+    r"next[\s-]gen(?:eration)?|ai[\s-]powered|skyrocket|10x\s+your|transform\s+your\s+workflow|delve)\b", re.IGNORECASE)
+COLOR = re.compile(r"(?<![\w/&])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b|\b(?:rgba?|hsla?|oklch)\s*\(", re.IGNORECASE)
 TOKEN = re.compile(r"(?:--|\$)[\w-]+\s*:[^;}]*")  # a token definition may hold a raw color
-NO_OUTLINE = re.compile(r"outline\s*:\s*['\"]?(?:none|0)\b|\boutline-none\b", re.I)
-MOTION = re.compile(r"^\s*(?:animation|animation-name)\s*:(?!\s*none)|behavior\s*:\s*['\"]smooth['\"]|scroll-behavior\s*:\s*smooth", re.I)
+NO_OUTLINE = re.compile(r"outline\s*:\s*['\"]?(?:none|0)\b|\boutline-none\b", re.IGNORECASE)
+MOTION = re.compile(r"^\s*(?:animation|animation-name)\s*:(?!\s*none)|behavior\s*:\s*['\"]smooth['\"]|scroll-behavior\s*:\s*smooth", re.IGNORECASE)
 
 
 def sources(folders: list[str]):

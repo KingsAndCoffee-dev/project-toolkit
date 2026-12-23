@@ -6,8 +6,12 @@
 Stdlib only.
 """
 from __future__ import annotations
-import argparse, html.parser, sys
+
+import argparse
+import html.parser
+import sys
 from pathlib import Path
+
 
 class Audit(html.parser.HTMLParser):
     def __init__(self) -> None:

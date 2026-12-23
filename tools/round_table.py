@@ -22,7 +22,7 @@ ALWAYS = (
     "*.pem", "*.p12", "*.pfx",
 )
 LIMITS = {"max-files": 10, "max-lines": 300}
-RULE = re.compile(r"^- (hold|max-files|max-lines):\s*`?([^`\s]+)`?", re.M)
+RULE = re.compile(r"^- (hold|max-files|max-lines):\s*`?([^`\s]+)`?", re.MULTILINE)
 
 
 def git(top: str, *args: str) -> str:

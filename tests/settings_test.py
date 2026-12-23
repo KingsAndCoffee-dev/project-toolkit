@@ -11,7 +11,7 @@ from pathlib import Path
 TOOLKIT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLKIT / "tools"))
 
-import settings  # noqa: E402
+import settings
 
 
 class SettingsTests(unittest.TestCase):

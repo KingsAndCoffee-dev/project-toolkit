@@ -28,7 +28,7 @@ SENSITIVE = ("agents.md", "*/agents.md", "claude.md", "*/claude.md", "gemini.md"
 COMMAND = re.compile(
     r"\brm\s+-\w*[rf]|\bgit\s+(push|reset\s+--hard|clean|branch\s+-D)\b|\bnpm\s+publish\b|\bdrop\s+(table|database)\b|"
     r"\b(curl|wget)\b.*\s(-X\s*(POST|PUT|DELETE)|--data|-d\s)|\bsendmail\b|\bgh\s+(release|pr\s+merge|repo\s+delete)\b|\bdeploy\b|\bterraform\s+apply\b",
-    re.I)
+    re.IGNORECASE)
 BIG_LINES = 400
 MIN_RECORDS = 20
 MIN_HIT_RATE = 0.10
