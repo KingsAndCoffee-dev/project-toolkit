@@ -44,8 +44,8 @@ PROTOCOL = "2024-11-05"
 MAX_OUT = 16_000
 
 TOOLS = [
-    {"name": "orchestrate", "description": "Use when the person says 'orchestrate this': hand a task to their two-PC orchestrator, or check its jobs. It picks the cheapest way to do it. Jobs that use a paid model wait for the person's approval in the orchestrator page (http://127.0.0.1:8770).",
-     "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["ask", "status"]}, "request": {"type": "string", "description": "the task in plain words (for ask)"}}, "required": ["action"]}},
+    {"name": "orchestrate", "description": "Hand work to the person's two-PC orchestrator. action local: their free local model answers now, optionally reading a workspace file for you (path). action ask: it picks the cheapest way. action status: check jobs. Jobs that use a paid model wait for the person's approval in the orchestrator page (http://127.0.0.1:8770).",
+     "inputSchema": {"type": "object", "properties": {"action": {"type": "string", "enum": ["local", "ask", "status"]}, "path": {"type": "string", "description": "for local: a file in the workspace for the model to read"}, "request": {"type": "string", "description": "the task in plain words (for ask)"}}, "required": ["action"]}},
     {"name": "toolkit_find", "description": "Check the person's own shelf BEFORE researching or writing code: approved tools, skills and techniques that fit a task, and a saved answer if one exists. Free and offline.",
      "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "the task in a few words"}}, "required": ["query"]}},
     {"name": "toolkit_show", "description": "Read an approved skill or technique by name (as returned by toolkit_find). Verified unchanged since a person approved it.",
@@ -138,10 +138,12 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             return "The orchestrator is not installed on this computer (it runs on PART-ONE).", True
         action = str(args.get("action", "status"))
         command = ["ask", str(args.get("request", ""))] if action == "ask" else ["status"]
-        if action == "ask" and not command[1].strip():
+        if action == "local":
+            command = ["local", str(args.get("request", "")), str(args.get("path", ""))]
+        if action != "status" and not command[1].strip():
             return "Give the task in 'request'.", True
         done = subprocess.run([sys.executable, str(app), *command], stdin=subprocess.DEVNULL, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace", timeout=60)
+                              text=True, encoding="utf-8", errors="replace", timeout=170)
         return (done.stdout or done.stderr).strip(), done.returncode != 0
     if name == "toolkit_actuator":
         act = str(args.get("action", "status"))
