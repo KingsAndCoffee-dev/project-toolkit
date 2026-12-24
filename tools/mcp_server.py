@@ -170,6 +170,7 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         cwd_arg = str(args.get("cwd") or "").strip()[:300]
         brief = bool(args.get("brief", False))
         out_flag = "--brief" if brief else "--json"
+        piped = ""
         if act == "route":
             cmd = [bin_path, "route", task]
         elif act == "run":
@@ -177,7 +178,9 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             if cwd_arg:
                 cmd.extend(["--cwd", cwd_arg])
         elif act == "batch":
-            cmd = [bin_path, "batch", task, out_flag, "--caller", caller]
+            # tasks go by stdin: a newline in an argument is cut off by Windows .cmd launchers
+            piped = task
+            cmd = [bin_path, "batch", "-", out_flag, "--caller", caller]
             if cwd_arg:
                 cmd.extend(["--cwd", cwd_arg])
         elif act == "loop":
@@ -189,7 +192,7 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         else:
             return "action must be status, route, run, batch, or loop.", True
         try:
-            proc = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True, timeout=20, check=False)
+            proc = subprocess.run(cmd, cwd=str(root), input=piped, capture_output=True, text=True, timeout=20, check=False)
         except subprocess.TimeoutExpired:
             return "icm-actuator timed out after 20s.", True
         out = (proc.stdout or proc.stderr or "").strip()
