@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Agent hooks cover every shell tool**
+- AGENT HOOKS now guards PowerShell and Monitor commands as well as Bash; before, both were allowed to read secret files and force-push.
+- Windows spellings are caught: backslash paths, `git.exe`, PowerShell writes to rule files, `irm ... | iex`.
+- Already have the hooks on? Run `python3 toolkit/tools/enable_hooks.py --write` again to update the matcher.
+
 **Design toolkit additions (Stephen OK, 23 Dec 2026)**
 - New wrappers, not installers: EQUAL ACCESS (`equal_access.py`, T71), RENDERLINT (`renderlint.py`, T72), LIGHTHOUSE CI (`lighthouse_ci.py`, T73), LINKINATOR (`linkinator_check.py`, T74), OPENSEO (`openseo_check.py`, T75).
 - Each wrapper looks for a CLI already on the computer and exits if it is missing. slop-guard, stylelint, jest-image-snapshot, the fluid type calculator, and Tabler Icons were not added.

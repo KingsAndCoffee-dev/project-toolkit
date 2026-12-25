@@ -30,7 +30,7 @@ LABEL = {"claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI"}
 # (event, matcher, script) for each agent. Codex and Gemini get the prompt hook; the guards use Claude Code's tool names.
 WIRING = {
     "claude": [
-        ("PreToolUse", "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash", "agent_hooks.py"),
+        ("PreToolUse", "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor", "agent_hooks.py"),
         ("PreToolUse", "WebSearch", "lookup_hook.py"),
         ("PostToolUse", "WebSearch", "lookup_hook.py"),
         ("UserPromptSubmit", None, "prompt_hook.py"),
@@ -96,6 +96,13 @@ def plan(settings: dict, agent: str, project: Path | None) -> dict:
     out = json.loads(json.dumps(settings))
     hooks = out.setdefault("hooks", {})
     for event, matcher, script in WIRING[agent]:
+        # a hook wired under an older matcher moves to the current one instead of running twice
+        stale = [b for b in hooks.get(event, []) if b.get("matcher") != matcher
+                 and any(owned(h) and script in str(h.get("command", "")) for h in b.get("hooks", []))]
+        for b in stale:
+            b["hooks"] = [h for h in b["hooks"] if not (owned(h) and script in str(h.get("command", "")))]
+            if not b["hooks"]:
+                hooks[event].remove(b)
         blocks = hooks.setdefault(event, [])
         block = next((b for b in blocks if b.get("matcher") == matcher), None)
         if block is None:
