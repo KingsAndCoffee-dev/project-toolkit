@@ -33,6 +33,10 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T51` | **Handoff Note** | *Draft AI handoff note* | `handoff_note.py` |
 | `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `nano_actuator.py` |
 | `T70` | **Frame Grab** | *Video transcript and frames* | `video_frames.py` |
+| `T77` | **Polite Fetch** | *Fetch with retry limits* | `web_get.py` |
+| `T78` | **Find Catalogue** | *Search internet finds* | `catalogue.py` |
+| `T79` | **Tool First** | *Match tools per ask* | `tool_first.py` |
+| `T80` | **Context File** | *Keep big prompt context* | `context_file.py` |
 
 ## Project structure
 
@@ -68,6 +72,12 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T55` | **Complexity Check** | *Flag oversized functions* | `complexity_check.py` |
 | `T56` | **Env Check** | *Match .env.example vars* | `env_check.py` |
 | `T57` | **Commit Check** | *Validate commit style* | `commit_msg_check.py` |
+| `T84` | **Toolbox** | *Find and run tools* | `toolbox.py` |
+| `T85` | **Worklog Line** | *Add worklog changelog line* | `worklog_add.py` |
+| `T86` | **Chat Search** | *Search old chats* | `chat_search.py` |
+| `T87` | **Queue Reader** | *Read job queue* | `queue_jobs.py` |
+| `T88` | **Other PC** | *Run command on MSI laptop* | `msi_run.py` |
+| `T89` | **Contact Sheet** | *Contact sheet of pictures* | `contact_sheet.py` |
 
 ## Security & secrets
 
@@ -78,6 +88,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T58` | **License Check** | *Verify repo license* | `license_check.py` |
 | `T59` | **PII Scan** | *Catch personal paths/emails* | `pii_scan.py` |
 | `T60` | **Perm Audit** | *Flag world-writable files* | `perm_audit.py` |
+| `T76` | **Outgoing Filter** | *Filter search keywords* | `outgoing.py` |
 
 ## Testing
 
@@ -113,3 +124,6 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T73` | **Lighthouse CI** | *Lab performance and SEO scores* | `lighthouse_ci.py` |
 | `T74` | **Linkinator** | *Crawl live page links* | `linkinator_check.py` |
 | `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `openseo_check.py` |
+| `T81` | **Screenshot** | *Screenshot menus and buttons* | `screenshot.cjs` |
+| `T82` | **Edge Cleaner** | *Clean image edges, outlines, halos* | `edge_clean.py` |
+| `T83` | **Image Batch** | *GPT/ChatGPT images, concept sheets, UI kits* | `image_batch.py` |

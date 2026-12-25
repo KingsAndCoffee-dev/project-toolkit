@@ -145,6 +145,12 @@ def main() -> int:
         event = json.load(sys.stdin)
     except ValueError:
         return 0
+    try:  # show this chat in the DSM Live view; never let that get in the way of the prompt
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "icm-actuator"))
+        from icm_actuator import activity
+        activity.chat_started(str(event.get("session_id") or ""), str(event.get("prompt") or ""))
+    except Exception:
+        pass
     out = decide(event)
     if out:
         print(json.dumps(out))

@@ -95,48 +95,54 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(min(size, 10_000)) or b"{}")
         except ValueError:
             return self.send(400, b'{"error":"bad request"}')
-        if name == "prefs":
-            return self.send(200, json.dumps({"values": settings.load_settings(), "choices": settings.CHOICES}).encode())
-        if name == "prefs_set":
-            try:
-                updated = settings.set_value(str(body.get("key", "")), body.get("value"))
-                return self.send(200, json.dumps({"ok": True, "values": updated}).encode())
-            except (KeyError, ValueError) as exc:
-                return self.send(400, json.dumps({"ok": False, "error": str(exc)}).encode())
-        if name == "guide":
-            return self.send(200, json.dumps(toolkit.GUIDE).encode())
-        if name == "features":
-            keys = ("group", "name", "what", "command", "action")
-            return self.send(200, json.dumps({"features": [dict(zip(keys, row)) for row in toolkit.FEATURES]}).encode())
-        if name == "recent":
-            return self.send(200, json.dumps({"recent": toolkit.recent_projects(), "home": str(Path.home()), "here": self.default_folder}).encode())
-        if name == "remember":
-            return self.send(200, json.dumps({"recent": toolkit.remember_project(Path(str(body.get("folder", ""))).expanduser())}).encode())
-        if name == "newproject":
-            return self.send(200, json.dumps(toolkit.create_project(Path(str(body.get("parent", ""))).expanduser(), str(body.get("name", "")))).encode())
-        if name == "pick":
-            return self.send(200, json.dumps({"folder": pick_folder()}).encode())
-        root = Path(str(body.get("folder", "."))).expanduser()
-        if name == "status":
-            return self.send(200, json.dumps(toolkit.status(root)).encode())
-        if name not in toolkit.ACTIONS and name != "toggle":
-            return self.send(404, b'{"error":"unknown action"}')
-        if name == "toggle":
-            try:
-                res = toolkit.toggle(root, str(body.get("id", "")), body.get("on") is True)
-            except Exception as exc:
-                res = toolkit.result("Something went wrong", [toolkit.item("bad", "The toolkit hit an unexpected problem", str(exc)[:300])])
-            return self.send(200, json.dumps(res).encode())
-        confirmed = body.get("confirmed") is True
-        action = toolkit.ACTIONS[name]
+        code, data = call(name, body, self.default_folder)
+        self.send(code, json.dumps(data).encode())
+
+
+def call(name: str, body: dict, default_folder: str) -> tuple[int, dict]:
+    """One window action. The window and the DSM dashboard both come through here."""
+    if name == "prefs":
+        return 200, {"values": settings.load_settings(), "choices": settings.CHOICES}
+    if name == "prefs_set":
         try:
-            tool_name = str(body.get("name", "")) or None
-            res = (action(root, confirmed, tool_name) if name in ("library", "answers", "design", "materials", "wishlist", "starter", "models") else
-                   action(root, confirmed) if name in ("setup", "review") else action(root))
-        except Exception as exc:  # show a person something readable, never a stack trace
-            res = toolkit.result("Something went wrong", [toolkit.item("bad", "The toolkit hit an unexpected problem", str(exc)[:300],
-                                                                       "Copy this message to your AI or a friend who codes.")])
-        self.send(200, json.dumps(res).encode())
+            updated = settings.set_value(str(body.get("key", "")), body.get("value"))
+            return 200, {"ok": True, "values": updated}
+        except (KeyError, ValueError) as exc:
+            return 400, {"ok": False, "error": str(exc)}
+    if name == "guide":
+        return 200, toolkit.GUIDE
+    if name == "features":
+        keys = ("group", "name", "what", "command", "action")
+        return 200, {"features": [dict(zip(keys, row)) for row in toolkit.FEATURES]}
+    if name == "recent":
+        return 200, {"recent": toolkit.recent_projects(), "home": str(Path.home()), "here": default_folder}
+    if name == "remember":
+        return 200, {"recent": toolkit.remember_project(Path(str(body.get("folder", ""))).expanduser())}
+    if name == "newproject":
+        return 200, toolkit.create_project(Path(str(body.get("parent", ""))).expanduser(), str(body.get("name", "")))
+    if name == "pick":
+        return 200, {"folder": pick_folder()}
+    root = Path(str(body.get("folder", "."))).expanduser()
+    if name == "status":
+        return 200, toolkit.status(root)
+    if name not in toolkit.ACTIONS and name != "toggle":
+        return 404, {"error": "unknown action"}
+    if name == "toggle":
+        try:
+            res = toolkit.toggle(root, str(body.get("id", "")), body.get("on") is True)
+        except Exception as exc:
+            res = toolkit.result("Something went wrong", [toolkit.item("bad", "The toolkit hit an unexpected problem", str(exc)[:300])])
+        return 200, res
+    confirmed = body.get("confirmed") is True
+    action = toolkit.ACTIONS[name]
+    try:
+        tool_name = str(body.get("name", "")) or None
+        res = (action(root, confirmed, tool_name) if name in ("library", "answers", "design", "materials", "wishlist", "starter", "models") else
+               action(root, confirmed) if name in ("setup", "review") else action(root))
+    except Exception as exc:  # show a person something readable, never a stack trace
+        res = toolkit.result("Something went wrong", [toolkit.item("bad", "The toolkit hit an unexpected problem", str(exc)[:300],
+                                                                   "Copy this message to your AI or a friend who codes.")])
+    return 200, res
 
 
 def pick_folder() -> str:
