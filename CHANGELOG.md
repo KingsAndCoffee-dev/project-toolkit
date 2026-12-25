@@ -13,6 +13,10 @@
 - `static-site` pack includes the five new checks.
 - SAFE PUSH exits 1 when stdin is closed or hits end-of-file, including Windows `DEVNULL`. A missing terminal no longer looks like a quiet "not pushed".
 
+**Guard fits newer Claude Code**
+- AGENT HOOKS no longer asks about code in `.claude/worktrees/`, plan files or Claude's own memory. Rule and settings files there still ask.
+- AGENT HOOKS now checks commands sent to the Claude app's Terminal panel. Run `enable_hooks.py --write` again to add it.
+
 **Fixes from the toolkit audit**
 - `--help` now prints help and exits on every tool. Before, `first_pour.py --help` ran the whole test suite, and a few others ran their checks.
 - BUTTON MAP says it needs Electron instead of crashing when run with plain node.

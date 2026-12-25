@@ -30,7 +30,7 @@ LABEL = {"claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI"}
 # (event, matcher, script) for each agent. Codex and Gemini get the prompt hook; the guards use Claude Code's tool names.
 WIRING = {
     "claude": [
-        ("PreToolUse", "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor", "agent_hooks.py"),
+        ("PreToolUse", "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal", "agent_hooks.py"),
         ("PreToolUse", "WebSearch", "lookup_hook.py"),
         ("PostToolUse", "WebSearch", "lookup_hook.py"),
         ("UserPromptSubmit", None, "prompt_hook.py"),
