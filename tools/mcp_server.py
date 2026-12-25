@@ -212,7 +212,7 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         else:
             return "action must be status, route, run, batch, or loop.", True
         try:
-            proc = subprocess.run(cmd, cwd=str(root), input=piped, capture_output=True, text=True, timeout=330 if SLOW_TASK.search(task) else 20, check=False)
+            proc = subprocess.run(cmd, cwd=str(root), input=piped, capture_output=True, text=True, timeout=330 if SLOW_TASK.search(task) else 150, check=False)  # a model that has to load takes 30 s or more
         except subprocess.TimeoutExpired:
             return "icm-actuator timed out.", True
         out = (proc.stdout or proc.stderr or "").strip()
