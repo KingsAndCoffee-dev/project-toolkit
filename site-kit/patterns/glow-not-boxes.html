@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glow, not boxes (template)</title>
+<style>
+/* Tokens: recolor for your brand. Colors are "R G B" so one value gives every strength. Dark pages only: light needs dark around it. */
+:root{
+  --page:#101114;--ink:#eceae6;--muted:#a3a19c;--accent:#7fb4ff;--accent-ink:#0b1420;--float:#1c1e23;
+  --lamp:214 208 196;--hot:127 180 255;           /* resting light; light on what is selected (your accent) */
+  --pool-rest:rgb(var(--lamp) / .13);--pool-hover:rgb(var(--lamp) / .24);--pool-on:rgb(var(--hot) / .30);
+  --under:0 10px 13px -10px rgb(var(--lamp) / .55);--under-on:0 1px 0 var(--accent),0 10px 15px -7px rgb(var(--hot) / .75);
+  --ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:40px auto;padding:0 20px;display:grid;gap:36px}h1{margin:0;font-size:28px}h2{margin:0 0 10px;font-size:18px}
+p{margin:0;color:var(--muted)}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* 1. The one filled rectangle: only for the button people must notice. */
+.btn{min-height:44px;padding:0 20px;border-radius:8px;font-weight:600;color:var(--accent-ink);background:var(--accent)}
+
+/* 2. Every other control: a blurred pool of flat color behind the words. No edge, no gradient. */
+.pool{position:relative;isolation:isolate;min-height:44px;padding:0 14px;--pool:var(--pool-rest)}
+.pool::before{content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:8px;background:var(--pool);filter:blur(7px);transition:background-color .2s var(--ease)}
+.pool:hover{--pool:var(--pool-hover)}
+.choice{--pool:transparent;color:var(--muted)}      /* lists stay dark until you point at one */
+.choice[aria-pressed=true]{--pool:var(--pool-on);color:var(--ink)}
+
+/* 3. Tabs: words on a sliding line. Its front edge glows only while it moves. */
+.tabs{position:relative;display:flex;gap:24px}.tab{min-height:44px;color:var(--muted)}.tab[aria-selected=true]{color:var(--ink)}
+.line{position:absolute;left:0;bottom:4px;height:2px;width:1px;transform-origin:0 50%;background:var(--accent);transition:transform .32s var(--ease)}
+
+/* 4. Fields: light lying under the words, not a box around them. */
+.field{display:grid;gap:4px;color:var(--muted)}.field input[type=text]{min-height:44px;padding:0 10px;border:0;border-radius:4px;font:inherit;color:var(--ink);background:none;box-shadow:var(--under);transition:box-shadow .2s var(--ease)}
+.field input[type=text]:focus-visible{outline:none;box-shadow:var(--under-on)}
+
+/* 5. Switch and slider: a clear glass knob, and a small light where the finger is. */
+.sw{position:relative;width:44px;height:44px}.sw::before{content:"";position:absolute;inset:11px 0;border-radius:6px;background:rgb(var(--lamp) / .16);transition:background-color .2s var(--ease)}
+.sw i{position:absolute;left:3px;top:14px;width:16px;height:16px;border-radius:4px;background:rgb(255 255 255 / .82);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5);transition:translate .2s var(--ease)}
+.sw[aria-checked=true]::before{background:rgb(var(--hot) / .55);box-shadow:0 0 9px rgb(var(--hot) / .28)}.sw[aria-checked=true] i{translate:22px 0}
+.rail{position:relative;display:block;height:44px;--v:40%}.rail::before,.rail::after{content:"";position:absolute;left:0;top:21px;height:3px;width:100%;background:rgb(var(--lamp) / .16);pointer-events:none}
+.rail::after{width:var(--v);background:var(--accent)}.rail:active::after{box-shadow:0 0 9px rgb(var(--hot) / .4)}
+.rail input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:pointer}
+.rail input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:4px;background:rgb(255 255 255 / .85);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5)}
+.rail input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:4px;background:rgb(255 255 255 / .85);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5)}
+
+/* A control floating over the page hides what scrolls under it, still with no edge. Add .pool too. */
+.over{position:fixed;right:20px;bottom:20px;background:var(--page);box-shadow:0 0 10px 8px var(--page)}
+
+/* 6. Popups: feathered in their own color, so no edge shows. */
+dialog{border:0;border-radius:16px;padding:12px 20px;max-width:320px;color:var(--ink);background:var(--float);box-shadow:0 0 26px 20px var(--float),0 0 80px 50px rgb(0 0 0 / .5)}
+dialog::backdrop{background:rgb(0 0 0 / .4)}dialog p{margin:6px 0 14px}
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+@media (forced-colors:active){.pool,.field input,dialog,.sw{border:1px solid}}   /* high contrast mode drops glows: give edges back */
+</style></head><body><main>
+<!--
+  GLOW, NOT BOXES: how to use it
+  - Copy the parts you need; change the token values only.
+  - Before you fill a rectangle, ask: must people notice this button? If not, use .pool.
+  - Aim for one .btn per screen. Never put a box inside a box: group with space and a heading.
+  - Glow, not highlight: wide and faint. If you can point at its edge, blur it more.
+  - Page has grain or a wash? A bar laid over it needs the color you SEE there, not the page token.
+  - Find leftovers: node tools/box_map.cjs OUT_DIR URL
+-->
+<div><h1>[Screen title]</h1><p>[One plain line about this screen.]</p></div>
+<div><div class="tabs" role="tablist" aria-label="[Views]"><button class="tab" role="tab" aria-selected="true">[First]</button><button class="tab" role="tab" aria-selected="false" tabindex="-1">[Second view]</button><button class="tab" role="tab" aria-selected="false" tabindex="-1">[Third]</button><span class="line" aria-hidden="true"></span></div></div>
+<div><h2>[Pick one]</h2><div class="row" id="choices"><button class="pool choice" aria-pressed="true">[Choice A]</button><button class="pool choice" aria-pressed="false">[Choice B]</button><button class="pool choice" aria-pressed="false">[Choice C]</button></div></div>
+<label class="field">[Field label]<input type="text" placeholder="[Example]"></label>
+<div class="row"><button class="sw" role="switch" aria-checked="true" aria-label="[Setting]"><i></i></button><span>[Setting name]</span></div>
+<label class="field">[Amount]<span class="rail"><input type="range" value="40"></span></label>
+<div class="row"><button class="btn">[Main action]</button><button class="pool" id="open">[Other action]</button></div>
+<dialog aria-labelledby="dt"><h2 id="dt">[Question?]</h2><p>[What happens next.]</p><form method="dialog" class="row"><button class="btn">[Yes, do it]</button><button class="pool">Cancel</button></form></dialog>
+<button class="pool over">[Help]</button>
+</main><script>
+const $=(s,r=document)=>r.querySelector(s),tabs=[...document.querySelectorAll('.tab')],line=$('.line');
+// Moves and stretches with transform only, so it stays smooth. The front edge lights up on the way and fades on arrival.
+function slide(tab,move=true){const from=new DOMMatrix(getComputedStyle(line).transform).e,to=tab.offsetLeft;
+  line.style.transitionDuration=move?'':'0s';line.style.transform=`translateX(${to}px) scaleX(${tab.offsetWidth})`;
+  if(move&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)line.animate([{filter:'none'},{filter:'drop-shadow(0 0 5px rgb(var(--hot) / .9))'},{filter:'none'}],420)}
+function pick(tab){for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1}slide(tab)}
+tabs.forEach((t,i)=>{t.onclick=()=>pick(t);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();pick(n)}}});
+const place=()=>slide($('.tab[aria-selected=true]'),false);place();addEventListener('resize',place);document.fonts.ready.then(place);
+$('#choices').onclick=e=>{const b=e.target.closest('button');if(b)for(const c of $('#choices').children)c.setAttribute('aria-pressed',c===b)};
+$('.sw').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true')};
+$('.rail input').oninput=e=>e.target.parentElement.style.setProperty('--v',e.target.value+'%');
+$('#open').onclick=()=>$('dialog').showModal();
+</script></body></html>

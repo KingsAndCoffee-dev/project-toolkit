@@ -20,7 +20,7 @@ TOOLS = Path(__file__).resolve().parent
 ALLOW = TOOLS / "network_allow.json"
 PATTERNS = {
     "http library": re.compile(r"\b(?:import|from)\s+(?:urllib\.request|urllib3|http\.client|requests|httpx|aiohttp|socket|ftplib|smtplib|http\.server)\b"
-                               r"|require\(['\"](?:node:)?(?:https?|net|tls)['\"]\)|from ['\"](?:node:)?(?:https?|net|tls)['\"]|\bfetch\(|\.loadURL\(|\.goto\("),
+                               r"|require\(['\"](?:node:)?(?:https?|net|tls)['\"]\)|from ['\"](?:node:)?(?:https?|net|tls)['\"]|\bfetch\(|\.loadURL\(|\.goto\(|['\"]Page\.navigate['\"]"),
     "git remote": re.compile(r"""["']git["'][^\n)]*["'](?:push|fetch|pull|clone|ls-remote)["']"""),
     "network CLI": re.compile(r"""\[\s*["'](?:gh|claude|agy|curl|wget)["']|\bcmd\s*=\s*\[\s*["'](?:gh|claude|agy)["']|\bfrom called_it import gh\b|["']yt-dlp["']"""),
 }

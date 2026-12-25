@@ -48,6 +48,7 @@ Commands run from your project folder. On Windows use `py` for `python3`.
 | Share one chat across AIs | `toolkit/templates/barista/SHARED-CHAT.md` |
 | Give an AI its rules | `toolkit/templates/AGENTS.md` |
 | Build a site mockup (3D, scroll, lead form, Wix) | `toolkit/site-kit/README.md` |
+| Find boxes inside boxes on a screen | `node toolkit/tools/box_map.cjs out http://localhost:3000 --keep .btn` |
 | Audit a website's buttons & links | `electron toolkit/tools/button_map.cjs out https://example.com` |
 | Sync an ICM folder map | `python3 toolkit/tools/folder_map_sync.py --map FOLDER-MAP.md --root ./projects --write` |
 | Push only after checks + typed yes | `python3 toolkit/tools/safe_push.py` |

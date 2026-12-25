@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Glow, not boxes (Stephen, 25 Dec 2026)**
+- New tool BOX MAP (`box_map.cjs`): lists every visible rectangle, flags a box inside a box, and takes a picture. Uses the Chrome already installed.
+- New starters: `site-kit/patterns/glow-not-boxes.html` and `site-kit/template/compare-looks.html`.
+- The rule and lessons are in the generic profile, UI rules, design lessons and testing notes.
+
 **Agent hooks cover every shell tool**
 - AGENT HOOKS now guards PowerShell and Monitor commands as well as Bash; before, both were allowed to read secret files and force-push.
 - Windows spellings are caught: backslash paths, `git.exe`, PowerShell writes to rule files, `irm ... | iex`.

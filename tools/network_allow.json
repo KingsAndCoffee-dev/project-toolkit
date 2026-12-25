@@ -1,4 +1,5 @@
 {
+  "box_map.cjs": "loads the page you name in a local headless browser",
   "button_map.cjs": "loads the site you audit and GET-checks its links",
   "element_map.cjs": "loads the page you name in a local headless browser",
   "researcher.py": "keyword searches of GitHub, arXiv and Hacker News, only when switched on",
