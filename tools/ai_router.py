@@ -53,6 +53,16 @@ TIER2_RE = re.compile(
     re.IGNORECASE,
 )
 
+LLM_TRAINING_RE = re.compile(
+    r"\b(llm|abliterated|gguf|lora|fine-?tune|ai training|model training|shepard|llama\.cpp|mlx-lm)\b",
+    re.IGNORECASE,
+)
+
+SHELL_GIT_RE = re.compile(
+    r"\b(git commit|git push|safe_push|bash script|run bash|push to github|commit and push)\b",
+    re.IGNORECASE,
+)
+
 TIERS = {
     "tier0-local": {
         "name": "Tier 0: Local (icm-actuator + Royal Roast)",
@@ -78,6 +88,12 @@ TIERS = {
         "cost": "ChatGPT subscription (pace <=70% 5h window)",
         "fallback": "tier2-claude",
     },
+    "sarge-grok": {
+        "name": "Sarge Grok Bot (Bash / Commit / Push Executor)",
+        "cli": "# Hand off one verified bash/commit/push block to Grok Bot (run on Stephen's OK)",
+        "cost": "Grok subscription / Sarge executor",
+        "fallback": "tier0-local",
+    },
 }
 
 CROSS_REVIEW = {
@@ -93,9 +109,15 @@ def route_task(task: str, sensitive: bool = False) -> dict[str, object]:
     is_sensitive = sensitive or bool(SENSITIVE_RE.search(task))
     reasons: list[str] = []
 
-    if TIER0_RE.search(task):
+    if SHELL_GIT_RE.search(task):
+        tier = "sarge-grok"
+        reasons.append("Bash/commit/push execution is handled by Sarge Grok Bot on Stephen's OK.")
+    elif TIER0_RE.search(task):
         tier = "tier0-local"
         reasons.append("Deterministic check/status/gate fits local 0-token tools.")
+    elif LLM_TRAINING_RE.search(task):
+        tier = "tier3-codex" if is_sensitive else "tier1-gemini"
+        reasons.append("AI training/LLM work avoids Claude per preference; routed to " + ("ChatGPT/Codex." if is_sensitive else "Gemini."))
     elif is_sensitive:
         if TIER3_RE.search(task):
             tier = "tier3-codex"
@@ -119,6 +141,8 @@ def route_task(task: str, sensitive: bool = False) -> dict[str, object]:
     info = TIERS[tier]
     author_key = {"tier1-gemini": "gemini", "tier2-claude": "claude", "tier3-codex": "codex"}.get(tier, "claude")
     rev_primary, rev_alt = CROSS_REVIEW[author_key]
+    if LLM_TRAINING_RE.search(task) and rev_primary == "tier2-claude":
+        rev_primary, rev_alt = rev_alt, "tier3-codex"
     return {
         "tier": tier,
         "name": info["name"],

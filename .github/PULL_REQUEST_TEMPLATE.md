@@ -8,5 +8,6 @@
 
 ## Verification
 - [ ] Local `gate.py` passed (`tree_check`, `secret_scan`, project tests)
+- [ ] Design profile updated in `~/Developer/design/profiles/<project>/PROFILE.md` (if UI changed)
 - [ ] No secrets, `.env`, or `graphify-out/` committed
 - [ ] ICM context updated (`CONTEXT.md` / `_shared/plan.md` / `icm/`) if applicable

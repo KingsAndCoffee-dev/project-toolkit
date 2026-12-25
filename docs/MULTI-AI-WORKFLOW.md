@@ -22,7 +22,9 @@ One shared control plane across **Local (0 tokens)**, **Gemini**, **Claude**, an
      --root . --from gemini --to claude --next "Implement fix" --compact --out _shared/handoff.md
    ```
 5. **Cross-Model Review:** Before merging non-trivial work, run `~/bin/ai-dispatch --review --author <ai>` — the reviewer must differ from the author.
-6. **Gate & Push (`safe_push.py` + `round_table.py`):**
+6. **Design Folder Evolution:** Any UI or visual change must update `~/Developer/design/profiles/<project>/PROFILE.md` alongside the code.
+7. **Sarge Grok Bot (Bash / Commit / Push Executor):** Coding AIs prepare one verified bash/commit/push block and hand it to **Sarge Grok Bot** (never auto-pushing without Stephen's OK).
+8. **Gate & Push (`safe_push.py` + `round_table.py`):**
    - Run `python3 ~/Developer/project-toolkit/tools/safe_push.py`.
    - `ROUND-TABLE.md` allows direct push to `main` for small, safe diffs (`<=10` files, `<=300` lines, no protected files).
    - Larger or protected changes return `HOLD` and prompt for a branch + PR (`gh pr create --fill`).

@@ -32,6 +32,15 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         self.assertNotEqual(res["tier"], "tier1-gemini")
         self.assertTrue(res["sensitive"])
 
+    def test_llm_training_avoids_claude(self) -> None:
+        res = ai_router.route_task("fine-tune abliterated llm gguf")
+        self.assertNotEqual(res["tier"], "tier2-claude")
+        self.assertNotEqual(res["reviewer"], "tier2-claude")
+
+    def test_shell_git_routes_to_sarge_grok(self) -> None:
+        res = ai_router.route_task("commit and push to github")
+        self.assertEqual(res["tier"], "sarge-grok")
+
     def test_cross_model_review_never_self_reviews(self) -> None:
         for author in ("claude", "gemini", "codex"):
             res = ai_router.route_review(author)
