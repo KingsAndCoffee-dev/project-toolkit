@@ -113,3 +113,4 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T73` | **Lighthouse CI** | *Lab performance and SEO scores* | `lighthouse_ci.py` |
 | `T74` | **Linkinator** | *Crawl live page links* | `linkinator_check.py` |
 | `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `openseo_check.py` |
+| `T76` | **Box Map** | *Find nested boxes* | `box_map.cjs` |

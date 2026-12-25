@@ -11,6 +11,16 @@ Learned building a real service-business site. Each one is a rule plus the reaso
 - **Motion is gentle or none.** Slow bob (≈7 s), slow drift. Respect `prefers-reduced-motion`.
 - **Cut counters and filler** ("01 / 03", decorative squiggles) unless they help someone decide.
 
+## Glow, not boxes (dark screens)
+Starter: `patterns/glow-not-boxes.html`. Learned taking the boxes out of a whole desktop app.
+- **Ask of every filled rectangle: must people notice this button?** If not, it loses the box. Then the few left really stand out.
+- **Count before and after** with `tools/box_map.cjs`; nested boxes hide in rows, fields and chips you stop seeing.
+- **Lists of choices stay dark until you point at one.** Light on all of them just draws the boxes again.
+- **Warm the light toward the brand.** Plain white at low strength reads as grey smudge.
+- **A bar over a textured page needs the color you see there,** measured from a picture, or it shows as a slab.
+- **A button floating over content still needs a backing.** Feather it in the page color, or words tangle underneath.
+- **Show looks on real screens, side by side** (`template/compare-looks.html`). People choose in seconds.
+
 ## Images and characters
 - **Don't trap characters in circles.** Circles crop feet and heads and look like avatars. Let them stand free.
 - **Render stills with a transparent background** so they sit on any section color, on phones too.

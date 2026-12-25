@@ -25,6 +25,10 @@ a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right
   `window.__lenis.scrollTo(el, { offset: -80 })` (expose the instance on `window` in mockups).
 - **Hidden or background tabs slow timers to a crawl.** Bring the tab to the front before timing animations.
 - **Screenshots taken right after load catch fade-ins half done.** Wait 1–2 s, or check computed opacity.
+- **Hidden windows freeze entrance animations on frame one,** so pictures come out blank. Jump them to the end first:
+  `document.getAnimations().filter(a => isFinite(a.effect.getComputedTiming().endTime)).forEach(a => a.finish())`
+- **Test at the real address.** `/page.html` can lay out differently from `/page` when the app reads its own path.
+- **Rebuilding replaces the output folder,** so a server started inside the old one hangs. Restart it after each build.
 - **Browsers cache images.** After re-rendering a picture, add `?v=2` or hard-reload before judging it.
 - **`[hidden]` loses to `display:grid/flex` rules.** Add `[hidden]{display:none!important}`.
 - **Auto-play animations:** test both scrolling through and stopping mid-way (it should finish on its own).
