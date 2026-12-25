@@ -32,8 +32,9 @@ PROTECTED = ("design-library/*", "*/design-library/*", ".codex/*", ".gemini/*", 
              "gate.json", "ROUND-TABLE.md", "*/ROUND-TABLE.md", "AI-RULES.md", ".toolkit/instruction-hashes.json")
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
+SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}  # every built-in tool that runs a shell command
 ARG = r"(?:\"[^\"]*\"|'[^']*'|\S+)"
-PUSH = re.compile(rf"\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree|--exec-path)(?:\s+|=){ARG}\s+|-\S+\s+)*push\b")
+PUSH = re.compile(rf"\bgit(?:\.exe)?\s+(?:(?:-[Cc]|--git-dir|--work-tree|--exec-path)(?:\s+|=){ARG}\s+|-\S+\s+)*push\b")
 FORCE = re.compile(r"(\s--force(?:-with-lease)?\b|\s-f\b|\s\+\S)")
 LIBRARY_PERSON = re.compile(r"library\.py\b[^\n;|&]*\b(approve|remove|on|off)\b")
 CACHE_PERSON = re.compile(r"answer_cache\.py\b[^\n;|&]*\bverify\b")
@@ -47,6 +48,11 @@ PERSON_ONLY = re.compile(
 WRITES_PROTECTED = re.compile(
     r"(\b(sed\s+-[a-zA-Z]*i|tee|cp|mv|rm|truncate|perl\s+-[a-zA-Z]*i|ed)\b[^\n;|&]*|>>?\s*)"
     r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\S*\.(claude|codex|gemini)/\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
+PS_WRITES_PROTECTED = re.compile(
+    r"\b(set-content|add-content|clear-content|out-file|new-item|remove-item|copy-item|move-item|rename-item|sc|ac|ni|ri|del|copy|move|ren)\b[^\n;|&]*"
+    r"((AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\.(claude|codex|gemini)/|\.mcp\.json|design-library/|gate\.json|instruction-hashes\.json)",
+    re.IGNORECASE)
+PS_PIPE_SHELL = re.compile(r"\b(irm|iwr|invoke-restmethod|invoke-webrequest|curl|wget)\b[^\n]*\|\s*(iex|invoke-expression)\b", re.IGNORECASE)
 DESIGN_WRITE = re.compile(r"design_scan\.py\b(?![^\n;|&]*--dry)")  # without --dry it rewrites a design profile
 PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE)
 
@@ -57,20 +63,24 @@ def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tu
     root = Path(event.get("cwd") or cwd or ".")
     if tool in READ_TOOLS | EDIT_TOOLS:
         target = str(args.get("file_path") or args.get("path") or args.get("pattern") or "")
+        if not (tool == "Grep" and not args.get("path")):  # a bare Grep pattern is a regex, not a Windows path
+            target = target.replace("\\", "/")
         if tool in READ_TOOLS and SECRET_PATH.search(target):
             return "deny", f"{target} looks like a secret file. Tell the person you need it instead of reading it."
         if tool in EDIT_TOOLS:
-            rel = target.replace("\\", "/")
+            rel = target
             for pattern in PROTECTED:
                 if fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(Path(rel).name, pattern) or fnmatch.fnmatch(rel, "*/" + pattern):
                     return "ask", f"{Path(rel).name} steers agents or the gate; a person must approve this edit."
         return "allow", ""
-    if tool != "Bash":
+    if tool not in SHELL_TOOLS:
         return "allow", ""
     cmd = str(args.get("command", ""))
+    if tool == "PowerShell":
+        cmd = cmd.replace("\\", "/")  # .\.env and .claude\settings.json are paths here, not escapes
     if SECRET_PATH.search(cmd):
         return "deny", "This command touches a secret file (.env, key or certificate). Ask the person instead."
-    if PIPE_SHELL.search(cmd):
+    if PIPE_SHELL.search(cmd) or PS_PIPE_SHELL.search(cmd):
         return "deny", "Piping a download into a shell is not allowed."
     if LIBRARY_PERSON.search(cmd):
         return "deny", "Approving or removing a library tool is a person's job. Tell the person to run it themselves."
@@ -80,7 +90,7 @@ def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tu
         return "deny", "This approves or rewrites the rules that steer agents. That is a person's job; tell the person to run it."
     if DESIGN_WRITE.search(cmd):
         return "ask", "design_scan.py without --dry rewrites a design profile; a person must approve it."
-    if WRITES_PROTECTED.search(cmd):
+    if WRITES_PROTECTED.search(cmd) or (tool == "PowerShell" and PS_WRITES_PROTECTED.search(cmd)):
         return "ask", "This command changes a file that steers agents or the gate; a person must approve it."
     if LIBRARY_ADD.search(cmd):
         return "ask", "This downloads or copies a new tool into the library; a person should approve it."
