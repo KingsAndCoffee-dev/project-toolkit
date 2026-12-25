@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""AI ROUTER: route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex.
+
+CONTACTS: nothing. Pure local deterministic routing (0 cloud tokens).
+
+    python3 tools/ai_router.py --task "refactor auth across 5 files"
+    python3 tools/ai_router.py --task "analyze YouTube tutorial" --json
+    python3 tools/ai_router.py --review --author claude
+
+Tiers:
+  - tier0-local  : icm-actuator (:9931) + Royal Roast tools ($0, 0 cloud tokens)
+  - tier1-gemini : Antigravity / gemini CLI (wide context, video/UI, web research; no sensitive data on free API)
+  - tier2-claude : Claude Code subscription (multi-file refactors, deep debugging, hook-guarded edits)
+  - tier3-codex  : ChatGPT / codex CLI subscription (scoped features/tests, cross-AI review, image batches <=70%)
+
+Stdlib only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+
+SENSITIVE_RE = re.compile(
+    r"\b(ssn|social security|medicare|ssdi|bank|routing|account number|invoice|tax|payroll|"
+    r"customer list|email|gmail|outlook|password|secret|token|billing|payment|money)\b",
+    re.IGNORECASE,
+)
+
+TIER0_RE = re.compile(
+    r"\b(git status|lint|ruff|gate|tree_check|graphify|doctor|format|status|check links|"
+    r"token budget|cache|secret scan|ui check|workflow-doctor)\b",
+    re.IGNORECASE,
+)
+
+TIER1_RE = re.compile(
+    r"\b(youtube|video|audio|frame|thumbnail|ui|design|mockup|screenshot|browser|research|"
+    r"plan|architect|explore|wide|multimodal|diagram|storyboard|landing page)\b",
+    re.IGNORECASE,
+)
+
+TIER3_RE = re.compile(
+    r"\b(image batch|chatgpt|codex|dall-e|gpt|unit test|test suite|second opinion|"
+    r"scoped|pr review|scaffold|benchmark)\b",
+    re.IGNORECASE,
+)
+
+TIER2_RE = re.compile(
+    r"\b(refactor|debug|race|deadlock|security|auth|hook|migration|multi-file|rust|"
+    r"tauri|fastapi|complex|fix bug|crash|memory leak)\b",
+    re.IGNORECASE,
+)
+
+TIERS = {
+    "tier0-local": {
+        "name": "Tier 0: Local (icm-actuator + Royal Roast)",
+        "cli": "~/bin/icm-actuator run \"<task>\"  # or python3 ~/Developer/project-toolkit/tools/gate.py gate.json",
+        "cost": "$0 / 0 cloud tokens",
+        "fallback": "tier2-claude",
+    },
+    "tier1-gemini": {
+        "name": "Tier 1: Gemini (Antigravity / gemini CLI)",
+        "cli": "gemini -p \"<task>\"  # or Antigravity / ~/bin/gemini-research",
+        "cost": "Gemini subscription / free tier (non-sensitive only)",
+        "fallback": "tier2-claude",
+    },
+    "tier2-claude": {
+        "name": "Tier 2: Claude (Claude Code subscription)",
+        "cli": "claude -p \"<task>\"",
+        "cost": "Claude subscription (never Anthropic API key)",
+        "fallback": "tier3-codex",
+    },
+    "tier3-codex": {
+        "name": "Tier 3: ChatGPT / Codex (ChatGPT subscription)",
+        "cli": "~/bin/codex-usage && codex exec \"<task>\"",
+        "cost": "ChatGPT subscription (pace <=70% 5h window)",
+        "fallback": "tier2-claude",
+    },
+}
+
+CROSS_REVIEW = {
+    "claude": ("tier3-codex", "tier1-gemini"),
+    "gemini": ("tier2-claude", "tier3-codex"),
+    "codex": ("tier2-claude", "tier1-gemini"),
+    "chatgpt": ("tier2-claude", "tier1-gemini"),
+}
+
+
+def route_task(task: str, sensitive: bool = False) -> dict[str, object]:
+    """Return routing decision dict for a task description."""
+    is_sensitive = sensitive or bool(SENSITIVE_RE.search(task))
+    reasons: list[str] = []
+
+    if TIER0_RE.search(task):
+        tier = "tier0-local"
+        reasons.append("Deterministic check/status/gate fits local 0-token tools.")
+    elif is_sensitive:
+        if TIER3_RE.search(task):
+            tier = "tier3-codex"
+            reasons.append("Sensitive/private data detected: blocked free Gemini API; routed to ChatGPT subscription.")
+        else:
+            tier = "tier2-claude"
+            reasons.append("Sensitive/private data detected: blocked free Gemini API; routed to Claude Code subscription.")
+    elif TIER1_RE.search(task):
+        tier = "tier1-gemini"
+        reasons.append("Multimodal/UI/video/research/planning fits Gemini.")
+    elif TIER3_RE.search(task):
+        tier = "tier3-codex"
+        reasons.append("Scoped implementation/testing/image batch fits ChatGPT/Codex subscription.")
+    elif TIER2_RE.search(task):
+        tier = "tier2-claude"
+        reasons.append("Multi-file refactor/debugging/hook-guarded work fits Claude Code.")
+    else:
+        tier = "tier2-claude"
+        reasons.append("Defaulted to Claude Code for general coding; offload reads to Tier 0 first.")
+
+    info = TIERS[tier]
+    author_key = {"tier1-gemini": "gemini", "tier2-claude": "claude", "tier3-codex": "codex"}.get(tier, "claude")
+    rev_primary, rev_alt = CROSS_REVIEW[author_key]
+    return {
+        "tier": tier,
+        "name": info["name"],
+        "cli": info["cli"],
+        "cost": info["cost"],
+        "fallback": info["fallback"],
+        "sensitive": is_sensitive,
+        "reviewer": rev_primary,
+        "reviewer_alt": rev_alt,
+        "reasons": reasons,
+    }
+
+
+def route_review(author: str, sensitive: bool = False) -> dict[str, object]:
+    """Enforce cross-model review: reviewer != author."""
+    key = author.strip().lower()
+    if key not in CROSS_REVIEW:
+        raise ValueError(f"Unknown author '{author}'. Choose from: gemini, claude, codex.")
+    primary, alt = CROSS_REVIEW[key]
+    if sensitive and primary == "tier1-gemini":
+        primary = alt
+    info = TIERS[primary]
+    return {
+        "mode": "cross-model-review",
+        "author": key,
+        "tier": primary,
+        "name": info["name"],
+        "cli": info["cli"],
+        "fallback": alt,
+        "sensitive": sensitive,
+        "reasons": [f"Cross-model rule: '{key}' wrote the code, so '{primary}' reviews it."],
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    sys.stdout.reconfigure(errors="replace")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--task", help="Task description to route")
+    parser.add_argument("--sensitive", action="store_true", help="Keep off free Gemini API (money/mail/customer/PII)")
+    parser.add_argument("--review", action="store_true", help="Pick a cross-model reviewer")
+    parser.add_argument("--author", help="Author AI for --review (gemini|claude|codex)")
+    parser.add_argument("--json", action="store_true", help="Output JSON")
+    args = parser.parse_args(argv)
+
+    if args.review:
+        if not args.author:
+            parser.error("--review requires --author <gemini|claude|codex>")
+        result = route_review(args.author, sensitive=args.sensitive)
+    elif args.task:
+        result = route_task(args.task, sensitive=args.sensitive)
+    else:
+        parser.error("Provide --task \"...\" or --review --author <ai>")
+
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0
+
+    print(f"Route     : {result['name']} [{result['tier']}]")
+    print(f"Run       : {result['cli']}")
+    if "reviewer" in result:
+        print(f"Reviewer  : {result['reviewer']} (alt: {result['reviewer_alt']})")
+    if result.get("sensitive"):
+        print("Privacy   : SENSITIVE (free Gemini API blocked)")
+    print(f"Why       : {' '.join(result['reasons'])}")
+    print("Status: pass")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

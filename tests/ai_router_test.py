@@ -1,0 +1,60 @@
+"""Tests for ai_router.py and upgraded handoff_note.py."""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from support import TOOLS, make_repo, run, write
+
+sys.path.insert(0, str(TOOLS))
+import ai_router
+
+
+class AiRouterAndHandoffTests(unittest.TestCase):
+    def test_tier0_local_for_checks(self) -> None:
+        res = ai_router.route_task("check git status and run lint")
+        self.assertEqual(res["tier"], "tier0-local")
+
+    def test_tier1_gemini_for_video_and_ui(self) -> None:
+        res = ai_router.route_task("analyze 20 min YouTube tutorial video")
+        self.assertEqual(res["tier"], "tier1-gemini")
+
+    def test_tier2_claude_for_refactor(self) -> None:
+        res = ai_router.route_task("refactor auth across 5 files")
+        self.assertEqual(res["tier"], "tier2-claude")
+
+    def test_sensitive_blocks_free_gemini(self) -> None:
+        res = ai_router.route_task("summarize YouTube video about my bank invoice", sensitive=True)
+        self.assertNotEqual(res["tier"], "tier1-gemini")
+        self.assertTrue(res["sensitive"])
+
+    def test_cross_model_review_never_self_reviews(self) -> None:
+        for author in ("claude", "gemini", "codex"):
+            res = ai_router.route_review(author)
+            self.assertNotIn(author, str(res["tier"]))
+
+    def test_compact_handoff_writes_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(Path(tmp) / "repo")
+            write(repo, "a.py", "print(1)\n")
+            out = repo / "_shared" / "handoff.md"
+            done = run("handoff_note.py", "--root", str(repo), "--from", "gemini", "--to", "claude", "--next", "Run gate", "--compact", "--out", str(out), cwd=repo)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("gemini", text)
+            self.assertIn("claude", text)
+            self.assertIn("Run gate", text)
+
+    def test_cli_json(self) -> None:
+        done = run("ai_router.py", "--task", "run unit test suite", "--json", cwd=TOOLS.parent)
+        self.assertEqual(done.returncode, 0)
+        data = json.loads(done.stdout)
+        self.assertEqual(data["tier"], "tier3-codex")
+
+
+if __name__ == "__main__":
+    unittest.main()

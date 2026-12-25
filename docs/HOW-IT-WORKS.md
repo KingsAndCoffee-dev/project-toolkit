@@ -127,3 +127,4 @@ reaching the network.
 - `linkinator_check.py` — crawl live http(s) links through the installed linkinator CLI (Web & design).
 - `openseo_check.py` — title, canonical, social tags, and structured data through the OpenSEO CLI (Web & design).
 - `_design_cli.py` — find optional design CLIs already on this computer. Does not install them.
+- `ai_router.py` — route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex (Agents & rules).

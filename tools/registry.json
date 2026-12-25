@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "bcbc053f8f77c029",
+  "id_hash": "f68186ed4fe4a9d6",
   "packs": {
     "python-app": [
       "T01",
@@ -901,6 +901,17 @@
       "category": "Web & design",
       "title": "Box Map",
       "describer": "Find nested boxes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T77": {
+      "id": "T77",
+      "file": "ai_router.py",
+      "category": "Quality gates",
+      "title": "Ai Router",
+      "describer": "Three word describer",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
