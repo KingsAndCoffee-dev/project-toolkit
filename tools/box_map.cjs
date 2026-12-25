@@ -66,7 +66,15 @@ const PROBE = `(() => {
   };
   let pages;
   try { pages = await Promise.race([Promise.all(URLS.map(look)), gone.then(() => { throw new Error('Chrome closed early'); })]); }
-  finally { chrome.kill(); await gone; fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+  finally {
+    chrome.stdio[3].on('error', () => {}); send('Browser.close').catch(() => {});
+    if (await Promise.race([gone.then(() => false), wait(5000).then(() => true)])) { chrome.kill('SIGKILL'); await gone; }
+    // Chrome's helpers can still write here for a moment after it exits, and rmSync's own retries miss that.
+    for (let left = 50; ; left--) {
+      try { fs.rmSync(profile, { recursive: true, force: true }); break; }
+      catch (e) { if (!left) { console.error(`left behind: ${profile} (${e.code})`); break; } await wait(200); }
+    }
+  }
   fs.writeFileSync(path.join(OUT, 'boxes.json'), JSON.stringify(pages, null, 1));
   let bad = 0;
   for (const p of pages) {
