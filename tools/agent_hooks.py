@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import posixpath
 import re
 import subprocess
 import sys
@@ -32,6 +33,9 @@ PROTECTED = ("design-library/*", "*/design-library/*", ".codex/*", ".gemini/*", 
              "gate.json", "ROUND-TABLE.md", "*/ROUND-TABLE.md", "AI-RULES.md", ".toolkit/instruction-hashes.json")
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
+SHELL_TOOLS = {"Bash", "mcp__terminal__run_in_terminal"}
+# Claude Code keeps worktrees, plans and its own memory under .claude/: judge a file there by its path inside that folder.
+AGENT_SPACE = re.compile(r"^(?:.*/)?\.claude/(?:worktrees/[^/]+|plans|projects/[^/]+/memory)/")
 ARG = r"(?:\"[^\"]*\"|'[^']*'|\S+)"
 PUSH = re.compile(rf"\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree|--exec-path)(?:\s+|=){ARG}\s+|-\S+\s+)*push\b")
 FORCE = re.compile(r"(\s--force(?:-with-lease)?\b|\s-f\b|\s\+\S)")
@@ -46,7 +50,7 @@ PERSON_ONLY = re.compile(
     r"|house_blend\.py\b[^\n;|&]*--write")
 WRITES_PROTECTED = re.compile(
     r"(\b(sed\s+-[a-zA-Z]*i|tee|cp|mv|rm|truncate|perl\s+-[a-zA-Z]*i|ed)\b[^\n;|&]*|>>?\s*)"
-    r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\S*\.(claude|codex|gemini)/\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
+    r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\S*\.(claude|codex|gemini)/(?!(?!\S*\.\.)worktrees/[^/\s]+/)\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
 DESIGN_WRITE = re.compile(r"design_scan\.py\b(?![^\n;|&]*--dry)")  # without --dry it rewrites a design profile
 PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE)
 
@@ -54,18 +58,18 @@ PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IG
 def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tuple[str, str]:
     """Return ("allow" | "ask" | "deny", reason)."""
     tool, args = event.get("tool_name", ""), event.get("tool_input") or {}
-    root = Path(event.get("cwd") or cwd or ".")
+    root = Path(args.get("cwd") or event.get("cwd") or cwd or ".")  # a new terminal tab names its own folder
     if tool in READ_TOOLS | EDIT_TOOLS:
         target = str(args.get("file_path") or args.get("path") or args.get("pattern") or "")
         if tool in READ_TOOLS and SECRET_PATH.search(target):
             return "deny", f"{target} looks like a secret file. Tell the person you need it instead of reading it."
         if tool in EDIT_TOOLS:
-            rel = target.replace("\\", "/")
+            rel = AGENT_SPACE.sub("", posixpath.normpath(target.replace("\\", "/")))
             for pattern in PROTECTED:
                 if fnmatch.fnmatch(rel, pattern) or fnmatch.fnmatch(Path(rel).name, pattern) or fnmatch.fnmatch(rel, "*/" + pattern):
                     return "ask", f"{Path(rel).name} steers agents or the gate; a person must approve this edit."
         return "allow", ""
-    if tool != "Bash":
+    if tool not in SHELL_TOOLS:
         return "allow", ""
     cmd = str(args.get("command", ""))
     if SECRET_PATH.search(cmd):

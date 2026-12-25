@@ -31,6 +31,7 @@ LABEL = {"claude": "Claude Code", "codex": "Codex", "gemini": "Gemini CLI"}
 WIRING = {
     "claude": [
         ("PreToolUse", "Read|Grep|Glob|Edit|Write|MultiEdit|NotebookEdit|Bash", "agent_hooks.py"),
+        ("PreToolUse", "mcp__terminal__run_in_terminal", "agent_hooks.py"),
         ("PreToolUse", "WebSearch", "lookup_hook.py"),
         ("PostToolUse", "WebSearch", "lookup_hook.py"),
         ("UserPromptSubmit", None, "prompt_hook.py"),

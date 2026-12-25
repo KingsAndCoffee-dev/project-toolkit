@@ -11,6 +11,15 @@
         ]
       },
       {
+        "matcher": "mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 toolkit/tools/agent_hooks.py"
+          }
+        ]
+      },
+      {
         "matcher": "WebSearch",
         "hooks": [
           {
