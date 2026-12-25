@@ -8,6 +8,9 @@
   --lamp:214 208 196;--hot:127 180 255;           /* resting light; light on what is selected (your accent) */
   --pool-rest:rgb(var(--lamp) / .13);--pool-hover:rgb(var(--lamp) / .24);--pool-on:rgb(var(--hot) / .30);
   --under:0 10px 13px -10px rgb(var(--lamp) / .55);--under-on:0 1px 0 var(--accent),0 10px 15px -7px rgb(var(--hot) / .75);
+  --track:rgb(var(--lamp) / .16);--track-on:rgb(var(--hot) / .55);--glint:0 0 9px rgb(var(--hot) / .32);--lead:drop-shadow(0 0 5px rgb(var(--hot) / .9));
+  --glass:rgb(255 255 255 / .84);--glass-light:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5);
+  --feather:0 0 26px 20px var(--float),0 0 80px 50px rgb(0 0 0 / .5);--dim:rgb(0 0 0 / .4);
   --ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:640px;margin:40px auto;padding:0 20px;display:grid;gap:36px}h1{margin:0;font-size:28px}h2{margin:0 0 10px;font-size:18px}
@@ -33,21 +36,21 @@ p{margin:0;color:var(--muted)}button{font:inherit;color:inherit;border:0;backgro
 .field input[type=text]:focus-visible{outline:none;box-shadow:var(--under-on)}
 
 /* 5. Switch and slider: a clear glass knob, and a small light where the finger is. */
-.sw{position:relative;width:44px;height:44px}.sw::before{content:"";position:absolute;inset:11px 0;border-radius:6px;background:rgb(var(--lamp) / .16);transition:background-color .2s var(--ease)}
-.sw i{position:absolute;left:3px;top:14px;width:16px;height:16px;border-radius:4px;background:rgb(255 255 255 / .82);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5);transition:translate .2s var(--ease)}
-.sw[aria-checked=true]::before{background:rgb(var(--hot) / .55);box-shadow:0 0 9px rgb(var(--hot) / .28)}.sw[aria-checked=true] i{translate:22px 0}
-.rail{position:relative;display:block;height:44px;--v:40%}.rail::before,.rail::after{content:"";position:absolute;left:0;top:21px;height:3px;width:100%;background:rgb(var(--lamp) / .16);pointer-events:none}
-.rail::after{width:var(--v);background:var(--accent)}.rail:active::after{box-shadow:0 0 9px rgb(var(--hot) / .4)}
+.sw{position:relative;width:44px;height:44px}.sw::before{content:"";position:absolute;inset:11px 0;border-radius:6px;background:var(--track);transition:background-color .2s var(--ease)}
+.sw i{position:absolute;left:3px;top:14px;width:16px;height:16px;border-radius:4px;background:var(--glass);box-shadow:var(--glass-light);transition:translate .2s var(--ease)}
+.sw[aria-checked=true]::before{background:var(--track-on);box-shadow:var(--glint)}.sw[aria-checked=true] i{translate:22px 0}
+.rail{position:relative;display:block;height:44px;--v:40%}.rail::before,.rail::after{content:"";position:absolute;left:0;top:21px;height:3px;width:100%;background:var(--track);pointer-events:none}
+.rail::after{width:var(--v);background:var(--accent)}.rail:active::after{box-shadow:var(--glint)}
 .rail input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:pointer}
-.rail input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:4px;background:rgb(255 255 255 / .85);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5)}
-.rail input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:4px;background:rgb(255 255 255 / .85);box-shadow:inset 0 1px 0 #fff,0 1px 3px rgb(0 0 0 / .5)}
+.rail input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:4px;background:var(--glass);box-shadow:var(--glass-light)}
+.rail input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:4px;background:var(--glass);box-shadow:var(--glass-light)}
 
 /* A control floating over the page hides what scrolls under it, still with no edge. Add .pool too. */
 .over{position:fixed;right:20px;bottom:20px;background:var(--page);box-shadow:0 0 10px 8px var(--page)}
 
 /* 6. Popups: feathered in their own color, so no edge shows. */
-dialog{border:0;border-radius:16px;padding:12px 20px;max-width:320px;color:var(--ink);background:var(--float);box-shadow:0 0 26px 20px var(--float),0 0 80px 50px rgb(0 0 0 / .5)}
-dialog::backdrop{background:rgb(0 0 0 / .4)}dialog p{margin:6px 0 14px}
+dialog{border:0;border-radius:16px;padding:12px 20px;max-width:320px;color:var(--ink);background:var(--float);box-shadow:var(--feather)}
+dialog::backdrop{background:var(--dim)}dialog p{margin:6px 0 14px}
 @media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
 @media (forced-colors:active){.pool,.field input,dialog,.sw{border:1px solid}}   /* high contrast mode drops glows: give edges back */
 </style></head><body><main>
@@ -74,7 +77,7 @@ const $=(s,r=document)=>r.querySelector(s),tabs=[...document.querySelectorAll('.
 // Moves and stretches with transform only, so it stays smooth. The front edge lights up on the way and fades on arrival.
 function slide(tab,move=true){const from=new DOMMatrix(getComputedStyle(line).transform).e,to=tab.offsetLeft;
   line.style.transitionDuration=move?'':'0s';line.style.transform=`translateX(${to}px) scaleX(${tab.offsetWidth})`;
-  if(move&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)line.animate([{filter:'none'},{filter:'drop-shadow(0 0 5px rgb(var(--hot) / .9))'},{filter:'none'}],420)}
+  if(move&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)line.animate([{filter:'none'},{filter:getComputedStyle(line).getPropertyValue('--lead')},{filter:'none'}],420)}
 function pick(tab){for(const t of tabs){const on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1}slide(tab)}
 tabs.forEach((t,i)=>{t.onclick=()=>pick(t);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();pick(n)}}});
 const place=()=>slide($('.tab[aria-selected=true]'),false);place();addEventListener('resize',place);document.fonts.ready.then(place);
