@@ -5,6 +5,7 @@ Canonical home for lasting architectural and project decisions.
 ## Active Decisions
 - 2026-12-24: The agent guard lets AIs edit worktree code, plan files and their own memory. Rule and settings files always ask a person.
 - 2026-12-24: Every change to this repo goes through a pull request. Never push straight to `main`.
+- 2026-12-25: 4-tier Multi-AI + GitHub workflow established (`ai_router.py` / `ai-dispatch`, compact `handoff_note.py`, `safe_push.py` + `ROUND-TABLE.md`, `reusable-gate.yml`, `workflow-doctor`). Tier 3 uses ChatGPT subscription (`codex`) paced by `codex-usage` at 70%; `codex-azure` is temporary overflow only until Jan 5, 2027.
 
 ## Open Work
 - See `~/AI-TODO.md` and `icm/INDEX.md`.

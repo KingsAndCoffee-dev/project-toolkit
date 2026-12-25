@@ -1,0 +1,65 @@
+name: reusable-gate
+
+on:
+  workflow_call:
+    inputs:
+      run_ui_check:
+        type: boolean
+        default: false
+      run_secret_scan:
+        type: boolean
+        default: true
+      run_round_table:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  toolkit-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout project-toolkit
+        uses: actions/checkout@v4
+        with:
+          repository: KingsAndCoffee-dev/project-toolkit
+          ref: main
+          path: .toolkit-ci
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node (for secret scan)
+        if: ${{ inputs.run_secret_scan }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run tree check
+        run: python3 .toolkit-ci/tools/tree_check.py
+
+      - name: Run secret scan
+        if: ${{ inputs.run_secret_scan }}
+        run: node .toolkit-ci/tools/secret_scan.mjs .
+
+      - name: Run UI check
+        if: ${{ inputs.run_ui_check }}
+        run: python3 .toolkit-ci/tools/ui_check.py .
+
+      - name: Advisory Round-Table check on PRs
+        if: ${{ inputs.run_round_table && github.event_name == 'pull_request' }}
+        run: |
+          base="origin/${{ github.base_ref }}"
+          python3 .toolkit-ci/tools/round_table.py "$base" || echo "Round-Table: HOLD (PR review required)"

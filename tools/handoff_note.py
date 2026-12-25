@@ -2,32 +2,86 @@
 """HANDOFF NOTE: generate a short AI/human handoff summary from git status and diff.
 
     python3 tools/handoff_note.py [--root .] [--out HANDOFF.md]
+    python3 tools/handoff_note.py --root . --from gemini --to claude --next "Run gate" --compact
 
-Stdlib only.
+CONTACTS: nothing. Reads local git state and .toolkit/last-gate.json only. Stdlib only.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 
 def git(root: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", str(root), *args], check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def gate_summary(root: Path) -> str:
+    marker = root / ".toolkit" / "last-gate.json"
+    if not marker.is_file():
+        return "not run"
+    try:
+        info = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unreadable"
+    state = "PASS" if info.get("passed") else "FAIL"
+    scope = "full" if info.get("full") else "fast"
+    dirty = " (dirty)" if info.get("dirty") else ""
+    return f"{state} [{scope}]{dirty}"
+
+
+def build_compact(root: Path, sender: str, recipient: str, next_step: str, issue: str) -> str:
+    branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or "(not a git repo)"
+    head = git(root, "rev-parse", "--short", "HEAD") or "-"
+    raw_status = git(root, "status", "--short")
+    lines = [ln for ln in raw_status.splitlines() if ln.strip()]
+    shown = lines[:15]
+    extra = f"\n... (+{len(lines) - 15} more)" if len(lines) > 15 else ""
+    changed = "\n".join(shown) + extra if shown else "(clean)"
+    stat = git(root, "diff", "--stat") or "(no unstaged diff)"
+    stat_lines = stat.splitlines()
+    if len(stat_lines) > 8:
+        stat = "\n".join(stat_lines[:7] + [stat_lines[-1]])
+    has_graph = "yes" if (root / "graphify-out" / "graph.json").is_file() else "no"
+    header = [
+        "# Handoff Note (Compact)",
+        f"- **Route:** `{sender or 'ai'}` -> `{recipient or 'next-ai'}`",
+        f"- **Branch:** `{branch}` (`{head}`)",
+        f"- **Gate:** {gate_summary(root)} | **Graphify:** {has_graph}",
+    ]
+    if issue:
+        header.append(f"- **Issue:** #{issue}")
+    if next_step:
+        header.append(f"- **Next:** {next_step}")
+    return "\n".join(header) + f"\n\n## Changed ({len(lines)})\n```\n{changed}\n```\n\n## Diff\n```\n{stat}\n```\n"
+
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--from", dest="sender", default="", help="Source AI (e.g. gemini)")
+    ap.add_argument("--to", dest="recipient", default="", help="Target AI (e.g. claude)")
+    ap.add_argument("--next", dest="next_step", default="", help="Exact next step for target AI")
+    ap.add_argument("--issue", default="", help="Linked GitHub/called-it issue number")
+    ap.add_argument("--compact", action="store_true", help="Emit <300-token structured handoff")
     args = ap.parse_args(argv)
-    branch = git(args.root, "rev-parse", "--abbrev-ref", "HEAD") or "(not a git repo)"
-    status = git(args.root, "status", "--short") or "(clean)"
-    stat = git(args.root, "diff", "--stat") or "(no unstaged diff)"
-    note = f"# Handoff Note\n\n- **Branch:** `{branch}`\n\n## Changed Files\n```\n{status}\n```\n\n## Diff Summary\n```\n{stat}\n```\n"
+
+    if args.compact or args.sender or args.recipient or args.next_step or args.issue:
+        note = build_compact(args.root, args.sender, args.recipient, args.next_step, args.issue)
+    else:
+        branch = git(args.root, "rev-parse", "--abbrev-ref", "HEAD") or "(not a git repo)"
+        status = git(args.root, "status", "--short") or "(clean)"
+        stat = git(args.root, "diff", "--stat") or "(no unstaged diff)"
+        note = f"# Handoff Note\n\n- **Branch:** `{branch}`\n\n## Changed Files\n```\n{status}\n```\n\n## Diff Summary\n```\n{stat}\n```\n"
+
     if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("w", encoding="utf-8", newline="\n") as fh:
             fh.write(note)
         print(f"Status: pass: wrote {args.out}")
@@ -35,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
         print(note)
         print("Status: pass: handoff generated")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -68,6 +68,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T55` | **Complexity Check** | *Flag oversized functions* | `complexity_check.py` |
 | `T56` | **Env Check** | *Match .env.example vars* | `env_check.py` |
 | `T57` | **Commit Check** | *Validate commit style* | `commit_msg_check.py` |
+| `T77` | **Ai Router** | *Three word describer* | `ai_router.py` |
 
 ## Security & secrets
 
