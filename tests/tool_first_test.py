@@ -139,6 +139,27 @@ class Asks(Base):
         asks, _ = tool_first.split_asks("1. Fix the login\n2. Add dark mode\n- rename the file and run the tests. The sky is blue.")
         self.assertEqual(len(asks), 4)
 
+    def test_one_stray_word_does_not_suggest_a_tool(self) -> None:
+        rows = tool_first.index(self.root)
+        for ask in ("how do we make this extremely efficient across everything while keeping how i want it set up",
+                    "make sure you make update notes along the way so future steps adapt"):
+            self.assertEqual(tool_first.match(ask, rows), [], ask)
+
+    def test_messages_are_saved_word_for_word_with_keys_masked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".git").mkdir()
+            tool_first.keep_words("do it teh way i said\n```\nx = 1\n```", str(root), "abc12345-x")
+            tool_first.keep_words("my key is sk-abcdefghijklmnopqrstu ok", str(root), "abc12345-x")
+            (saved,) = (root / ".toolkit" / "said").glob("*.md")
+            text = saved.read_text(encoding="utf-8")
+            self.assertIn("do it teh way i said\n```\nx = 1", text)
+            self.assertIn("[hidden]", text)
+            self.assertNotIn("sk-abc", text)
+
+    def test_a_short_follow_up_with_no_tool_gets_no_note(self) -> None:
+        self.assertEqual(tool_first.hook_note("build all of them", str(self.root), "s1"), "")
+
     def test_notifications_and_reminders_are_not_prompts(self) -> None:
         for text in ("<task-notification>done</task-notification>", "<system-reminder>do x</system-reminder>", "[SYSTEM NOTIFICATION] x", "Stop hook feedback: run it"):
             self.assertEqual(tool_first.is_prompt(text), "", text)

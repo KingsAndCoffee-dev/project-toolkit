@@ -42,7 +42,8 @@ SAME = [{"screenshot", "capture", "screen", "shot", "snapshot"}, {"menu", "butto
         {"find", "search", "research", "lookup"}, {"secret", "password", "leaked"}, {"summary", "summarize", "summarise"}, {"test", "unittest", "suite"},
         {"accessibility", "a11y", "wcag"}, {"license", "licence"}, {"duplicate", "dead", "unused"}, {"speed", "performance", "lighthouse"}, {"video", "transcript", "youtube"}]
 TOO_COMMON = {"tool", "project", "file", "code", "run", "make", "use", "take", "check", "look", "new", "local", "model", "ai", "page", "game", "work", "game's",
-              "write", "note", "fix", "compare", "show", "list", "set", "get", "read", "need", "want", "thing", "good", "find", "search", "name", "log", "long", "folder", "web", "lookup", "clean"}
+              "write", "note", "fix", "compare", "show", "list", "set", "get", "read", "need", "want", "thing", "good", "find", "search", "name", "log", "long", "folder", "web", "lookup", "clean",
+              "across", "update", "make", "sure", "everything", "keep", "set", "way", "step", "add"}
 LEAD = re.compile(r"^(?:(?:please|also|and|then|now|next|finally|ok|so|just|can you|could you|i want you to|i need you to|go ahead and|try to|help me)\b[\s,]*)+", re.I)
 USING = re.compile(r"^(?:using|with|via)\s+(?:the\s+)?[\w -]{2,30},\s*", re.I)
 
@@ -141,18 +142,19 @@ def match(ask: str, rows: list[dict], limit: int = 3) -> list[dict]:
                     wanted.setdefault(other, 0.6)
     scored = []
     for row, strong, weak in bags:
-        score, telling = 0.0, False
+        score, telling = 0.0, 0
         for t, weight in wanted.items():
             rare = weight * math.log(1 + len(bags) / (1 + seen[t]))
             if t in strong:
                 score += (0.5 if t in TOO_COMMON else 2.0) * rare
-                telling |= t not in TOO_COMMON
+                telling += t not in TOO_COMMON and weight == 1.0
             elif t in weak:
                 score += 0.4 * rare
         if row["where"] == "actuator" and set(terms(row["name"])) <= {t for t, weight in wanted.items() if weight == 1.0}:
-            score, telling = score + 6.0, True  # the ask says the action's whole name, as in "list the files"
+            score, telling = score + 6.0, 2  # the ask says the action's whole name, as in "list the files"
         score *= 0.6 if row.get("missing") else 1.0  # one that can run now goes first
-        if telling and score >= 3.5:
+        # In a long sentence one shared word was usually a coincidence; a short ask names its subject.
+        if (telling >= (2 if len(terms(ask)) > 7 else 1) and score >= 3.5) or score >= CLEAR:
             scored.append((score, row))
     scored.sort(key=lambda s: -s[0])
     return [{**row, "score": round(score, 1)} for score, row in scored if score >= scored[0][0] * 0.45][:limit]
@@ -227,6 +229,27 @@ def study(prompt: str, root: Path) -> dict | None:
     return {"asks": out, "background": background + asks[40:], "text": text}
 
 
+SECRET = re.compile(r"(?i)\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|AIza[\w-]{30,}|AKIA[0-9A-Z]{16}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|(?<=password)\s*(?:is|[:=])\s*\S+|(?<=token)\s*[:=]\s*\S+)")
+
+
+def keep_words(prompt: str, cwd: str | None, session: str = "") -> None:
+    """Save the person's message word for word, so a new chat has their exact wording. Obvious keys are masked."""
+    import time
+
+    import lookup_hook
+    root = lookup_hook.project_root(cwd)
+    if lookup_hook.settings(root).get("keep_words") is False:
+        return
+    prompt = re.sub(r"(?s)<(system-reminder|task-notification)\b[^>]*>.*?</\1>", "", prompt)  # not the person's words; code they paste stays
+    folder = root / ".toolkit" / "said"  # .toolkit is neither synced nor committed
+    folder.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r"[^A-Za-z0-9]", "", session)[:8] or "chat"
+    old = next(folder.glob(f"*-{name}.md"), None)
+    path = old or folder / f"{time.strftime('%Y-%m-%d')}-{name}.md"
+    with path.open("a", encoding="utf-8") as h:
+        h.write(f"## {time.strftime('%m-%d %H:%M')}\n{SECRET.sub('[hidden]', prompt.strip())}\n\n")
+
+
 def hook_note(prompt: str, cwd: str | None, session: str = "") -> str:
     """The short text a prompt hook puts in front of the AI, at most 14 lines. Starts the background search and the context file."""
     import context_file
@@ -235,6 +258,8 @@ def hook_note(prompt: str, cwd: str | None, session: str = "") -> str:
     result = study(prompt, root) if lookup_hook.settings(root).get("tool_first") is not False else None
     if not result:
         return ""
+    if len(result["text"].split()) < 15 and not context_file.last_job(session, None) and all(a["kind"] in ("code", "chat", "local") and not a["have"] for a in result["asks"]):
+        return ""  # a short follow-up with nothing to point at: the note would only add reading
     path = job = None
     problem = ""
     try:

@@ -983,6 +983,28 @@
       "detect": [],
       "children": []
     },
+    "T90": {
+      "id": "T90",
+      "file": "slice_sheet.py",
+      "category": "Web & design",
+      "title": "Sheet Slicer: split sheets into separate transparent PNGs",
+      "describer": "Split, cut sheets into separate transparent PNG pieces",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T91": {
+      "id": "T91",
+      "file": "art_blank.py",
+      "category": "Web & design",
+      "title": "Art Blanker: blank button frames and bare icons from labelled art",
+      "describer": "Remove baked-in text from buttons and panels, strip icon name plates, recolour",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
     "T84": {
       "id": "T84",
       "file": "toolbox.py",

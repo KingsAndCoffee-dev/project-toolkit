@@ -40,7 +40,7 @@ URL = re.compile(r"https?://[^\s)\]>\"'<]+")
 def project_root(cwd: str | None) -> Path:
     start = Path(cwd or ".").resolve()
     for folder in (start, *start.parents):
-        if (folder / ".toolkit").is_dir() or (folder / ".git").exists():
+        if (folder / ".toolkit").is_dir() or (folder / ".git").exists() or (folder / "WORKLOG.md").is_file():  # the worklog syncs; the other two do not
             return folder
     return start
 
