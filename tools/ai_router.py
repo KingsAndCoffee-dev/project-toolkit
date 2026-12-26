@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -104,10 +105,63 @@ CROSS_REVIEW = {
 }
 
 
-def route_task(task: str, sensitive: bool = False) -> dict[str, object]:
+SINGLE_MAP = {
+    "local": "tier0-local",
+    "gemini": "tier1-gemini",
+    "claude": "tier2-claude",
+    "codex": "tier3-codex",
+    "chatgpt": "tier3-codex",
+}
+
+
+def _resolve_single_ai(single_ai: str | None, available: str | None) -> str | None:
+    if single_ai:
+        key = single_ai.strip().lower()
+        if key not in SINGLE_MAP:
+            raise ValueError(f"Unknown --single-ai '{single_ai}'. Choose from: local, gemini, codex, claude.")
+        return SINGLE_MAP[key]
+    env_single = os.environ.get("AI_SINGLE_ENGINE", "").strip().lower()
+    if env_single and env_single in SINGLE_MAP:
+        return SINGLE_MAP[env_single]
+    if available:
+        engines = [e.strip().lower() for e in available.split(",") if e.strip() and e.strip().lower() != "local"]
+        if len(engines) == 1 and engines[0] in SINGLE_MAP:
+            return SINGLE_MAP[engines[0]]
+        if not engines:
+            return "tier0-local"
+    return None
+
+
+def route_task(
+    task: str,
+    sensitive: bool = False,
+    single_ai: str | None = None,
+    available: str | None = None,
+) -> dict[str, object]:
     """Return routing decision dict for a task description."""
     is_sensitive = sensitive or bool(SENSITIVE_RE.search(task))
     reasons: list[str] = []
+    forced_tier = _resolve_single_ai(single_ai, available)
+
+    if forced_tier:
+        tier = "tier0-local" if TIER0_RE.search(task) else forced_tier
+        if tier == "tier1-gemini" and is_sensitive:
+            reasons.append("Single-AI mode (gemini) with sensitive data: keep off free Gemini API; handle locally.")
+        else:
+            reasons.append(f"Single-AI mode active ({tier}); multi-AI routing is optional.")
+        info = TIERS[tier]
+        return {
+            "tier": tier,
+            "name": info["name"],
+            "cli": info["cli"],
+            "cost": info["cost"],
+            "fallback": "tier0-local",
+            "sensitive": is_sensitive,
+            "single_ai": True,
+            "reviewer": "self-check (single-AI mode: run gate.py + checklist)",
+            "reviewer_alt": "tier0-local",
+            "reasons": reasons,
+        }
 
     if SHELL_GIT_RE.search(task):
         tier = "sarge-grok"
@@ -184,15 +238,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sensitive", action="store_true", help="Keep off free Gemini API (money/mail/customer/PII)")
     parser.add_argument("--review", action="store_true", help="Pick a cross-model reviewer")
     parser.add_argument("--author", help="Author AI for --review (gemini|claude|codex)")
+    parser.add_argument("--single-ai", help="Single-AI mode (local|gemini|codex|claude); multi-AI is optional")
+    parser.add_argument("--available", help="Comma-separated available engines (e.g. local,gemini)")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
     if args.review:
         if not args.author:
             parser.error("--review requires --author <gemini|claude|codex>")
-        result = route_review(args.author, sensitive=args.sensitive)
+        if args.single_ai:
+            result = {
+                "mode": "single-ai-self-check",
+                "author": args.author,
+                "tier": "tier0-local",
+                "name": TIERS["tier0-local"]["name"],
+                "cli": "python3 ~/Developer/project-toolkit/tools/gate.py",
+                "fallback": "tier0-local",
+                "sensitive": args.sensitive,
+                "reasons": ["Single-AI mode: run local gate.py + checklist instead of cross-model review."],
+            }
+        else:
+            result = route_review(args.author, sensitive=args.sensitive)
     elif args.task:
-        result = route_task(args.task, sensitive=args.sensitive)
+        result = route_task(args.task, sensitive=args.sensitive, single_ai=args.single_ai, available=args.available)
     else:
         parser.error("Provide --task \"...\" or --review --author <ai>")
 

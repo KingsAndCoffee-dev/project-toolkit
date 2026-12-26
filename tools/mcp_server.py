@@ -12,6 +12,7 @@ Tools it offers (all of them read-only, except filing a proposal):
   toolkit_progress show the person your plan and progress live in the window (a display only)
   toolkit_gaps     what has been asked for and nothing stored could answer
   toolkit_stats    the honest numbers
+  toolkit_guide    the Markdown ICM-actuator guide and direct-run fallback for any tool
   toolkit_actuator offload routine local tasks to the warm ICM nano actuator (:9931, 0 cloud tokens, safe read-only)
 
 It cannot approve, remove, switch on or run anything. Approving stays a person's job in the toolkit window or a terminal. Stdlib only.
@@ -63,6 +64,8 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "toolkit_stats", "description": "How much the library is being used, with token savings labelled as estimates.",
      "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "toolkit_guide", "description": "Return the Markdown ICM-actuator guide and direct-run fallback for any registered toolkit tool (by ID like T01 or filename/stem).",
+     "inputSchema": {"type": "object", "properties": {"tool": {"type": "string", "description": "Tool ID (e.g. T01) or filename/stem"}}, "required": ["tool"]}},
     {"name": "toolkit_actuator", "description": "Offload routine local read/check/toolkit tasks to the warm local ICM nano actuator (:9931, 0 cloud tokens). Safe read-only: mutating actions are blocked by Tier 2 safety gate.",
      "inputSchema": {"type": "object", "properties": {
          "action": {"type": "string", "enum": ["status", "route", "run", "batch", "loop"], "description": "status checks warm server, route shows top cartridges, run executes one safe action, batch runs newline-separated tasks, loop runs bounded In->Do->Out->Check"},
@@ -100,7 +103,7 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             library.log(root, "miss", query=query[:80])
             return "Nothing stored fits. Do the task, then file the method with toolkit_propose if it is reusable.", False
         library.log(root, "hit", query=query[:80], name=found[0]["name"] if found else "")
-        return "\n".join(lines) + "\nRead a skill or technique with toolkit_show; run a tool with: python3 tools/library.py use NAME -- ARGS", False
+        return "\n".join(lines) + "\nRead a skill with toolkit_show, a tool's ICM guide with toolkit_guide, or run via toolkit_actuator / python3 tools/library.py use NAME -- ARGS", False
     if name == "toolkit_show":
         n = str(args.get("name", ""))
         if not library.NAME_RE.match(n):
@@ -130,6 +133,10 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
         return ("\n".join(f"- asked {r['count']}x: {', '.join(r['words'])}" for r in rows) or "No open wishes."), False
     if name == "toolkit_stats":
         return stats.text(stats.collect(root)), False
+    if name == "toolkit_guide":
+        import tool_guides
+        code, text = captured(tool_guides.cmd_show, str(args.get("tool", "")))
+        return text.strip()[:MAX_OUT], code != 0
     if name == "toolkit_actuator":
         act = str(args.get("action", "status"))
         if act == "status":

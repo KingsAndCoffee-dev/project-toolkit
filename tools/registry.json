@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "f68186ed4fe4a9d6",
+  "id_hash": "4b8e81629411cf7c",
   "packs": {
     "python-app": [
       "T01",
@@ -54,7 +54,12 @@
       "detect": [
         "**/.git"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/tree_check.md",
+      "actuator": {
+        "cartridge": "tk_tree_check",
+        "risk": "safe"
+      }
     },
     "T02": {
       "id": "T02",
@@ -67,7 +72,12 @@
       "detect": [
         "AGENTS.md"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/instruction_check.md",
+      "actuator": {
+        "cartridge": "tk_instruction_check",
+        "risk": "safe"
+      }
     },
     "T03": {
       "id": "T03",
@@ -81,7 +91,12 @@
         "package.json",
         "pyproject.toml"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/lint_ratchet.md",
+      "actuator": {
+        "cartridge": "tk_lint_ratchet",
+        "risk": "safe"
+      }
     },
     "T04": {
       "id": "T04",
@@ -94,7 +109,12 @@
       "detect": [
         "gate.json"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/gate.md",
+      "actuator": {
+        "cartridge": "tk_gate",
+        "risk": "safe"
+      }
     },
     "T05": {
       "id": "T05",
@@ -105,7 +125,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/init.md",
+      "actuator": {
+        "cartridge": "tk_init",
+        "risk": "confirm"
+      }
     },
     "T06": {
       "id": "T06",
@@ -116,7 +141,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/library.md",
+      "actuator": {
+        "cartridge": "tk_library",
+        "risk": "safe"
+      }
     },
     "T07": {
       "id": "T07",
@@ -129,7 +159,12 @@
       "detect": [
         "worker/app"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/owner_gate.md",
+      "actuator": {
+        "cartridge": "tk_owner_gate",
+        "risk": "safe"
+      }
     },
     "T08": {
       "id": "T08",
@@ -142,7 +177,12 @@
       "detect": [
         "FOLDER-MAP.md"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/folder_map_sync.md",
+      "actuator": {
+        "cartridge": "tk_folder_map_sync",
+        "risk": "confirm"
+      }
     },
     "T09": {
       "id": "T09",
@@ -155,7 +195,12 @@
       "detect": [
         "icm"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/icm_layers.md",
+      "actuator": {
+        "cartridge": "tk_icm_layers",
+        "risk": "safe"
+      }
     },
     "T10": {
       "id": "T10",
@@ -168,7 +213,12 @@
       "detect": [
         "tests"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/ocr_matrix_template.md",
+      "actuator": {
+        "cartridge": "tk_ocr_matrix_template",
+        "risk": "safe"
+      }
     },
     "T11": {
       "id": "T11",
@@ -182,7 +232,12 @@
         "dist",
         "build"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/secret_scan.md",
+      "actuator": {
+        "cartridge": "tk_secret_scan",
+        "risk": "safe"
+      }
     },
     "T12": {
       "id": "T12",
@@ -195,7 +250,12 @@
       "detect": [
         "network_allow.json"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/network_audit.md",
+      "actuator": {
+        "cartridge": "tk_network_audit",
+        "risk": "safe"
+      }
     },
     "T13": {
       "id": "T13",
@@ -209,7 +269,12 @@
         "index.html",
         "web"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/site_budget.md",
+      "actuator": {
+        "cartridge": "tk_site_budget",
+        "risk": "safe"
+      }
     },
     "T14": {
       "id": "T14",
@@ -222,7 +287,12 @@
       "detect": [
         "*.glb"
       ],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/glb_audit.md",
+      "actuator": {
+        "cartridge": "tk_glb_audit",
+        "risk": "safe"
+      }
     },
     "T15": {
       "id": "T15",
@@ -233,7 +303,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/house_blend.md",
+      "actuator": {
+        "cartridge": "tk_house_blend",
+        "risk": "safe"
+      }
     },
     "T16": {
       "id": "T16",
@@ -244,7 +319,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/rules_court.md",
+      "actuator": {
+        "cartridge": "tk_rules_court",
+        "risk": "confirm"
+      }
     },
     "T17": {
       "id": "T17",
@@ -255,7 +335,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/activity.md",
+      "actuator": {
+        "cartridge": "tk_activity",
+        "risk": "confirm"
+      }
     },
     "T18": {
       "id": "T18",
@@ -266,7 +351,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/agent_hooks.md",
+      "actuator": {
+        "cartridge": "tk_agent_hooks",
+        "risk": "safe"
+      }
     },
     "T19": {
       "id": "T19",
@@ -277,7 +367,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/answer_cache.md",
+      "actuator": {
+        "cartridge": "tk_answer_cache",
+        "risk": "safe"
+      }
     },
     "T20": {
       "id": "T20",
@@ -288,7 +383,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/button_map.md",
+      "actuator": {
+        "cartridge": "tk_button_map",
+        "risk": "safe"
+      }
     },
     "T21": {
       "id": "T21",
@@ -299,7 +399,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/called_it.md",
+      "actuator": {
+        "cartridge": "tk_called_it",
+        "risk": "confirm"
+      }
     },
     "T22": {
       "id": "T22",
@@ -310,7 +415,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/design_library.md",
+      "actuator": {
+        "cartridge": "tk_design_library",
+        "risk": "safe"
+      }
     },
     "T23": {
       "id": "T23",
@@ -321,7 +431,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/design_rules.md",
+      "actuator": {
+        "cartridge": "tk_design_rules",
+        "risk": "safe"
+      }
     },
     "T24": {
       "id": "T24",
@@ -332,7 +447,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/design_scan.md",
+      "actuator": {
+        "cartridge": "tk_design_scan",
+        "risk": "safe"
+      }
     },
     "T25": {
       "id": "T25",
@@ -343,7 +463,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/design_spec.md",
+      "actuator": {
+        "cartridge": "tk_design_spec",
+        "risk": "confirm"
+      }
     },
     "T26": {
       "id": "T26",
@@ -354,7 +479,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/element_map.md",
+      "actuator": {
+        "cartridge": "tk_element_map",
+        "risk": "safe"
+      }
     },
     "T27": {
       "id": "T27",
@@ -365,7 +495,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/enable_hooks.md",
+      "actuator": {
+        "cartridge": "tk_enable_hooks",
+        "risk": "confirm"
+      }
     },
     "T28": {
       "id": "T28",
@@ -376,7 +511,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/first_pour.md",
+      "actuator": {
+        "cartridge": "tk_first_pour",
+        "risk": "safe"
+      }
     },
     "T29": {
       "id": "T29",
@@ -387,7 +527,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/gaps.md",
+      "actuator": {
+        "cartridge": "tk_gaps",
+        "risk": "confirm"
+      }
     },
     "T30": {
       "id": "T30",
@@ -398,7 +543,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/gemini_cli.md",
+      "actuator": {
+        "cartridge": "tk_gemini_cli",
+        "risk": "confirm"
+      }
     },
     "T31": {
       "id": "T31",
@@ -409,7 +559,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/house_rules.md",
+      "actuator": {
+        "cartridge": "tk_house_rules",
+        "risk": "confirm"
+      }
     },
     "T32": {
       "id": "T32",
@@ -420,7 +575,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/lookup_hook.md",
+      "actuator": {
+        "cartridge": "tk_lookup_hook",
+        "risk": "safe"
+      }
     },
     "T33": {
       "id": "T33",
@@ -431,7 +591,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/material_map.md",
+      "actuator": {
+        "cartridge": "tk_material_map",
+        "risk": "safe"
+      }
     },
     "T34": {
       "id": "T34",
@@ -442,7 +607,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/mcp_server.md",
+      "actuator": {
+        "cartridge": "tk_mcp_server",
+        "risk": "confirm"
+      }
     },
     "T35": {
       "id": "T35",
@@ -453,7 +623,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/merge_check.md",
+      "actuator": {
+        "cartridge": "tk_merge_check",
+        "risk": "confirm"
+      }
     },
     "T36": {
       "id": "T36",
@@ -464,7 +639,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/prompt_hook.md",
+      "actuator": {
+        "cartridge": "tk_prompt_hook",
+        "risk": "safe"
+      }
     },
     "T37": {
       "id": "T37",
@@ -475,7 +655,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/registry.md",
+      "actuator": {
+        "cartridge": "tk_registry",
+        "risk": "safe"
+      }
     },
     "T38": {
       "id": "T38",
@@ -486,7 +671,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/researcher.md",
+      "actuator": {
+        "cartridge": "tk_researcher",
+        "risk": "safe"
+      }
     },
     "T39": {
       "id": "T39",
@@ -497,7 +687,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/review_trigger.md",
+      "actuator": {
+        "cartridge": "tk_review_trigger",
+        "risk": "safe"
+      }
     },
     "T40": {
       "id": "T40",
@@ -508,7 +703,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/round_table.md",
+      "actuator": {
+        "cartridge": "tk_round_table",
+        "risk": "confirm"
+      }
     },
     "T41": {
       "id": "T41",
@@ -519,7 +719,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/safe_push.md",
+      "actuator": {
+        "cartridge": "tk_safe_push",
+        "risk": "confirm"
+      }
     },
     "T42": {
       "id": "T42",
@@ -530,7 +735,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/stats.md",
+      "actuator": {
+        "cartridge": "tk_stats",
+        "risk": "safe"
+      }
     },
     "T43": {
       "id": "T43",
@@ -541,7 +751,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/todo_batch.md",
+      "actuator": {
+        "cartridge": "tk_todo_batch",
+        "risk": "confirm"
+      }
     },
     "T44": {
       "id": "T44",
@@ -552,7 +767,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/toolkit.md",
+      "actuator": {
+        "cartridge": "tk_toolkit",
+        "risk": "safe"
+      }
     },
     "T45": {
       "id": "T45",
@@ -563,7 +783,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/toolkit_ui.md",
+      "actuator": {
+        "cartridge": "tk_toolkit_ui",
+        "risk": "confirm"
+      }
     },
     "T46": {
       "id": "T46",
@@ -574,7 +799,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/ui_check.md",
+      "actuator": {
+        "cartridge": "tk_ui_check",
+        "risk": "safe"
+      }
     },
     "T47": {
       "id": "T47",
@@ -585,7 +815,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/ui_render.md",
+      "actuator": {
+        "cartridge": "tk_ui_render",
+        "risk": "safe"
+      }
     },
     "T48": {
       "id": "T48",
@@ -596,7 +831,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/settings.md",
+      "actuator": {
+        "cartridge": "tk_settings",
+        "risk": "confirm"
+      }
     },
     "T49": {
       "id": "T49",
@@ -607,7 +847,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/token_budget.md",
+      "actuator": {
+        "cartridge": "tk_token_budget",
+        "risk": "safe"
+      }
     },
     "T50": {
       "id": "T50",
@@ -618,7 +863,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/context_pack.md",
+      "actuator": {
+        "cartridge": "tk_context_pack",
+        "risk": "safe"
+      }
     },
     "T51": {
       "id": "T51",
@@ -629,7 +879,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/handoff_note.md",
+      "actuator": {
+        "cartridge": "tk_handoff_note",
+        "risk": "confirm"
+      }
     },
     "T52": {
       "id": "T52",
@@ -640,7 +895,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/dep_audit.md",
+      "actuator": {
+        "cartridge": "tk_dep_audit",
+        "risk": "safe"
+      }
     },
     "T53": {
       "id": "T53",
@@ -651,7 +911,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/changelog_gen.md",
+      "actuator": {
+        "cartridge": "tk_changelog_gen",
+        "risk": "confirm"
+      }
     },
     "T54": {
       "id": "T54",
@@ -662,7 +927,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/dead_files.md",
+      "actuator": {
+        "cartridge": "tk_dead_files",
+        "risk": "safe"
+      }
     },
     "T55": {
       "id": "T55",
@@ -673,7 +943,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/complexity_check.md",
+      "actuator": {
+        "cartridge": "tk_complexity_check",
+        "risk": "safe"
+      }
     },
     "T56": {
       "id": "T56",
@@ -684,7 +959,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/env_check.md",
+      "actuator": {
+        "cartridge": "tk_env_check",
+        "risk": "safe"
+      }
     },
     "T57": {
       "id": "T57",
@@ -695,7 +975,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/commit_msg_check.md",
+      "actuator": {
+        "cartridge": "tk_commit_msg_check",
+        "risk": "safe"
+      }
     },
     "T58": {
       "id": "T58",
@@ -706,7 +991,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/license_check.md",
+      "actuator": {
+        "cartridge": "tk_license_check",
+        "risk": "safe"
+      }
     },
     "T59": {
       "id": "T59",
@@ -717,7 +1007,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/pii_scan.md",
+      "actuator": {
+        "cartridge": "tk_pii_scan",
+        "risk": "safe"
+      }
     },
     "T60": {
       "id": "T60",
@@ -728,7 +1023,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/perm_audit.md",
+      "actuator": {
+        "cartridge": "tk_perm_audit",
+        "risk": "safe"
+      }
     },
     "T61": {
       "id": "T61",
@@ -739,7 +1039,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/flaky_watch.md",
+      "actuator": {
+        "cartridge": "tk_flaky_watch",
+        "risk": "safe"
+      }
     },
     "T62": {
       "id": "T62",
@@ -750,7 +1055,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/coverage_gate.md",
+      "actuator": {
+        "cartridge": "tk_coverage_gate",
+        "risk": "safe"
+      }
     },
     "T63": {
       "id": "T63",
@@ -761,7 +1071,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/smoke_check.md",
+      "actuator": {
+        "cartridge": "tk_smoke_check",
+        "risk": "safe"
+      }
     },
     "T64": {
       "id": "T64",
@@ -772,7 +1087,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/a11y_check.md",
+      "actuator": {
+        "cartridge": "tk_a11y_check",
+        "risk": "safe"
+      }
     },
     "T65": {
       "id": "T65",
@@ -783,7 +1103,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/asset_budget.md",
+      "actuator": {
+        "cartridge": "tk_asset_budget",
+        "risk": "safe"
+      }
     },
     "T66": {
       "id": "T66",
@@ -794,7 +1119,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/link_check.md",
+      "actuator": {
+        "cartridge": "tk_link_check",
+        "risk": "safe"
+      }
     },
     "T67": {
       "id": "T67",
@@ -805,7 +1135,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/nano_actuator.md",
+      "actuator": {
+        "cartridge": "tk_nano_actuator",
+        "risk": "safe"
+      }
     },
     "T68": {
       "id": "T68",
@@ -816,7 +1151,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/social_card.md",
+      "actuator": {
+        "cartridge": "tk_social_card",
+        "risk": "safe"
+      }
     },
     "T69": {
       "id": "T69",
@@ -827,7 +1167,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/graphify_all.md",
+      "actuator": {
+        "cartridge": "tk_graphify_all",
+        "risk": "safe"
+      }
     },
     "T70": {
       "id": "T70",
@@ -838,7 +1183,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/video_frames.md",
+      "actuator": {
+        "cartridge": "tk_video_frames",
+        "risk": "safe"
+      }
     },
     "T71": {
       "id": "T71",
@@ -849,7 +1199,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/equal_access.md",
+      "actuator": {
+        "cartridge": "tk_equal_access",
+        "risk": "safe"
+      }
     },
     "T72": {
       "id": "T72",
@@ -860,7 +1215,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/renderlint.md",
+      "actuator": {
+        "cartridge": "tk_renderlint",
+        "risk": "safe"
+      }
     },
     "T73": {
       "id": "T73",
@@ -871,7 +1231,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/lighthouse_ci.md",
+      "actuator": {
+        "cartridge": "tk_lighthouse_ci",
+        "risk": "safe"
+      }
     },
     "T74": {
       "id": "T74",
@@ -882,7 +1247,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/linkinator_check.md",
+      "actuator": {
+        "cartridge": "tk_linkinator_check",
+        "risk": "safe"
+      }
     },
     "T75": {
       "id": "T75",
@@ -893,7 +1263,12 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/openseo_check.md",
+      "actuator": {
+        "cartridge": "tk_openseo_check",
+        "risk": "safe"
+      }
     },
     "T76": {
       "id": "T76",
@@ -904,18 +1279,44 @@
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/box_map.md",
+      "actuator": {
+        "cartridge": "tk_box_map",
+        "risk": "safe"
+      }
     },
     "T77": {
       "id": "T77",
       "file": "ai_router.py",
       "category": "Quality gates",
-      "title": "Ai Router",
-      "describer": "Three word describer",
+      "title": "AI Router",
+      "describer": "Route tasks across AIs",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
-      "children": []
+      "children": [],
+      "guide": "docs/tools/ai_router.md",
+      "actuator": {
+        "cartridge": "tk_ai_router",
+        "risk": "safe"
+      }
+    },
+    "T78": {
+      "id": "T78",
+      "file": "tool_guides.py",
+      "category": "Agents & rules",
+      "title": "Tool Guides",
+      "describer": "ICM actuator tool guides",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/tool_guides.md",
+      "actuator": {
+        "cartridge": "tk_tool_guides",
+        "risk": "safe"
+      }
     }
   }
 }

@@ -3,6 +3,7 @@
 
     python3 registry.py menu [--add]        Browse or add tools to .toolkit.json
     python3 registry.py find "query"        Search tools offline
+    python3 registry.py guide ID            Show ICM-actuator Markdown guide for a tool
     python3 registry.py new NAME            Scaffold a new compliant tool
     python3 registry.py add FILE            Register an existing tool with next ID
     python3 registry.py split ID            Split a large tool into IDa / IDb
@@ -48,9 +49,10 @@ def build_menu_md(reg: dict) -> None:
         lines.append(f"- **{name}**: `{', '.join(ids)}`")
     lines.append("")
     for cat in sorted(by_cat):
-        lines += [f"## {cat}", "", "| ID | Title | Describer | File |", "| --- | --- | --- | --- |"]
+        lines += [f"## {cat}", "", "| ID | Title | Describer | File | Guide |", "| --- | --- | --- | --- | --- |"]
         for t in sorted(by_cat[cat], key=lambda x: x["id"]):
-            lines.append(f"| `{t['id']}` | **{t['title']}** | *{t['describer']}* | `{t['file']}` |")
+            stem = Path(t["file"]).stem
+            lines.append(f"| `{t['id']}` | **{t['title']}** | *{t['describer']}* | `{t['file']}` | [guide](docs/tools/{stem}.md) |")
         lines.append("")
     MENU_MD.write_text("\n".join(lines), encoding="utf-8")
 
@@ -180,6 +182,11 @@ def cmd_doctor(reg: dict) -> int:
             n = len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
             if n > max_lines:
                 print(f"WARN {tid} ({t['file']}) is {n} lines (> {max_lines}); consider: registry.py split {tid}")
+        if t.get("status", "active") == "active":
+            guide = HERE.parent / "docs" / "tools" / f"{Path(t['file']).stem}.md"
+            if not guide.is_file():
+                print(f"FAIL {tid} ({t['file']}) missing guide: {guide.relative_to(HERE.parent)}")
+                bad += 1
     print("PASS" if not bad else f"{bad} problem(s)")
     return 1 if bad else 0
 
@@ -233,6 +240,9 @@ def main(argv: list[str]) -> int:
     reg = load_reg()
     if cmd == "find":
         return cmd_find(reg, " ".join(rest))
+    if cmd == "guide" and rest:
+        import tool_guides
+        return tool_guides.cmd_show(rest[0])
     if cmd == "new" and rest:
         return cmd_new(reg, rest[0])
     if cmd == "add" and rest:
