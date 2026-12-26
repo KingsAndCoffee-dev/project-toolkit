@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
@@ -19,6 +20,16 @@ from support import TOOLS, make_repo, run, write
 spec = importlib.util.spec_from_file_location("agent_hooks", TOOLS / "agent_hooks.py")
 hooks = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hooks)
+
+
+class ShelfMatchTests(unittest.TestCase):
+    def test_only_whole_words_suggest_a_tool(self) -> None:
+        import library
+        shelf = [({"name": n, "summary": s, "tags": []}, None, False) for n, s in
+                 [("computing-paper", "offline computing of characters"), ("tool-matcher", "match tools to a task")]]
+        with mock.patch.object(library, "all_entries", lambda _store: shelf), mock.patch.object(library, "switched_off", lambda _root: set()):
+            found = ac.find_tools(Path("."), "turn off the noisy tool they put there", min_words=1)
+        self.assertEqual([e["name"] for e in found], ["tool-matcher"])  # "off" is not "offline", "put" is not "computing"
 
 
 class CacheCoreTests(unittest.TestCase):

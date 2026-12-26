@@ -14,5 +14,6 @@
   "toolkit_ui.py": "listens on 127.0.0.1 only (random port, secret link); contacts nothing",
   "library.py": "fetches a tool only when you run `add --url` (https, size-capped); everything else is offline",
   "nano_actuator.py": "the local ICM actuator on 127.0.0.1:9931 only; nothing off this Mac",
+  "do_first.py": "the DSM dashboard and local model on 127.0.0.1 only; a research job it queues waits for your approval",
   "video_frames.py": "YouTube (or the site in the URL) via yt-dlp, only when given a URL"
 }
