@@ -13,6 +13,9 @@ import sys
 from pathlib import Path
 
 
+SKIP = {"node_modules", ".git", "dist", "build", "out", ".next", "coverage", ".toolkit", "graphify-out"}
+
+
 class Audit(html.parser.HTMLParser):
     def __init__(self) -> None:
         super().__init__()
@@ -28,13 +31,27 @@ class Audit(html.parser.HTMLParser):
             if not any(k in a for k in ("aria-label", "aria-labelledby", "id")):
                 self.issues.append("<input> missing id or aria-label")
 
+def expand_html_paths(paths: list[Path]) -> list[Path]:
+    out: list[Path] = []
+    for p in paths:
+        if p.is_dir():
+            found = sorted(
+                f for f in p.rglob("*.html")
+                if f.is_file() and not (set(f.parts) & SKIP)
+            )
+            out.extend(found)
+        else:
+            out.append(p)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="+", type=Path)
     args = ap.parse_args(argv)
     total = 0
-    for p in args.files:
+    for p in expand_html_paths(args.files):
         aud = Audit()
         aud.feed(p.read_text(encoding="utf-8", errors="ignore"))
         if not aud.has_lang:
