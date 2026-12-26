@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "b2a5522fb8166dd0",
+  "id_hash": "ee6c196f71b8cdbd",
   "packs": {
     "python-app": [
       "T01",
@@ -1066,6 +1066,28 @@
       "category": "Quality gates",
       "title": "Contact Sheet",
       "describer": "Contact sheet of pictures",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T92": {
+      "id": "T92",
+      "file": "log_search.py",
+      "category": "Project structure",
+      "title": "Log Finder",
+      "describer": "Search work logs, reports and job results for one line",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T93": {
+      "id": "T93",
+      "file": "code_check.py",
+      "category": "Security & secrets",
+      "title": "Draft Sniffer",
+      "describer": "Find risky code in a model draft or diff",
       "version": "1.0.0",
       "status": "active",
       "detect": [],

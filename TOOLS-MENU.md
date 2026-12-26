@@ -56,6 +56,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T53` | **Changelog Gen** | *Draft changelog entries* | `changelog_gen.py` |
 | `T54` | **Dead Files** | *Find empty files/dirs* | `dead_files.py` |
 | `T69` | **Map Room** | *Refresh all code maps* | `graphify_all.py` |
+| `T92` | **Log Finder** | *Search work logs, reports and job results for one line* | `log_search.py` |
 
 ## Quality gates
 
@@ -89,6 +90,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T59` | **PII Scan** | *Catch personal paths/emails* | `pii_scan.py` |
 | `T60` | **Perm Audit** | *Flag world-writable files* | `perm_audit.py` |
 | `T76` | **Outgoing Filter** | *Filter search keywords* | `outgoing.py` |
+| `T93` | **Draft Sniffer** | *Find risky code in a model draft or diff* | `code_check.py` |
 
 ## Testing
 
@@ -127,3 +129,5 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T81` | **Screenshot** | *Screenshot menus and buttons* | `screenshot.cjs` |
 | `T82` | **Edge Cleaner** | *Clean image edges, outlines, halos* | `edge_clean.py` |
 | `T83` | **Image Batch** | *GPT/ChatGPT images, concept sheets, UI kits* | `image_batch.py` |
+| `T90` | **Sheet Slicer: split sheets into separate transparent PNGs** | *Split, cut sheets into separate transparent PNG pieces* | `slice_sheet.py` |
+| `T91` | **Art Blanker: blank button frames and bare icons from labelled art** | *Remove baked-in text from buttons and panels, strip icon name plates, recolour* | `art_blank.py` |

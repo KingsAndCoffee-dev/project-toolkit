@@ -42,6 +42,8 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **THE COURT** | `tools/rules_court.py` | Harvests local AI rules and lets AIs vote skeptically. Advisory: a person adds rules with `--approve S1,S2` (backed up first); `--max-reviewers` caps cost |
 | **TODO BATCH** | `tools/todo_batch.py` | Runs a JSON batch of local tasks idempotently and removes matching lines from a TODO file only after they pass |
 | **GEMINI CLI** | `tools/gemini_cli.py` | Cross-platform Gemini helper (`setup`, `ask`, `research`, `image`) with OS secret storage, privacy guard and typed-`yes` image guard |
+| **LOG SEARCH** | `tools/log_search.py` | Finds one line in work logs, reports and DSM job results (SQLite FTS5) |
+| **CODE CHECK** | `tools/code_check.py` | Flags risky lines in model-drafted files or diffs; rules in `tools/code_rules.json` |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |

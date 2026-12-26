@@ -16,6 +16,9 @@ def run(command: str, host: str = "msi-direct") -> tuple[int, str]:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["-h"], ["--help"]):
+        print(__doc__)
+        sys.exit(0)
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     code, out = run(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "msi-direct")

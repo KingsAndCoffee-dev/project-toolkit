@@ -72,11 +72,11 @@ def github(q: str) -> list[dict]:
         lic = (r.get("license") or {}).get("spdx_id") or "no licence listed"
         out.append({"source": "GitHub repository", "title": clean(r.get("full_name"), 120), "url": clean(r.get("html_url"), 200), "text": clean(r.get("description")), "licence": clean(lic, 40),
                     "facts": f"Licence: {lic}. Stars: {int(r.get('stargazers_count') or 0)}. Last pushed: {clean(r.get('pushed_at'), 10)}."})
-    return out[:PER_SOURCE]
+    return out
 
 
 def arxiv(q: str) -> list[dict]:
-    url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode({"search_query": "all:" + q, "max_results": 3, "sortBy": "relevance"})
+    url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode({"search_query": "all:" + q, "max_results": 8, "sortBy": "relevance"})
     data = fetch(url)
     if b"<!DOCTYPE" in data or b"<!ENTITY" in data:  # no custom entities: refuses XML tricks
         raise ValueError("unexpected XML")
@@ -88,7 +88,7 @@ def arxiv(q: str) -> list[dict]:
             continue
         out.append({"source": "Research paper (arXiv)", "title": clean(e.findtext("a:title", "", ns), 160), "url": clean(link, 200), "text": clean(e.findtext("a:summary", "", ns)),
                     "facts": f"Published: {clean(e.findtext('a:published', '', ns), 10)}. A preprint: not peer reviewed."})
-    return out[:PER_SOURCE]
+    return out
 
 
 def hn(q: str) -> list[dict]:
@@ -100,7 +100,7 @@ def hn(q: str) -> list[dict]:
             continue
         out.append({"source": "Article or discussion (Hacker News)", "title": clean(h.get("title"), 160), "url": clean(link, 200), "text": "",
                     "facts": f"{int(h.get('points') or 0)} points on Hacker News, {clean(h.get('created_at'), 10)}."})
-    return out[:PER_SOURCE]
+    return out
 
 
 SOURCES = {"github": github, "arxiv": arxiv, "hn": hn}
@@ -113,10 +113,43 @@ def log(root: Path, source: str, query: str, found: int, error: str = "") -> Non
         h.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "source": source, "sent": query, "found": found, "error": error[:80]}) + "\n")
 
 
+def terms(text: object) -> set[str]:
+    """Whole words only ("ai" is not in "maintain"), with a plain plural dropped."""
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in re.findall(r"[a-z0-9]+", str(text).lower())}
+
+
+def score(cand: dict, words: list[str]) -> float:
+    """0 to 1: the share of the words found, a word in the title counting more than one in the description.
+    0 unless at least half the words (and two, if there are two) are there. Popular but unrelated is no find."""
+    title, body = terms(cand.get("title", "")), terms(cand.get("text", ""))
+    wanted = [terms(w) for w in words]
+    hits = [1.0 if w <= title else 0.7 for w in wanted if w and w <= title | body]
+    if not words or len(hits) < min(len(words), max(2, (len(words) + 1) // 2)):
+        return 0.0
+    return sum(hits) / len(words)
+
+
 def fits(cand: dict, words: list[str]) -> bool:
-    """At least half the words, and two if there are two, appear in what the site says about it. Popular but unrelated is no find."""
-    text = f"{cand.get('title', '')} {cand.get('text', '')}".lower()
-    return sum(w in text for w in words) >= min(len(words), max(2, (len(words) + 1) // 2))
+    return score(cand, words) > 0
+
+
+def ranked(cands: list[dict], words: list[str], limit: int = PER_SOURCE) -> list[dict]:
+    """The best matches of one source first; equals keep the site's own order."""
+    return sorted((c for c in cands if fits(c, words)), key=lambda c: -score(c, words))[:limit]
+
+
+def merge(cands: list[dict], words: list[str]) -> list[dict]:
+    """One list from all sources, best first. The same link from two places is one find, and ranks higher."""
+    seen: dict[str, list] = {}
+    for c in cands:
+        key = re.sub(r"^https?://(www\.)?|\.git$|/+$", "", str(c.get("url", "")).strip().lower().rstrip("/"))
+        if key not in seen:
+            seen[key] = [dict(c), score(c, words), {c.get("source")}]
+        elif c.get("source") not in seen[key][2]:
+            seen[key][2].add(c.get("source"))
+            seen[key][1] += 0.25
+            seen[key][0]["facts"] = f"{seen[key][0].get('facts', '')} Also found as: {c.get('source')}.".strip()
+    return [row[0] for row in sorted(seen.values(), key=lambda row: -row[1])]
 
 
 def cached(source: str, query: str, value: list[dict] | None = None) -> list[dict] | None:
@@ -142,7 +175,7 @@ def search(root: Path, words: list[str], sources: list[str] | None = None, secon
         if got is None:
             WAIT[0] = max(5.0, min(75.0, end - time.time()))
             try:
-                got = [c for c in fn(query) if fits(c, words[:MAX_KEYWORDS])]
+                got = ranked(fn(query), words[:MAX_KEYWORDS])
             except Exception as exc:  # a down network or a rate limit must never matter to the caller
                 failed[name] = str(exc) if isinstance(exc, web_get.Down) else type(exc).__name__
                 log(root, name, query, 0, failed[name])
@@ -150,6 +183,7 @@ def search(root: Path, words: list[str], sources: list[str] | None = None, secon
             log(root, name, query, len(got))
             cached(name, query, got)
         found += got
+    found = merge(found, words[:MAX_KEYWORDS])
     if found:
         import deep_reader
         found, junk = deep_reader.judged(query, found, f"search '{query}', judged by {deep_reader.MODEL} on this PC from the title and description")
@@ -178,7 +212,7 @@ def study(root: Path, topic: str) -> int:
         got = []
         try:
             WAIT[0] = 30.0
-            got = [c for c in github(term) if fits(c, term.split())]
+            got = ranked(github(term), term.split())
         except Exception as exc:
             log(root, "github", term, 0, type(exc).__name__)
         seen = {c["url"] for c in read + junk + finds}

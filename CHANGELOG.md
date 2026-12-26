@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Search, draft check and five skills (25 Dec 2026)**
+- LOG SEARCH (`log_search.py`, T92), CODE CHECK (`code_check.py`, T93), and starter-shelf skills handoff, grilling, gate-integrity, second-look, silent-failures. `msi_run.py --help` no longer tries to connect.
+
 **Design toolkit additions (Stephen OK, 23 Dec 2026)**
 - New wrappers, not installers: EQUAL ACCESS (`equal_access.py`, T71), RENDERLINT (`renderlint.py`, T72), LIGHTHOUSE CI (`lighthouse_ci.py`, T73), LINKINATOR (`linkinator_check.py`, T74), OPENSEO (`openseo_check.py`, T75).
 - Each wrapper looks for a CLI already on the computer and exits if it is missing. slop-guard, stylelint, jest-image-snapshot, the fluid type calculator, and Tabler Icons were not added.
