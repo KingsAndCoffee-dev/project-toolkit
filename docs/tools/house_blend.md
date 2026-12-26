@@ -1,6 +1,6 @@
 # T15 — Roast Master (`house_blend.py`)
 
-> **Agents & rules** · Check house rules · Risk: `safe` · Cartridge: `tk_house_blend`
+> **Agents & rules** · Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI · Risk: `safe` · Cartridge: `tk_house_blend`
 
 HOUSE BLEND: one shared rules file, every AI pointed at it.
 
@@ -13,7 +13,7 @@ With --write it generates each target file from the rules file. Targets carry a 
 
 ## ICM Actuator (Optional — 0 Cloud Tokens)
 
-- **Preview route:** `icm-actuator route "T15 house_blend Check house rules"`
+- **Preview route:** `icm-actuator route "T15 house_blend Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI"`
 - **Run once:** `icm-actuator run "run T15 house blend"`
 - **Batch:** `icm-actuator batch "run T15 house blend"`
 - **MCP (`toolkit_actuator`):** `{"action": "run", "task": "run T15 house blend", "brief": true}`

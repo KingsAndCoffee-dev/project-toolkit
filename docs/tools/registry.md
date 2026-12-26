@@ -7,8 +7,8 @@ Toolkit Registry: permanent IDs, menu, scaffold, split flow, doctor, and undo. S
 **CLI examples:**
 ```bash
 python3 registry.py menu [--add]        Browse or add tools to .toolkit.json
+python3 registry.py areas               Generate icm/areas/*.md category menus
 python3 registry.py find "query"        Search tools offline
-python3 registry.py guide ID            Show ICM-actuator Markdown guide for a tool
 ```
 
 ## ICM Actuator (Optional — 0 Cloud Tokens)

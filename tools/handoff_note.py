@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""HANDOFF NOTE: generate a short AI/human handoff summary from git status and diff.
+"""HANDOFF NOTE: generate a short AI/human handoff summary from git status, diff, and orchestrator state.
 
     python3 tools/handoff_note.py [--root .] [--out HANDOFF.md]
     python3 tools/handoff_note.py --root . --from gemini --to claude --next "Run gate" --compact
 
-CONTACTS: nothing. Reads local git state and .toolkit/last-gate.json only. Stdlib only.
+CONTACTS: nothing. Reads local git state, .toolkit/last-gate.json, and orchestrator.json only. Stdlib only.
 """
 from __future__ import annotations
 
@@ -34,27 +34,56 @@ def gate_summary(root: Path) -> str:
     return f"{state} [{scope}]{dirty}"
 
 
-def build_compact(root: Path, sender: str, recipient: str, next_step: str, issue: str) -> str:
+def _load_orch(root: Path) -> dict | None:
+    for p in (root / "_shared" / "orchestrator.json", Path.home() / ".config" / "project-toolkit" / "orchestrator.json"):
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+    return None
+
+
+def build_compact(
+    root: Path,
+    sender: str,
+    recipient: str,
+    next_step: str,
+    issue: str,
+    goal: str = "",
+    orch_state: dict | None = None,
+) -> str:
     branch = git(root, "rev-parse", "--abbrev-ref", "HEAD") or "(not a git repo)"
     head = git(root, "rev-parse", "--short", "HEAD") or "-"
     raw_status = git(root, "status", "--short")
     lines = [ln for ln in raw_status.splitlines() if ln.strip()]
-    shown = lines[:15]
-    extra = f"\n... (+{len(lines) - 15} more)" if len(lines) > 15 else ""
+    shown = lines[:10]
+    extra = f"\n... (+{len(lines) - 10} more)" if len(lines) > 10 else ""
     changed = "\n".join(shown) + extra if shown else "(clean)"
     stat = git(root, "diff", "--stat") or "(no unstaged diff)"
     stat_lines = stat.splitlines()
-    if len(stat_lines) > 8:
-        stat = "\n".join(stat_lines[:7] + [stat_lines[-1]])
+    if len(stat_lines) > 6:
+        stat = "\n".join(stat_lines[:5] + [stat_lines[-1]])
     has_graph = "yes" if (root / "graphify-out" / "graph.json").is_file() else "no"
+    orch = orch_state or _load_orch(root) or {}
+
     header = [
-        "# Handoff Note (Compact)",
-        f"- **Route:** `{sender or 'ai'}` -> `{recipient or 'next-ai'}`",
-        f"- **Branch:** `{branch}` (`{head}`)",
-        f"- **Gate:** {gate_summary(root)} | **Graphify:** {has_graph}",
+        "# Orchestrator Handoff Packet",
+        f"- **Chair:** `{sender or orch.get('previous_chair', 'ai')}` -> `{recipient or orch.get('active_chair', 'next-ai')}`",
+        f"- **Branch:** `{branch}` (`{head}`) | **Gate:** {gate_summary(root)} | **Graphify:** {has_graph}",
     ]
+    if goal or orch.get("goal"):
+        header.append(f"- **Goal:** {goal or orch['goal']}")
     if issue:
         header.append(f"- **Issue:** #{issue}")
+    lanes = orch.get("lanes") or {}
+    if lanes:
+        lane_str = ", ".join(f"{k}:{v.get('ai','?')}[{v.get('status','?')}]" for k, v in list(lanes.items())[:5])
+        header.append(f"- **Lanes:** {lane_str}")
+    usage = orch.get("usage_snapshot") or {}
+    if usage:
+        u_str = ", ".join(f"{k}:{v.get('status','?')}" for k, v in usage.items() if k in ("agy", "codex", "claude", "gemini"))
+        header.append(f"- **Usage:** {u_str}")
     if next_step:
         header.append(f"- **Next:** {next_step}")
     return "\n".join(header) + f"\n\n## Changed ({len(lines)})\n```\n{changed}\n```\n\n## Diff\n```\n{stat}\n```\n"
@@ -67,13 +96,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--from", dest="sender", default="", help="Source AI (e.g. gemini)")
     ap.add_argument("--to", dest="recipient", default="", help="Target AI (e.g. claude)")
+    ap.add_argument("--goal", default="", help="Current objective")
     ap.add_argument("--next", dest="next_step", default="", help="Exact next step for target AI")
     ap.add_argument("--issue", default="", help="Linked GitHub/called-it issue number")
-    ap.add_argument("--compact", action="store_true", help="Emit <300-token structured handoff")
+    ap.add_argument("--compact", action="store_true", help="Emit <350-token structured handoff")
     args = ap.parse_args(argv)
 
-    if args.compact or args.sender or args.recipient or args.next_step or args.issue:
-        note = build_compact(args.root, args.sender, args.recipient, args.next_step, args.issue)
+    if args.compact or args.sender or args.recipient or args.next_step or args.issue or args.goal:
+        note = build_compact(args.root, args.sender, args.recipient, args.next_step, args.issue, goal=args.goal)
     else:
         branch = git(args.root, "rev-parse", "--abbrev-ref", "HEAD") or "(not a git repo)"
         status = git(args.root, "status", "--short") or "(clean)"

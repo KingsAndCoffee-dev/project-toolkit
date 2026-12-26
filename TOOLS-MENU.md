@@ -15,14 +15,14 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | --- | --- | --- | --- | --- |
 | `T02` | **Rule Inspector** | *Check agent instructions* | `instruction_check.py` | [guide](docs/tools/instruction_check.md) |
 | `T06` | **Star Archive** | *Offline tool shelf* | `library.py` | [guide](docs/tools/library.md) |
-| `T15` | **Roast Master** | *Check house rules* | `house_blend.py` | [guide](docs/tools/house_blend.md) |
+| `T15` | **Roast Master** | *Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI* | `house_blend.py` | [guide](docs/tools/house_blend.md) |
 | `T16` | **High Court** | *Vet new rules* | `rules_court.py` | [guide](docs/tools/rules_court.md) |
 | `T18` | **Agent Hooks** | *Guard agent actions* | `agent_hooks.py` | [guide](docs/tools/agent_hooks.md) |
 | `T19` | **Answer Cache** | *Cache local answers* | `answer_cache.py` | [guide](docs/tools/answer_cache.md) |
 | `T27` | **Enable Hooks** | *Install AI tool hooks* | `enable_hooks.py` | [guide](docs/tools/enable_hooks.md) |
 | `T29` | **Wish Tracker** | *Log missing tool wishes* | `gaps.py` | [guide](docs/tools/gaps.md) |
 | `T30` | **Gemini CLI** | *Run Gemini helper* | `gemini_cli.py` | [guide](docs/tools/gemini_cli.md) |
-| `T31` | **House Rules** | *Manage shared rules* | `house_rules.py` | [guide](docs/tools/house_rules.md) |
+| `T31` | **House Rules** | *GitHub collaborator permissions checklist* | `house_rules.py` | [guide](docs/tools/house_rules.md) |
 | `T32` | **Lookup Hook** | *Search library on lookup* | `lookup_hook.py` | [guide](docs/tools/lookup_hook.md) |
 | `T34` | **MCP Server** | *Expose toolkit via MCP* | `mcp_server.py` | [guide](docs/tools/mcp_server.md) |
 | `T36` | **Prompt Hook** | *Match library on prompt* | `prompt_hook.py` | [guide](docs/tools/prompt_hook.md) |
@@ -70,6 +70,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T56` | **Env Check** | *Match .env.example vars* | `env_check.py` | [guide](docs/tools/env_check.md) |
 | `T57` | **Commit Check** | *Validate commit style* | `commit_msg_check.py` | [guide](docs/tools/commit_msg_check.md) |
 | `T77` | **AI Router** | *Route tasks across AIs* | `ai_router.py` | [guide](docs/tools/ai_router.md) |
+| `T79` | **Usage Radar** | *Three word describer* | `usage_radar.py` | [guide](docs/tools/usage_radar.md) |
+| `T80` | **Orchestrator** | *Three word describer* | `orchestrator.py` | [guide](docs/tools/orchestrator.md) |
 
 ## Security & secrets
 

@@ -2,6 +2,7 @@
 """Toolkit Registry: permanent IDs, menu, scaffold, split flow, doctor, and undo. Stdlib only.
 
     python3 registry.py menu [--add]        Browse or add tools to .toolkit.json
+    python3 registry.py areas               Generate icm/areas/*.md category menus
     python3 registry.py find "query"        Search tools offline
     python3 registry.py guide ID            Show ICM-actuator Markdown guide for a tool
     python3 registry.py new NAME            Scaffold a new compliant tool
@@ -36,6 +37,35 @@ def save_reg(reg: dict) -> None:
     reg["id_hash"] = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
     REG_PATH.write_text(json.dumps(reg, indent=2) + "\n", encoding="utf-8")
     build_menu_md(reg)
+    build_areas(reg)
+
+
+def _cat_slug(cat: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", cat.lower()).strip("-")
+
+
+def build_areas(reg: dict) -> None:
+    areas_dir = HERE.parent / "icm" / "areas"
+    areas_dir.mkdir(parents=True, exist_ok=True)
+    by_cat: dict[str, list[dict]] = {}
+    for t in reg["tools"].values():
+        if t.get("status") == "active":
+            by_cat.setdefault(t["category"], []).append(t)
+    for cat, tools in sorted(by_cat.items()):
+        slug = _cat_slug(cat)
+        lines = [
+            f"# {cat} (L2)",
+            "",
+            "Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.",
+            "",
+            "| ID | Tool | Describer | File | Guide |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for t in sorted(tools, key=lambda x: x["id"]):
+            stem = Path(t["file"]).stem
+            lines.append(f"| `{t['id']}` | **{t['title']}** | *{t['describer']}* | `tools/{t['file']}` | [guide](../../docs/tools/{stem}.md) |")
+        lines.append("")
+        (areas_dir / f"{slug}.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def build_menu_md(reg: dict) -> None:
@@ -253,6 +283,10 @@ def main(argv: list[str]) -> int:
         return cmd_doctor(reg)
     if cmd == "menu":
         return cmd_menu(reg, add="--add" in rest)
+    if cmd == "areas":
+        build_areas(reg)
+        print("Generated icm/areas/*.md")
+        return 0
     if cmd == "undo":
         return cmd_undo()
     if cmd == "status":

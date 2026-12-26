@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("paths", nargs="*", type=Path)
     ap.add_argument("--root", type=Path, default=Path("."))
-    ap.add_argument("--max", type=int, default=8000, dest="limit")
+    ap.add_argument("--max", type=int, default=4000, dest="limit")
     ap.add_argument("--skills", type=Path, action="append", default=[], help="skills folder (repeatable)")
     args = ap.parse_args(argv)
     targets = args.paths or [args.root / f for f in DEFAULT_FILES if (args.root / f).is_file()]
