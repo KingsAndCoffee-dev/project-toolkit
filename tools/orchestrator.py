@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""ORCHESTRATOR: Hot-Seat Chair manager, headless worker runner, and structured handoff.
+
+CONTACTS: local claude/codex/agy/gemini CLIs and 127.0.0.1:9931 icm-actuator when invoked.
+
+    python3 tools/orchestrator.py chair [--set auto|agy|codex|claude|gemini] [--sensitive] [--json]
+    python3 tools/orchestrator.py run --lane audit --role audit [--ai auto] [--readonly] -- "prompt"
+    python3 tools/orchestrator.py handoff --to auto [--goal "..."] [--next "..."] [--out _shared/handoff.md]
+
+Stdlib only. Enforces subscription-only Claude, no sensitive data on free Gemini, and secret-path blocking.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import handoff_note  # noqa: E402
+import usage_radar  # noqa: E402
+
+GLOBAL_ORCH = Path.home() / ".config" / "project-toolkit" / "orchestrator.json"
+SECRET_PATH_RE = re.compile(r"(CREDENTIALS\.txt|\.env\b|id_rsa|\.pem\b)", re.IGNORECASE)
+RATE_LIMIT_RE = re.compile(r"(429|rate.?limit|quota|too many requests|overloaded)", re.IGNORECASE)
+VALID_CHAIRS = ("agy", "codex", "claude", "gemini")
+
+
+def _git_root(cwd: Path) -> Path | None:
+    r = subprocess.run(["git", "-C", str(cwd), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def _state_paths(cwd: Path) -> list[Path]:
+    paths = [GLOBAL_ORCH]
+    root = _git_root(cwd)
+    if root and (root / "_shared").is_dir():
+        paths.append(root / "_shared" / "orchestrator.json")
+    return paths
+
+
+def load_orch(cwd: Path) -> dict:
+    for p in reversed(_state_paths(cwd)):
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+    return {"active_chair": "agy", "lanes": {}, "decisions": [], "policy": {"sensitive_blocks_free_gemini": True}}
+
+
+def save_orch(cwd: Path, data: dict) -> None:
+    for p in _state_paths(cwd):
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def _compact_usage(snap: dict) -> dict:
+    out = {}
+    for k, p in snap["providers"].items():
+        if k in ("agy", "codex", "claude", "gemini", "local"):
+            out[k] = {"status": p.get("status"), "5h": p.get("five_hour_used_pct"), "wk": p.get("weekly_used_pct")}
+    return out
+
+
+def cmd_chair(args: argparse.Namespace) -> int:
+    cwd = Path.cwd()
+    snap = usage_radar.collect_snapshot()
+    pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
+    state = load_orch(cwd)
+
+    if args.set_chair:
+        target = pick["chair"] if args.set_chair == "auto" else args.set_chair
+        if target not in VALID_CHAIRS and target != "local":
+            print(f"FAIL unknown chair '{target}'. Choose: auto, {', '.join(VALID_CHAIRS)}")
+            return 1
+        if args.sensitive and target == "gemini":
+            print("FAIL sensitive work cannot assign free Gemini CLI as Orchestrator.")
+            return 1
+        state["active_chair"] = target
+        state["set_at"] = int(time.time())
+        state["usage_snapshot"] = _compact_usage(snap)
+        save_orch(cwd, state)
+
+    out = {
+        "active_chair": state.get("active_chair", pick["chair"]),
+        "recommended_chair": pick["chair"],
+        "eligible": pick["eligible"],
+        "usage": _compact_usage(snap),
+    }
+    if args.json:
+        print(json.dumps(out, indent=2))
+        return 0
+    print(f"Active Chair      : {out['active_chair']}")
+    print(f"Recommended Chair : {out['recommended_chair']} (eligible: {', '.join(out['eligible']) or 'local'})")
+    for k, u in out["usage"].items():
+        p5 = f"{u['5h']}%" if u["5h"] is not None else "n/a"
+        pw = f"{u['wk']}%" if u["wk"] is not None else "n/a"
+        print(f"  {k:7} status={u['status']:10} 5h={p5:6} wk={pw:6}")
+    return 0
+
+
+def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
+    if ai == "claude":
+        mode = "plan" if readonly else "acceptEdits"
+        return ["claude", "-p", prompt, "--permission-mode", mode]
+    if ai == "codex":
+        sandbox = "read-only" if readonly else "workspace-write"
+        return ["codex", "exec", "--sandbox", sandbox, prompt]
+    if ai == "agy":
+        mode = "plan" if readonly else "accept-edits"
+        return ["agy", "-p", prompt, "--mode", mode]
+    if ai == "gemini":
+        mode = "plan" if readonly else "auto_edit"
+        return ["gemini", "-p", prompt, "--approval-mode", mode]
+    if ai == "local":
+        return [str(Path.home() / "bin" / "icm-actuator"), "run", prompt]
+    raise ValueError(f"Unsupported AI '{ai}'")
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    prompt = " ".join(args.prompt).strip()
+    if prompt.startswith("-- "):
+        prompt = prompt[3:].strip()
+    if not prompt:
+        print("FAIL empty prompt")
+        return 1
+    if SECRET_PATH_RE.search(prompt):
+        print("FAIL blocked: prompt references a forbidden secret path (.env/CREDENTIALS/key).")
+        return 1
+
+    cwd = Path.cwd()
+    snap = usage_radar.collect_snapshot()
+    pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
+    candidates = pick["eligible"] if args.ai == "auto" else [args.ai]
+    if not candidates:
+        candidates = ["local"]
+
+    env = os.environ.copy()
+    env.pop("ANTHROPIC_API_KEY", None)  # Enforce Claude subscription only
+
+    state = load_orch(cwd)
+    for ai in candidates:
+        if args.sensitive and ai == "gemini":
+            print("SKIP gemini: blocked for --sensitive data")
+            continue
+        cmd = _build_worker_cmd(ai, prompt, args.readonly)
+        state.setdefault("lanes", {})[args.lane] = {"role": args.role, "ai": ai, "status": "running", "updated": int(time.time())}
+        save_orch(cwd, state)
+        r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        combined = f"{r.stdout}\n{r.stderr}"
+        if r.returncode == 0:
+            state["lanes"][args.lane]["status"] = "done"
+            save_orch(cwd, state)
+            print(r.stdout.strip())
+            print(f"[lane:{args.lane} role:{args.role} ai:{ai} status:pass]")
+            return 0
+        if RATE_LIMIT_RE.search(combined):
+            usage_radar.main(["--cooldown", ai, "--minutes", "30", "--reason", "429/rate-limit in ai-dispatch run"])
+            state["lanes"][args.lane]["status"] = "cooldown"
+            save_orch(cwd, state)
+            if args.fallback:
+                continue
+        else:
+            state["lanes"][args.lane]["status"] = f"fail({r.returncode})"
+            save_orch(cwd, state)
+        print(r.stdout.strip())
+        if r.stderr.strip():
+            print(r.stderr.strip(), file=sys.stderr)
+        return r.returncode
+    print("FAIL all candidate AIs exhausted or skipped")
+    return 1
+
+
+def cmd_handoff(args: argparse.Namespace) -> int:
+    cwd = Path.cwd()
+    root = _git_root(cwd) or cwd
+    snap = usage_radar.collect_snapshot()
+    pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
+    state = load_orch(cwd)
+    prev_chair = state.get("active_chair", "unknown")
+    next_chair = pick["chair"] if args.to == "auto" else args.to
+    if args.sensitive and next_chair == "gemini":
+        print("FAIL sensitive work cannot hand off to free Gemini CLI.")
+        return 1
+
+    state["active_chair"] = next_chair
+    state["previous_chair"] = prev_chair
+    state["handoff_at"] = int(time.time())
+    state["usage_snapshot"] = _compact_usage(snap)
+    if args.goal:
+        state["goal"] = args.goal
+    save_orch(cwd, state)
+
+    out_path = args.out or (root / "_shared" / "handoff.md")
+    note = handoff_note.build_compact(
+        root=root,
+        sender=prev_chair,
+        recipient=next_chair,
+        next_step=args.next_step or f"Resume as Orchestrator ({next_chair})",
+        issue="",
+        goal=args.goal or state.get("goal", ""),
+        orch_state=state,
+    )
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(note, encoding="utf-8")
+    print(f"Handoff: {prev_chair} -> {next_chair} | wrote {out_path}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_chair = sub.add_parser("chair", help="Show or assign the active Orchestrator chair")
+    p_chair.add_argument("--set", dest="set_chair", help="auto|agy|codex|claude|gemini")
+    p_chair.add_argument("--sensitive", action="store_true")
+    p_chair.add_argument("--json", action="store_true")
+
+    p_run = sub.add_parser("run", help="Run a headless worker lane")
+    p_run.add_argument("--lane", required=True)
+    p_run.add_argument("--role", default="build")
+    p_run.add_argument("--ai", default="auto")
+    p_run.add_argument("--readonly", action="store_true")
+    p_run.add_argument("--sensitive", action="store_true")
+    p_run.add_argument("--fallback", action="store_true")
+    p_run.add_argument("prompt", nargs=argparse.REMAINDER)
+
+    p_ho = sub.add_parser("handoff", help="Swap Orchestrator chair and emit <350-token packet")
+    p_ho.add_argument("--to", default="auto")
+    p_ho.add_argument("--goal", default="")
+    p_ho.add_argument("--next", dest="next_step", default="")
+    p_ho.add_argument("--sensitive", action="store_true")
+    p_ho.add_argument("--out", type=Path)
+
+    args = ap.parse_args(argv)
+    if args.cmd == "chair":
+        return cmd_chair(args)
+    if args.cmd == "run":
+        return cmd_run(args)
+    if args.cmd == "handoff":
+        return cmd_handoff(args)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "4b8e81629411cf7c",
+  "id_hash": "13e8d232ea024ad9",
   "packs": {
     "python-app": [
       "T01",
@@ -299,7 +299,7 @@
       "file": "house_blend.py",
       "category": "Agents & rules",
       "title": "Roast Master",
-      "describer": "Check house rules",
+      "describer": "Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
@@ -555,7 +555,7 @@
       "file": "house_rules.py",
       "category": "Agents & rules",
       "title": "House Rules",
-      "describer": "Manage shared rules",
+      "describer": "GitHub collaborator permissions checklist",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
@@ -1315,6 +1315,38 @@
       "guide": "docs/tools/tool_guides.md",
       "actuator": {
         "cartridge": "tk_tool_guides",
+        "risk": "safe"
+      }
+    },
+    "T79": {
+      "id": "T79",
+      "file": "usage_radar.py",
+      "category": "Quality gates",
+      "title": "Usage Radar",
+      "describer": "Three word describer",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/usage_radar.md",
+      "actuator": {
+        "cartridge": "tk_usage_radar",
+        "risk": "safe"
+      }
+    },
+    "T80": {
+      "id": "T80",
+      "file": "orchestrator.py",
+      "category": "Quality gates",
+      "title": "Orchestrator",
+      "describer": "Three word describer",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/orchestrator.md",
+      "actuator": {
+        "cartridge": "tk_orchestrator",
         "risk": "safe"
       }
     }

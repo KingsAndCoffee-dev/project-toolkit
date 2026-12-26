@@ -128,4 +128,6 @@ reaching the network.
 - `openseo_check.py` — title, canonical, social tags, and structured data through the OpenSEO CLI (Web & design).
 - `_design_cli.py` — find optional design CLIs already on this computer. Does not install them.
 - `ai_router.py` — route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex (Agents & rules; multi-AI optional via `--single-ai`).
+- `usage_radar.py` — zero-token live quota & cooldown aggregator across `agy`, `codex`, `claude`, `gemini`, `grok`, and `local` (Agents & rules).
+- `orchestrator.py` — Hot-Seat Orchestrator chair manager (`chair`), headless worker runner (`run`), and `<350`-token chair handoff (`handoff`) (Agents & rules).
 - `tool_guides.py` — generate, view, and verify Markdown ICM-actuator guides (`docs/tools/*.md`) and direct-run fallbacks for all active tools (Agents & rules).

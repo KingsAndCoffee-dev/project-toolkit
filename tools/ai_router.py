@@ -233,6 +233,13 @@ def route_review(author: str, sensitive: bool = False) -> dict[str, object]:
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="replace")
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] in ("chair", "run", "handoff"):
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import orchestrator
+        return orchestrator.main(raw_argv)
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--task", help="Task description to route")
     parser.add_argument("--sensitive", action="store_true", help="Keep off free Gemini API (money/mail/customer/PII)")
@@ -262,7 +269,23 @@ def main(argv: list[str] | None = None) -> int:
     elif args.task:
         result = route_task(args.task, sensitive=args.sensitive, single_ai=args.single_ai, available=args.available)
     else:
-        parser.error("Provide --task \"...\" or --review --author <ai>")
+        parser.error("Provide --task \"...\", --review --author <ai>, or subcommand: chair|run|handoff")
+
+    # Consult usage_radar when not in single-AI mode to flag throttled/cooldown providers
+    if not result.get("single_ai") and result.get("tier") in ("tier1-gemini", "tier2-claude", "tier3-codex"):
+        try:
+            from pathlib import Path
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import usage_radar
+            snap = usage_radar.collect_snapshot()
+            tier_map = {"tier1-gemini": "agy", "tier2-claude": "claude", "tier3-codex": "codex"}
+            prov = tier_map.get(result["tier"])
+            pinfo = snap["providers"].get(prov, {})
+            if pinfo.get("status") in ("cooldown", "throttled", "error"):
+                pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
+                result["reasons"].append(f"Usage radar: {prov} is {pinfo['status']}; recommended chair is {pick['chair']}.")
+        except Exception:
+            pass
 
     if args.json:
         print(json.dumps(result, indent=2))

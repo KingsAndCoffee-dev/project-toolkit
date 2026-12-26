@@ -2,7 +2,7 @@
 
 > **Agents & rules** · Draft AI handoff note · Risk: `confirm` · Cartridge: `tk_handoff_note`
 
-HANDOFF NOTE: generate a short AI/human handoff summary from git status and diff.
+HANDOFF NOTE: generate a short AI/human handoff summary from git status, diff, and orchestrator state.
 
 **CLI examples:**
 ```bash
@@ -22,5 +22,5 @@ Never pass `--approve` without explicit user OK. If `icm-actuator` is absent, us
 ## Direct Run (Single-AI / No-Actuator Fallback)
 
 ```bash
-python3 tools/handoff_note.py --root .
+python3 tools/handoff_note.py
 ```
