@@ -9,6 +9,8 @@ Stdlib only. Useful for handing minimal context to an AI without bloat.
 from __future__ import annotations
 
 import argparse
+import inspect
+import json
 import sys
 from pathlib import Path
 
@@ -17,6 +19,7 @@ import context_index
 
 DEFAULT_MANUAL_BYTES = 60_000
 DEFAULT_QUERY_BYTES = 24_000
+_MAX_GRAPH_NEIGHBORS = 12
 
 
 def _display_path(path: Path) -> str:
@@ -25,6 +28,240 @@ def _display_path(path: Path) -> str:
         return f"~/{rel.as_posix()}"
     except ValueError:
         return str(path)
+
+
+def _norm_rel(raw: str | None) -> str:
+    if not raw:
+        return ""
+    s = str(raw).replace("\\", "/").strip()
+    while s.startswith("./"):
+        s = s[2:]
+    return s
+
+
+def _find_repo_root_with_graph(path: Path) -> Path | None:
+    try:
+        resolved = path.resolve()
+    except OSError:
+        return None
+    for parent in (resolved.parent, *resolved.parents):
+        if (parent / "graphify-out" / "graph.json").is_file():
+            return parent
+    return None
+
+
+def _answer_cache_section(query: str, search_roots: list[Path]) -> str:
+    try:
+        import answer_cache
+    except ImportError:
+        return ""
+
+    seen_stores: set[Path] = set()
+    seen_ids: set[str] = set()
+    matches: list[dict] = []
+
+    for base in search_roots:
+        try:
+            store = answer_cache.store_dir(base).resolve()
+        except OSError:
+            continue
+        if store in seen_stores or not store.is_dir():
+            continue
+        seen_stores.add(store)
+
+        entry, _how = answer_cache.find(store, query)
+        if entry and not answer_cache.is_stale(entry):
+            eid = str(entry.get("id") or "")
+            if eid not in seen_ids:
+                seen_ids.add(eid)
+                matches.append(entry)
+            continue
+
+        q_tokens = set(answer_cache.tokens(query))
+        if not q_tokens:
+            continue
+        min_hits = 1 if len(q_tokens) == 1 else 2
+        scored: list[tuple[int, dict]] = []
+        for row in answer_cache.load_all(store):
+            if answer_cache.is_stale(row):
+                continue
+            eid = str(row.get("id") or "")
+            if eid in seen_ids:
+                continue
+            hay = set(answer_cache.tokens(f"{row.get('question', '')} {str(row.get('answer', ''))[:300]}"))
+            overlap = len(q_tokens & hay)
+            if overlap >= min_hits:
+                scored.append((overlap, row))
+        scored.sort(key=lambda item: (-item[0], -float(item[1].get("saved_at") or 0)))
+        for _score, row in scored[:2]:
+            eid = str(row.get("id") or "")
+            seen_ids.add(eid)
+            matches.append(row)
+
+    if not matches:
+        return ""
+
+    lines = ["## Cached Answers", ""]
+    for entry in matches[:3]:
+        q_text = " ".join(str(entry.get("question") or "").split())[:120]
+        a_text = " ".join(str(entry.get("answer") or "").split())[:350]
+        meta = answer_cache.describe(entry)
+        lines.append(f"- **{q_text}** ({meta}): {a_text}")
+    return "\n".join(lines) + "\n"
+
+
+def _lessons_section(query: str, search_roots: list[Path]) -> str:
+    try:
+        import lessons
+    except ImportError:
+        return ""
+
+    fn = None
+    for attr in ("find_lessons", "search_lessons", "query_lessons", "search", "query"):
+        cand = getattr(lessons, attr, None)
+        if callable(cand):
+            fn = cand
+            break
+    if fn is None:
+        return ""
+
+    try:
+        params = inspect.signature(fn).parameters
+        base_kwargs: dict[str, object] = {}
+        if "limit" in params:
+            base_kwargs["limit"] = 3
+        elif "top_k" in params:
+            base_kwargs["top_k"] = 3
+
+        results: list[object] = []
+        if "path" in params:
+            default_rel = getattr(lessons, "DEFAULT_REL", Path(".toolkit") / "lessons.jsonl")
+            seen_paths: set[Path] = set()
+            for base in search_roots:
+                cand_path = (base / default_rel).resolve()
+                if cand_path in seen_paths or not cand_path.is_file():
+                    continue
+                seen_paths.add(cand_path)
+                found = fn(query, path=cand_path, **base_kwargs)
+                if found:
+                    results.extend(found)
+        elif "root" in params and search_roots:
+            found = fn(query, root=search_roots[0], **base_kwargs)
+            if found:
+                results.extend(found)
+        else:
+            found = fn(query, **base_kwargs)
+            if found:
+                results.extend(found)
+    except Exception:
+        return ""
+
+    if not results:
+        return ""
+
+    bullets: list[str] = []
+    seen_bullets: set[str] = set()
+    for item in results:
+        if len(bullets) >= 3:
+            break
+        if isinstance(item, dict):
+            task = str(item.get("task") or item.get("title") or item.get("summary") or "").strip()
+            failure = str(item.get("failure") or "").strip()
+            fix = str(item.get("fix") or "").strip()
+            body = str(item.get("lesson") or item.get("text") or item.get("rule") or item.get("body") or "").strip()
+            if failure or fix:
+                parts = [p for p in (failure, f"Fix: {fix}" if fix else "") if p]
+                detail = " -> ".join(parts)
+                text = f"**{task}**: {detail}" if task else detail
+            elif task and body and task != body:
+                text = f"**{task}**: {body}"
+            else:
+                text = task or body or json.dumps(item, ensure_ascii=False)
+        else:
+            text = str(item).strip()
+        text = " ".join(text.split())[:300]
+        if text and text not in seen_bullets:
+            seen_bullets.add(text)
+            bullets.append(f"- {text}")
+
+    if not bullets:
+        return ""
+    return "## Past Lessons\n\n" + "\n".join(bullets) + "\n"
+
+
+def _graph_neighbors_section(matched_files: list[str], max_neighbors: int = _MAX_GRAPH_NEIGHBORS) -> str:
+    graph_cache: dict[Path, tuple[dict[str, dict], list[dict]]] = {}
+    bullets: list[str] = []
+    seen_bullets: set[str] = set()
+
+    for p_str in matched_files[:5]:
+        if len(bullets) >= max_neighbors:
+            break
+        p = Path(p_str)
+        repo_root = _find_repo_root_with_graph(p)
+        if repo_root is None:
+            continue
+        graph_path = repo_root / "graphify-out" / "graph.json"
+        if graph_path not in graph_cache:
+            try:
+                data = json.loads(graph_path.read_text(encoding="utf-8", errors="replace"))
+            except (OSError, ValueError):
+                graph_cache[graph_path] = ({}, [])
+            else:
+                nodes = data.get("nodes") if isinstance(data, dict) else []
+                links = (data.get("links") or data.get("edges") or []) if isinstance(data, dict) else []
+                node_map = {
+                    str(n["id"]): n
+                    for n in (nodes if isinstance(nodes, list) else [])
+                    if isinstance(n, dict) and n.get("id") is not None
+                }
+                link_list = [e for e in (links if isinstance(links, list) else []) if isinstance(e, dict)]
+                graph_cache[graph_path] = (node_map, link_list)
+
+        node_map, links = graph_cache[graph_path]
+        if not node_map or not links:
+            continue
+
+        try:
+            rel_path = p.resolve().relative_to(repo_root.resolve()).as_posix()
+        except ValueError:
+            continue
+
+        seed_ids = {
+            nid for nid, node in node_map.items()
+            if _norm_rel(node.get("source_file")) == rel_path
+        }
+        if not seed_ids:
+            continue
+
+        for edge in links:
+            if len(bullets) >= max_neighbors:
+                break
+            src = str(edge.get("source") or "")
+            tgt = str(edge.get("target") or "")
+            if src in seed_ids and tgt not in seed_ids:
+                neighbor_id, arrow = tgt, "->"
+            elif tgt in seed_ids and src not in seed_ids:
+                neighbor_id, arrow = src, "<-"
+            else:
+                continue
+
+            neighbor = node_map.get(neighbor_id)
+            if not neighbor:
+                continue
+            n_label = str(neighbor.get("label") or neighbor_id)
+            n_file = _norm_rel(neighbor.get("source_file"))
+            rel_name = str(edge.get("relation") or "").strip()
+            file_part = f" (`{n_file}`)" if n_file and n_file != rel_path else ""
+            rel_part = f" [{rel_name}]" if rel_name else ""
+            bullet = f"- `{rel_path}` {arrow} `{n_label}`{file_part}{rel_part}"
+            if bullet not in seen_bullets:
+                seen_bullets.add(bullet)
+                bullets.append(bullet)
+
+    if not bullets:
+        return ""
+    return "## Graph Neighbors\n\n" + "\n".join(bullets) + "\n"
 
 
 def _merge_ranges(ranges: list[tuple[int, int, str]], gap: int = 5) -> list[tuple[int, int, str]]:
@@ -50,6 +287,8 @@ def pack_query(
     max_bytes: int = DEFAULT_QUERY_BYTES,
     radius: int = 25,
     limit: int = 12,
+    include_extra: bool = True,
+    root: Path | None = None,
 ) -> tuple[int, str]:
     """Query the local FTS5 index and return (exit_code, formatted_markdown)."""
     db = db_path or context_index.DEFAULT_DB
@@ -57,8 +296,6 @@ def pack_query(
         return 1, f"Status: fail: context index missing at {db}; run context_index.py build"
 
     hits = context_index.search_index(query, db_path=db, repo=repo, kind=kind, limit=limit)
-    if not hits:
-        return 0, "No matches.\nStatus: pass: packed 0 slice(s) from 0 file(s), 0 bytes"
 
     by_file: dict[str, list[tuple[int, int, str]]] = {}
     file_order: list[str] = []
@@ -81,8 +318,11 @@ def pack_query(
     total_bytes = 0
     slice_count = 0
     used_files: set[str] = set()
+    budget_full = False
 
     for p_str in file_order:
+        if budget_full:
+            break
         p = Path(p_str)
         try:
             lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -103,12 +343,35 @@ def pack_query(
                 if slice_count == 0:
                     # Ensure at least one trimmed slice fits if possible
                     continue
-                out.append(f"Status: pass: packed {slice_count} slice(s) from {len(used_files)} file(s), {total_bytes} bytes")
-                return 0, "\n".join(out)
+                budget_full = True
+                break
             out.append(block)
             total_bytes += block_bytes
             slice_count += 1
             used_files.add(p_str)
+
+    if include_extra:
+        search_roots: list[Path] = [root] if root is not None else [Path.cwd()]
+        for p_str in file_order:
+            repo_root = _find_repo_root_with_graph(Path(p_str))
+            if repo_root is not None and repo_root not in search_roots:
+                search_roots.append(repo_root)
+
+        extra_sections = [
+            _answer_cache_section(query, search_roots),
+            _lessons_section(query, search_roots),
+            _graph_neighbors_section(file_order),
+        ]
+        for sec in extra_sections:
+            if not sec:
+                continue
+            sec_bytes = len(sec.encode("utf-8"))
+            if total_bytes + sec_bytes <= max_bytes:
+                out.append(sec)
+                total_bytes += sec_bytes
+
+    if not hits and not out:
+        return 0, "No matches.\nStatus: pass: packed 0 slice(s) from 0 file(s), 0 bytes"
 
     out.append(f"Status: pass: packed {slice_count} slice(s) from {len(used_files)} file(s), {total_bytes} bytes")
     return 0, "\n".join(out)
@@ -141,10 +404,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--radius", type=int, default=25, help="context lines around matched symbols")
     ap.add_argument("--limit", type=int, default=12, help="max search hits to consider")
     ap.add_argument("--max-bytes", type=int, default=None)
+    ap.add_argument("--no-extra", action="store_true", help="skip cached answers, lessons, and graph neighbors")
+    ap.add_argument("--unified", action="store_true", help="include cached answers, lessons, and graph neighbors (default)")
     args = ap.parse_args(argv)
 
     if args.query:
         budget = args.max_bytes if args.max_bytes is not None else DEFAULT_QUERY_BYTES
+        include_extra = True if args.unified else (not args.no_extra)
         code, text = pack_query(
             args.query,
             db_path=args.db,
@@ -153,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
             max_bytes=budget,
             radius=args.radius,
             limit=args.limit,
+            include_extra=include_extra,
         )
         if code != 0:
             print(text, file=sys.stderr)

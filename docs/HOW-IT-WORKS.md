@@ -132,4 +132,7 @@ reaching the network.
 - `ai_router.py` — route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex (Agents & rules; multi-AI optional via `--single-ai`).
 - `usage_radar.py` — zero-token live quota & cooldown aggregator across `agy`, `codex`, `claude`, `gemini`, `grok`, and `local` (Agents & rules).
 - `orchestrator.py` — Hot-Seat Orchestrator chair manager (`chair`), headless worker runner (`run`), and `<350`-token chair handoff (`handoff`) (Agents & rules).
+- `lessons.py` — persistent failure/fix memory (`.toolkit/lessons.jsonl`) and 3x-repeated workflow script-candidate detector (Agents & rules).
+- `scoreboard.py` — local SQLite multi-AI performance scoreboard (`.toolkit/scoreboard.db`) feeding pass-rate and cost-tier signals back to `ai_router.py` (Agents & rules).
 - `tool_guides.py` — generate, view, and verify Markdown ICM-actuator guides (`docs/tools/*.md`) and direct-run fallbacks for all active tools (Agents & rules).
+- `skydive_metrics.py` — local paired baseline tracker (`notes_on` vs `notes_off`) for Skydive Markdown task-note efficiency (Agents & rules).

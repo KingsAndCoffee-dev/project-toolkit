@@ -63,6 +63,33 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0)
         data = json.loads(done.stdout)
         self.assertEqual(data["tier"], "tier3-codex")
+        self.assertEqual(data["topology"], "single")
+
+    def test_dynamic_topology_scaling(self) -> None:
+        local = ai_router.route_task("check git status")
+        self.assertEqual(local["topology"], "local")
+        simple = ai_router.route_task("write unit test", files=1, diff_lines=30, risk="low")
+        self.assertEqual(simple["topology"], "single")
+        dense = ai_router.route_task("refactor auth module", files=6, diff_lines=300, risk="high")
+        self.assertEqual(dense["topology"], "parallel")
+
+    def test_mcp_route_and_radar_tools(self) -> None:
+        import mcp_server
+        text, is_err = mcp_server.call("toolkit_route", {"task": "refactor auth", "files": 6, "risk": "high"}, TOOLS.parent)
+        self.assertFalse(is_err, text)
+        data = json.loads(text)
+        self.assertEqual(data["topology"], "parallel")
+        r_text, r_err = mcp_server.call("toolkit_radar", {"sensitive": True}, TOOLS.parent)
+        self.assertFalse(r_err, r_text)
+        r_data = json.loads(r_text)
+        self.assertIn("recommended_chair", r_data)
+
+    def test_orchestrator_worker_commands(self) -> None:
+        import orchestrator
+        g_cmd = orchestrator._build_worker_cmd("gemini", "hello", True)
+        self.assertTrue(g_cmd[0].endswith("gemini-ask") or g_cmd[0] == "gemini")
+        grok_cmd = orchestrator._build_worker_cmd("grok", "hello", True)
+        self.assertIn("-p", grok_cmd)
 
 
 if __name__ == "__main__":

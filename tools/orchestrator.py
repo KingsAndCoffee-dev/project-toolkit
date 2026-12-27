@@ -117,11 +117,64 @@ def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
         mode = "plan" if readonly else "accept-edits"
         return ["agy", "-p", prompt, "--mode", mode]
     if ai == "gemini":
+        gemini_ask = Path.home() / "bin" / "gemini-ask"
+        if gemini_ask.is_file():
+            return [str(gemini_ask), prompt]
         mode = "plan" if readonly else "auto_edit"
         return ["gemini", "-p", prompt, "--approval-mode", mode]
+    if ai == "grok":
+        agent_bin = Path.home() / ".local" / "bin" / "agent"
+        return [str(agent_bin) if agent_bin.is_file() else "agent", "-p", prompt]
     if ai == "local":
         return [str(Path.home() / "bin" / "icm-actuator"), "run", prompt]
     raise ValueError(f"Unsupported AI '{ai}'")
+
+
+def _inject_lessons(prompt: str, cwd: Path) -> str:
+    """Prepend up to 3 relevant past lessons from .toolkit/lessons.jsonl when available."""
+    try:
+        import lessons
+        hits = lessons.find_lessons(prompt, path=cwd / ".toolkit" / "lessons.jsonl", limit=3)
+    except Exception:
+        return prompt
+    if not hits:
+        return prompt
+    lines = ["[PAST LESSONS — avoid repeating known failures]"]
+    for h in hits:
+        lines.append(f"- Failure: {h.get('failure', '')} | Fix: {h.get('fix', '')}")
+    return "\n".join(lines) + "\n\n" + prompt
+
+
+def _record_outcome(cwd: Path, role: str, ai: str, duration_ms: int, retries: int, passed: bool, prompt: str, error_snippet: str = "") -> None:
+    """Best-effort record to scoreboard.py and lessons.py."""
+    try:
+        import scoreboard
+        scoreboard.record_run(
+            task_type=role,
+            ai=ai,
+            duration_ms=duration_ms,
+            retries=retries,
+            gate_pass=passed,
+            db_path=cwd / ".toolkit" / "scoreboard.db",
+        )
+    except Exception:
+        pass
+    try:
+        import lessons
+        lp = cwd / ".toolkit" / "lessons.jsonl"
+        if not passed and error_snippet:
+            lessons.add_lesson(
+                task=prompt[:160],
+                failure=f"{ai}: {error_snippet[:200]}",
+                fix="Escalated or needs verified fix",
+                tags=[role, ai],
+                kind="failure",
+                path=lp,
+            )
+        elif passed:
+            lessons.record_win(pattern=f"{role}:{ai}", summary=prompt[:120], path=lp)
+    except Exception:
+        pass
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -142,22 +195,27 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not candidates:
         candidates = ["local"]
 
+    enriched_prompt = _inject_lessons(prompt, cwd)
     env = os.environ.copy()
     env.pop("ANTHROPIC_API_KEY", None)  # Enforce Claude subscription only
 
     state = load_orch(cwd)
-    for ai in candidates:
+    auto_escalate = args.fallback or args.ai == "auto"
+    for attempt, ai in enumerate(candidates):
         if args.sensitive and ai == "gemini":
             print("SKIP gemini: blocked for --sensitive data")
             continue
-        cmd = _build_worker_cmd(ai, prompt, args.readonly)
+        cmd = _build_worker_cmd(ai, enriched_prompt, args.readonly)
         state.setdefault("lanes", {})[args.lane] = {"role": args.role, "ai": ai, "status": "running", "updated": int(time.time())}
         save_orch(cwd, state)
+        t0 = time.monotonic()
         r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        elapsed_ms = int((time.monotonic() - t0) * 1000)
         combined = f"{r.stdout}\n{r.stderr}"
         if r.returncode == 0:
             state["lanes"][args.lane]["status"] = "done"
             save_orch(cwd, state)
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, True, prompt)
             print(r.stdout.strip())
             print(f"[lane:{args.lane} role:{args.role} ai:{ai} status:pass]")
             return 0
@@ -165,11 +223,15 @@ def cmd_run(args: argparse.Namespace) -> int:
             usage_radar.main(["--cooldown", ai, "--minutes", "30", "--reason", "429/rate-limit in ai-dispatch run"])
             state["lanes"][args.lane]["status"] = "cooldown"
             save_orch(cwd, state)
-            if args.fallback:
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, prompt, "429/rate-limit")
+            if auto_escalate and attempt + 1 < len(candidates):
                 continue
         else:
             state["lanes"][args.lane]["status"] = f"fail({r.returncode})"
             save_orch(cwd, state)
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, prompt, combined.strip()[:200])
+            if auto_escalate and attempt + 1 < len(candidates):
+                continue
         print(r.stdout.strip())
         if r.stderr.strip():
             print(r.stderr.strip(), file=sys.stderr)

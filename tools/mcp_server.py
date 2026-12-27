@@ -86,6 +86,24 @@ TOOLS = [
          "limit": {"type": "integer", "description": "max hits (1..20, default 8)"},
          "max_bytes": {"type": "integer", "description": "max packet bytes for pack (1000..15000, default 12000)"}},
          "required": ["action"]}},
+    {"name": "toolkit_route", "description": "Route a task to the right AI tier and execution topology (local, single, or parallel) using ai_router.py and local scoreboard history. Free and offline.",
+     "inputSchema": {"type": "object", "properties": {
+         "task": {"type": "string", "description": "task description"},
+         "sensitive": {"type": "boolean", "description": "true if task touches money, mail, customer, or PII"},
+         "files": {"type": "integer", "description": "estimated number of files touched"},
+         "diff_lines": {"type": "integer", "description": "estimated diff lines"},
+         "risk": {"type": "string", "enum": ["low", "normal", "high"], "description": "risk level"},
+         "task_type": {"type": "string", "description": "optional category for scoreboard lookup"}},
+         "required": ["task"]}},
+    {"name": "toolkit_radar", "description": "Return live multi-AI quota status and recommended Orchestrator chair from usage_radar.py.",
+     "inputSchema": {"type": "object", "properties": {
+         "sensitive": {"type": "boolean", "description": "exclude free Gemini when true"}}}},
+    {"name": "toolkit_lessons", "description": "Query past failure/fix lessons or list 3x-repeated verified workflows eligible to become 0-token Royal Roast scripts.",
+     "inputSchema": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["find", "candidates"], "description": "find searches past lessons; candidates lists repeated workflows"},
+         "query": {"type": "string", "description": "search query for action=find"},
+         "limit": {"type": "integer", "description": "max results (1..10, default 3)"}},
+         "required": ["action"]}},
 ]
 
 
@@ -226,6 +244,51 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             )
             return text[:MAX_OUT], code != 0
         return "action must be status, search, or pack.", True
+    if name == "toolkit_route":
+        import ai_router
+        task = str(args.get("task", "")).strip()[:500]
+        if not task:
+            return "task is required.", True
+        risk = str(args.get("risk", "normal"))
+        if risk not in ("low", "normal", "high"):
+            risk = "normal"
+        files = args.get("files", 0)
+        diff_lines = args.get("diff_lines", 0)
+        res = ai_router.route_task(
+            task,
+            sensitive=bool(args.get("sensitive", False)),
+            files=files if isinstance(files, int) else 0,
+            diff_lines=diff_lines if isinstance(diff_lines, int) else 0,
+            risk=risk,
+            task_type=str(args.get("task_type")).strip()[:60] if args.get("task_type") else None,
+            scoreboard_db=root / ".toolkit" / "scoreboard.db",
+        )
+        return json.dumps(res, indent=2)[:MAX_OUT], False
+    if name == "toolkit_radar":
+        import usage_radar
+        snap = usage_radar.collect_snapshot()
+        pick = usage_radar.pick_chair(snap, sensitive=bool(args.get("sensitive", False)))
+        return json.dumps({"recommended_chair": pick["chair"], "eligible": pick["eligible"], "providers": snap["providers"]}, indent=2)[:MAX_OUT], False
+    if name == "toolkit_lessons":
+        import lessons
+        act = str(args.get("action", "find"))
+        lp = root / ".toolkit" / "lessons.jsonl"
+        if act == "candidates":
+            cands = lessons.script_candidates(path=lp, min_count=3)
+            if not cands:
+                return "No 3x-repeated workflow candidates yet.", False
+            return json.dumps(cands, indent=2)[:MAX_OUT], False
+        if act == "find":
+            query = str(args.get("query", "")).strip()[:300]
+            if not query:
+                return "query is required for action 'find'.", True
+            raw_limit = args.get("limit", 3)
+            limit = max(1, min(10, raw_limit if isinstance(raw_limit, int) else 3))
+            hits = lessons.find_lessons(query, path=lp, limit=limit)
+            if not hits:
+                return "No matching lessons.", False
+            return json.dumps(hits, indent=2)[:MAX_OUT], False
+        return "action must be find or candidates.", True
     return f"Unknown tool {name}.", True
 
 

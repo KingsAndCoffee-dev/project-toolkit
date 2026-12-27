@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent.parent / "tools"
 sys.path.insert(0, str(TOOLS_DIR))
 
+import answer_cache
 import context_index
 import context_pack
 import mcp_server
@@ -143,6 +145,141 @@ class ContextIndexTests(unittest.TestCase):
                 self.assertIn("Run pytest alpha_tests.", p_text)
             finally:
                 context_index.DEFAULT_DB = orig_db
+
+    def test_context_pack_cross_domain_enrichment_and_opt_out(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root, db = self._make_workspace(Path(td))
+            repo = root / "alpha"
+            (repo / "src" / "helpers.py").write_text("def normalize_item(x):\n    return x.lower()\n", encoding="utf-8")
+            (repo / "graphify-out" / "graph.json").write_text(
+                json.dumps({
+                    "nodes": [
+                        {
+                            "id": "src_worker_process_clip",
+                            "label": "process_clip",
+                            "norm_label": "process_clip",
+                            "community_name": "WorkerCore",
+                            "source_file": "src/worker.py",
+                            "source_location": "L20",
+                        },
+                        {
+                            "id": "src_helpers_normalize_item",
+                            "label": "normalize_item",
+                            "norm_label": "normalize_item",
+                            "community_name": "WorkerCore",
+                            "source_file": "src/helpers.py",
+                            "source_location": "L1",
+                        },
+                    ],
+                    "links": [
+                        {
+                            "source": "src_worker_process_clip",
+                            "target": "src_helpers_normalize_item",
+                            "relation": "calls",
+                        }
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            context_index.build_index(root=root, db_path=db, include_home=False)
+
+            # Seed answer cache under repo/.toolkit/answers
+            store = answer_cache.store_dir(repo)
+            answer_cache.save(
+                repo,
+                store,
+                kind="ask",
+                question="how does process_clip work",
+                answer="process_clip strips whitespace before delegating to normalize_item.",
+            )
+
+            # Seed 4 lessons in repo/.toolkit/lessons.jsonl (real lessons.py if present, else mock)
+            lessons_file = repo / ".toolkit" / "lessons.jsonl"
+            lessons_file.parent.mkdir(parents=True, exist_ok=True)
+            lessons_file.write_text(
+                "\n".join(
+                    json.dumps({
+                        "ts": 1700000000 + i,
+                        "kind": "failure",
+                        "task": f"Lesson {i} process_clip",
+                        "failure": f"Failed case {i} in process_clip",
+                        "fix": f"Apply fix {i}",
+                        "tags": ["process_clip"],
+                    })
+                    for i in range(1, 5)
+                ) + "\n",
+                encoding="utf-8",
+            )
+
+            prev_lessons = sys.modules.get("lessons")
+            mocked_lessons = False
+            try:
+                import lessons as _real_lessons  # noqa: F401
+            except ImportError:
+                fake_lessons = types.ModuleType("lessons")
+                fake_lessons.find_lessons = lambda q, path=None, limit=3: [  # type: ignore[attr-defined]
+                    {"task": f"Lesson {i} {q}", "failure": f"Failed case {i}", "fix": f"Apply fix {i}"}
+                    for i in range(4, 0, -1)
+                ][:limit]
+                sys.modules["lessons"] = fake_lessons
+                mocked_lessons = True
+
+            try:
+                code, out = context_pack.pack_query(
+                    "process_clip",
+                    db_path=db,
+                    radius=3,
+                    max_bytes=8000,
+                    include_extra=True,
+                    root=repo,
+                )
+                self.assertEqual(code, 0)
+                self.assertIn("## Cached Answers", out)
+                self.assertIn("strips whitespace", out)
+                self.assertIn("## Past Lessons", out)
+                # Top 3 lessons capped (4 seeded, most recent 4, 3, 2 returned)
+                self.assertIn("Lesson 4", out)
+                self.assertIn("Lesson 3", out)
+                self.assertIn("Lesson 2", out)
+                self.assertNotIn("Lesson 1", out)
+                self.assertIn("## Graph Neighbors", out)
+                self.assertIn("normalize_item", out)
+                self.assertIn("src/helpers.py", out)
+                self.assertTrue(out.splitlines()[-1].startswith("Status: pass: packed "))
+
+                # Opt-out via include_extra=False
+                code_no, out_no = context_pack.pack_query(
+                    "process_clip",
+                    db_path=db,
+                    radius=3,
+                    max_bytes=8000,
+                    include_extra=False,
+                    root=repo,
+                )
+                self.assertEqual(code_no, 0)
+                self.assertNotIn("## Cached Answers", out_no)
+                self.assertNotIn("## Past Lessons", out_no)
+                self.assertNotIn("## Graph Neighbors", out_no)
+                self.assertTrue(out_no.splitlines()[-1].startswith("Status: pass: packed "))
+
+                # Tight max_bytes skips extras that do not fit while preserving Status line
+                code_tight, out_tight = context_pack.pack_query(
+                    "process_clip",
+                    db_path=db,
+                    radius=3,
+                    max_bytes=260,
+                    include_extra=True,
+                    root=repo,
+                )
+                self.assertEqual(code_tight, 0)
+                self.assertTrue(out_tight.splitlines()[-1].startswith("Status: pass: packed "))
+                self.assertNotIn("## Cached Answers", out_tight)
+            finally:
+                if mocked_lessons:
+                    if prev_lessons is None:
+                        sys.modules.pop("lessons", None)
+                    else:
+                        sys.modules["lessons"] = prev_lessons
 
 
 if __name__ == "__main__":
