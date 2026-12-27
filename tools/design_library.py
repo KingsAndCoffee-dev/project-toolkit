@@ -28,8 +28,9 @@ HEX = re.compile(r"(?<![\w&/])#([0-9a-fA-F]{6})\b")
 LAYOUT_HEADS = re.compile(r"layout|placement|nav|grid|spacing|responsive|component|poster|wireframe|pattern", re.IGNORECASE)
 OPEN_LINE = re.compile(r"unverified|open question|open items?|gaps and inconsistencies|not yet verified|needs? (a )?person|todo", re.IGNORECASE)
 EXTERNAL = re.compile(r"(?:/workspace|~/Developer)/[A-Za-z0-9_./-]+")
-PATH_REF = re.compile(r"`((?:design-library|tools)/[A-Za-z0-9_./-]+)`|\b((?:design-library|tools)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)*\.\w+)")
+PATH_REF = re.compile(r"`((?:design-library|tools)/[A-Za-z0-9_./-]+)`|(?<![~/A-Za-z0-9_.-])((?:design-library|tools)/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)*\.\w+)")
 SOURCES = "EXTERNAL-SOURCES.md"
+TASTE_STANDARDS = ("taste.md", "anti-slop.md", "glow-and-motion.md", "ui-rules.md")
 
 
 def library_dir() -> Path | None:
@@ -49,6 +50,16 @@ def tokens(text: str) -> int:
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def read_taste(lib: Path) -> str:
+    standards = lib / "standards"
+    if standards.is_dir():
+        parts = [read(standards / name).strip() for name in TASTE_STANDARDS]
+        joined = "\n\n".join(p for p in parts if p)
+        if joined:
+            return joined
+    return read(lib / "TASTE-PROFILE.md") or read(lib / "STEPHEN-TASTE-PROFILE.md")
 
 
 def find_project(lib: Path, name: str) -> str | None:
@@ -189,7 +200,7 @@ def need_lib() -> Path:
 
 
 def cmd_list(lib: Path) -> int:
-    taste = read(lib / "TASTE-PROFILE.md")
+    taste = read_taste(lib)
     print(f"Taste rules (every project): ~{tokens(taste)} tokens")
     for name in projects(lib):
         text = hand_written(read(lib / "profiles" / name / "PROFILE.md"))
@@ -205,7 +216,7 @@ def cmd_brief(lib: Path, name: str) -> int:
     if not project:
         print(f"Status: fail: no profile called {name!r}. Known: {', '.join(projects(lib))}")
         return 1
-    taste, prof = read(lib / "TASTE-PROFILE.md"), hand_written(read(lib / "profiles" / project / "PROFILE.md"))
+    taste, prof = read_taste(lib), hand_written(read(lib / "profiles" / project / "PROFILE.md"))
     others = [n for n in projects(lib) if n != project]
     print(f"# Design brief: {project}\nUse the colours and fonts of THIS project's profile only. Never borrow from: {', '.join(others)}.\n")
     print("## Taste rules (all projects)\n" + taste.strip() + "\n\n## Project profile\n" + prof.strip())
@@ -282,12 +293,18 @@ def check(lib: Path, root: Path | None) -> list[tuple[str, str]]:
     known_outside = read(lib / SOURCES)
     known_open = read(lib / "OPEN-ITEMS.md")  # a file named there has had its unverified claims recorded for a person
     for md in sorted(lib.rglob("*.md")):
+        rel_parts = set(md.relative_to(lib).parts)
+        if {".toolkit", "box-import", ".git", "graphify-out"} & rel_parts:
+            continue
         rel = md.relative_to(lib).as_posix()
         text = read(md)
         for m in PATH_REF.finditer(text):
             ref = (m[1] or m[2]).rstrip(".,)")
-            target = lib.parent / ref if ref.startswith("tools/") else lib / ref.removeprefix("design-library/")
-            if not target.exists() and ref not in known_outside:
+            if ref.startswith("tools/"):
+                exists = (lib.parent / ref).exists() or (HERE.parent / ref).exists()
+            else:
+                exists = (lib / ref.removeprefix("design-library/")).exists()
+            if not exists and ref not in known_outside:
                 out.append(("bad", f"{rel}: points at {ref}, which is not in the library"))
         if md.name != SOURCES:
             for ref in sorted(set(EXTERNAL.findall(text))):
