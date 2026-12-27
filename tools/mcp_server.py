@@ -33,6 +33,8 @@ import subprocess
 
 import activity
 import answer_cache
+import context_index
+import context_pack
 import gaps
 import library
 import lookup_hook
@@ -74,6 +76,15 @@ TOOLS = [
          "brief": {"type": "boolean", "description": "optional concise output (status + result only)"},
          "caller": {"type": "string", "description": "optional AI caller label (default: mcp)"},
          "max_steps": {"type": "integer", "description": "for loop only, 1..6 (default 4)"}},
+         "required": ["action"]}},
+    {"name": "toolkit_context", "description": "Search or pack local cross-repo context (AGENTS.md, CONTEXT.md, icm/, docs, and graphify code symbols) from ~/.cache/context-index.db in milliseconds. Free and offline.",
+     "inputSchema": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["search", "pack", "status"], "description": "status checks index stats, search returns exact file:line hits, pack returns a line-sliced Markdown packet"},
+         "query": {"type": "string", "description": "search query (required for search and pack)"},
+         "repo": {"type": "string", "description": "optional repo name filter"},
+         "kind": {"type": "string", "enum": ["doc", "symbol"], "description": "optional filter for docs vs code symbols"},
+         "limit": {"type": "integer", "description": "max hits (1..20, default 8)"},
+         "max_bytes": {"type": "integer", "description": "max packet bytes for pack (1000..15000, default 12000)"}},
          "required": ["action"]}},
 ]
 
@@ -177,6 +188,44 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             return "icm-actuator timed out after 20s.", True
         out = (proc.stdout or proc.stderr or "").strip()
         return (out or f"exit {proc.returncode}")[:MAX_OUT], proc.returncode not in (0, 2)
+    if name == "toolkit_context":
+        act = str(args.get("action", "status"))
+        db_path = context_index.DEFAULT_DB
+        if act == "status":
+            st = context_index.index_status(db_path)
+            if not st["exists"]:
+                return f"Index not built yet ({st['db_path']}). Run: context-index build", False
+            kb = st["size_bytes"] // 1024
+            return (
+                f"DB: {st['db_path']} ({kb} KB) | repos={st['repos']} | "
+                f"doc_chunks={st['doc_chunks']} | symbols={st['symbols']} | last_build={st['last_build']}"
+            ), False
+        query = str(args.get("query", "")).strip()[:300]
+        if not query:
+            return f"query is required for action '{act}'.", True
+        repo = str(args.get("repo")).strip()[:80] if args.get("repo") else None
+        kind = str(args.get("kind")) if args.get("kind") in ("doc", "symbol") else None
+        raw_limit = args.get("limit", 8)
+        limit = max(1, min(20, raw_limit if isinstance(raw_limit, int) else 8))
+        if act == "search":
+            if not db_path.is_file():
+                return f"Index missing at {db_path}. Run: context-index build", True
+            hits = context_index.search_index(query, db_path=db_path, repo=repo, kind=kind, limit=limit)
+            if not hits:
+                return "No matches.", False
+            lines = [
+                f"{h['repo']} | {context_index._display_path(h['path'])}:L{h['start_line']}-L{h['end_line']} | [{h['kind']}] {h['title']} — {h['snippet']}"
+                for h in hits
+            ]
+            return "\n".join(lines)[:MAX_OUT], False
+        if act == "pack":
+            raw_bytes = args.get("max_bytes", 12000)
+            max_bytes = max(1000, min(15000, raw_bytes if isinstance(raw_bytes, int) else 12000))
+            code, text = context_pack.pack_query(
+                query, db_path=db_path, repo=repo, kind=kind, max_bytes=max_bytes, limit=limit
+            )
+            return text[:MAX_OUT], code != 0
+        return "action must be status, search, or pack.", True
     return f"Unknown tool {name}.", True
 
 

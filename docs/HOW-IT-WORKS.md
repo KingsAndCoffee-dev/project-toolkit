@@ -100,12 +100,14 @@ reaching the network.
 ### Expansion tools
 
 - `token_budget.py` — Estimate context tokens (Agents & rules).
+- `context_index.py` — Build and search local SQLite FTS5 cross-repo index (Agents & rules).
 - `context_pack.py` — Bundle files for AI (Agents & rules).
 - `handoff_note.py` — Draft AI handoff note (Agents & rules).
 - `dep_audit.py` — Flag unpinned deps (Project structure).
 - `changelog_gen.py` — Draft changelog entries (Project structure).
 - `dead_files.py` — Find empty files/dirs (Project structure).
 - `complexity_check.py` — Flag oversized functions (Quality gates).
+- `sweep_all.py` — Tier-0 cross-repo audit sweep across all active ICM repos (Quality gates).
 - `env_check.py` — Match .env.example vars (Quality gates).
 - `commit_msg_check.py` — Validate commit style (Quality gates).
 - `license_check.py` — Verify repo license (Security & secrets).
