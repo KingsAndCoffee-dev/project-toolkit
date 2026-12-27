@@ -37,20 +37,21 @@ TIER0_RE = re.compile(
 )
 
 TIER1_RE = re.compile(
-    r"\b(youtube|video|audio|frame|thumbnail|ui|design|mockup|screenshot|browser|research|"
-    r"plan|architect|explore|wide|multimodal|diagram|storyboard|landing page)\b",
+    r"\b(youtube|video|audio|frame|thumbnail|screenshot|browser|research|"
+    r"explore|wide|multimodal|diagram|storyboard|landing page)\b",
     re.IGNORECASE,
 )
 
 TIER3_RE = re.compile(
     r"\b(image batch|chatgpt|codex|dall-e|gpt|unit test|test suite|second opinion|"
-    r"scoped|pr review|scaffold|benchmark)\b",
+    r"scoped|pr review|scaffold|benchmark|routing|state machine|backend contract|endpoint)\b",
     re.IGNORECASE,
 )
 
 TIER2_RE = re.compile(
     r"\b(refactor|debug|race|deadlock|security|auth|hook|migration|multi-file|rust|"
-    r"tauri|fastapi|complex|fix bug|crash|memory leak)\b",
+    r"tauri|fastapi|complex|fix bug|crash|memory leak|shader|webgl|animation|visualizer|"
+    r"graphics|ui|design|architect|plan|css|tokens)\b",
     re.IGNORECASE,
 )
 
@@ -132,11 +133,56 @@ def _resolve_single_ai(single_ai: str | None, available: str | None) -> str | No
     return None
 
 
+def _select_topology(tier: str, files: int = 0, diff_lines: int = 0, risk: str = "normal") -> str:
+    """Choose execution density: local (0-token), single (1 AI), or parallel (specialists + review)."""
+    if tier == "tier0-local":
+        return "local"
+    if risk == "high" or files >= 5 or diff_lines >= 250:
+        return "parallel"
+    return "single"
+
+
+def _scoreboard_suggestion(task_type: str | None, sensitive: bool, db_path=None) -> tuple[str | None, str | None]:
+    """Consult local scoreboard.py (if present) for cheapest reliable AI on this task_type."""
+    if not task_type:
+        return None, None
+    try:
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import scoreboard
+        ranked = scoreboard.best_ai(task_type, db_path=db_path, min_runs=2)
+    except Exception:
+        return None, None
+    ai_to_tier = {
+        "local": "tier0-local",
+        "gemini": "tier1-gemini",
+        "agy": "tier1-gemini",
+        "claude": "tier2-claude",
+        "codex": "tier3-codex",
+    }
+    for row in ranked:
+        if row.get("pass_rate", 0.0) < 0.8:
+            continue
+        ai = str(row.get("ai", "")).lower()
+        if sensitive and ai == "gemini":
+            continue
+        mapped = ai_to_tier.get(ai)
+        if mapped:
+            note = f"Scoreboard: {ai} ({row['pass_rate']*100:.0f}% pass over {row['runs']} runs) recommended for '{task_type}'."
+            return mapped, note
+    return None, None
+
+
 def route_task(
     task: str,
     sensitive: bool = False,
     single_ai: str | None = None,
     available: str | None = None,
+    files: int = 0,
+    diff_lines: int = 0,
+    risk: str = "normal",
+    task_type: str | None = None,
+    scoreboard_db=None,
 ) -> dict[str, object]:
     """Return routing decision dict for a task description."""
     is_sensitive = sensitive or bool(SENSITIVE_RE.search(task))
@@ -152,6 +198,7 @@ def route_task(
         info = TIERS[tier]
         return {
             "tier": tier,
+            "topology": _select_topology(tier, files=files, diff_lines=diff_lines, risk=risk),
             "name": info["name"],
             "cli": info["cli"],
             "cost": info["cost"],
@@ -192,6 +239,16 @@ def route_task(
         tier = "tier2-claude"
         reasons.append("Defaulted to Claude Code for general coding; offload reads to Tier 0 first.")
 
+    sb_tier, sb_note = _scoreboard_suggestion(task_type, sensitive=is_sensitive, db_path=scoreboard_db)
+    if sb_tier and tier not in ("tier0-local", "sarge-grok") and not (LLM_TRAINING_RE.search(task) and sb_tier == "tier2-claude"):
+        tier = sb_tier
+        if sb_note:
+            reasons.append(sb_note)
+
+    topology = _select_topology(tier, files=files, diff_lines=diff_lines, risk=risk)
+    if topology == "parallel":
+        reasons.append(f"High complexity (files={files}, diff_lines={diff_lines}, risk={risk}): escalate to parallel specialists + independent review.")
+
     info = TIERS[tier]
     author_key = {"tier1-gemini": "gemini", "tier2-claude": "claude", "tier3-codex": "codex"}.get(tier, "claude")
     rev_primary, rev_alt = CROSS_REVIEW[author_key]
@@ -199,6 +256,7 @@ def route_task(
         rev_primary, rev_alt = rev_alt, "tier3-codex"
     return {
         "tier": tier,
+        "topology": topology,
         "name": info["name"],
         "cli": info["cli"],
         "cost": info["cost"],
@@ -247,6 +305,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--author", help="Author AI for --review (gemini|claude|codex)")
     parser.add_argument("--single-ai", help="Single-AI mode (local|gemini|codex|claude); multi-AI is optional")
     parser.add_argument("--available", help="Comma-separated available engines (e.g. local,gemini)")
+    parser.add_argument("--files", type=int, default=0, help="Estimated number of files touched")
+    parser.add_argument("--diff-lines", type=int, default=0, help="Estimated diff line count")
+    parser.add_argument("--risk", choices=("low", "normal", "high"), default="normal", help="Task risk level")
+    parser.add_argument("--task-type", help="Optional task category for scoreboard lookup")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
@@ -267,7 +329,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result = route_review(args.author, sensitive=args.sensitive)
     elif args.task:
-        result = route_task(args.task, sensitive=args.sensitive, single_ai=args.single_ai, available=args.available)
+        result = route_task(
+            args.task,
+            sensitive=args.sensitive,
+            single_ai=args.single_ai,
+            available=args.available,
+            files=args.files,
+            diff_lines=args.diff_lines,
+            risk=args.risk,
+            task_type=args.task_type,
+        )
     else:
         parser.error("Provide --task \"...\", --review --author <ai>, or subcommand: chair|run|handoff")
 
@@ -292,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print(f"Route     : {result['name']} [{result['tier']}]")
+    if "topology" in result:
+        print(f"Topology  : {result['topology']}")
     print(f"Run       : {result['cli']}")
     if "reviewer" in result:
         print(f"Reviewer  : {result['reviewer']} (alt: {result['reviewer_alt']})")
