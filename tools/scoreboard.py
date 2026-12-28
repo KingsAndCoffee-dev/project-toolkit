@@ -12,6 +12,7 @@ Stdlib only. Tracks pass rate, latency, and retries so ai_router.py picks the ch
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sqlite3
 import sys
@@ -46,6 +47,21 @@ def _connect(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+@contextlib.contextmanager
+def _connection(db_path: Path):
+    """Open the scoreboard, commit or roll back like `with conn`, and always close it.
+
+    sqlite3's own context manager leaves the connection open, which keeps the file
+    locked on Windows and breaks cleanup of temporary folders.
+    """
+    conn = _connect(db_path)
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
 def record_run(
     task_type: str,
     ai: str,
@@ -57,7 +73,7 @@ def record_run(
 ) -> int:
     """Insert one run record and return its row id."""
     p = _resolve_db(db_path)
-    with _connect(p) as conn:
+    with _connection(p) as conn:
         cur = conn.execute(
             "INSERT INTO runs (ts, task_type, ai, duration_ms, retries, gate_pass, tokens_est) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (int(time.time()), task_type.strip().lower(), ai.strip().lower(), max(0, int(duration_ms)),
@@ -73,7 +89,7 @@ def summarize(db_path: Path | str | None = None, task_type: str | None = None) -
         return []
     where = "WHERE task_type = ?" if task_type else ""
     params = (task_type.strip().lower(),) if task_type else ()
-    with _connect(p) as conn:
+    with _connection(p) as conn:
         rows = conn.execute(
             f"""
             SELECT task_type, ai, COUNT(*) AS runs,
