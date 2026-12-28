@@ -84,6 +84,21 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         r_data = json.loads(r_text)
         self.assertIn("recommended_chair", r_data)
 
+    def test_dispatch_checks_lessons_before_gemini(self):
+        import orchestrator as orch
+        from unittest.mock import patch
+        from argparse import Namespace
+        args = Namespace(prompt=["review"], sensitive=False, ai="gemini", fallback=False)
+        with (
+            patch.object(orch, "_inject_lessons", return_value="review private payroll"),
+            patch.object(orch.usage_radar, "collect_snapshot", return_value={}),
+            patch.object(orch.usage_radar, "pick_chair", return_value={}),
+            patch.object(orch, "load_orch", return_value={}),
+            patch.object(orch.subprocess, "run") as worker,
+        ):
+            self.assertEqual(orch.cmd_run(args), 1)
+            worker.assert_not_called()
+
     def test_orchestrator_worker_commands(self) -> None:
         import orchestrator
         g_cmd = orchestrator._build_worker_cmd("gemini", "hello", True)

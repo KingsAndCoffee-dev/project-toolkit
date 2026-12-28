@@ -23,6 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import answer_cache
+from ai_router import SENSITIVE_RE
 import handoff_note  # noqa: E402
 import usage_radar  # noqa: E402
 
@@ -159,6 +161,8 @@ def _record_outcome(cwd: Path, role: str, ai: str, duration_ms: int, retries: in
         )
     except Exception:
         pass
+    if not prompt or answer_cache.sensitive(prompt, error_snippet) or SENSITIVE_RE.search(error_snippet):
+        return
     try:
         import lessons
         lp = cwd / ".toolkit" / "lessons.jsonl"
@@ -189,21 +193,23 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
 
     cwd = Path.cwd()
+    enriched_prompt = _inject_lessons(prompt, cwd)
+    private = args.sensitive or answer_cache.sensitive(prompt, enriched_prompt) or bool(SENSITIVE_RE.search(enriched_prompt))
+    lesson_prompt = "" if private else prompt
     snap = usage_radar.collect_snapshot()
-    pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
+    pick = usage_radar.pick_chair(snap, sensitive=private)
     candidates = pick["eligible"] if args.ai == "auto" else [args.ai]
     if not candidates:
         candidates = ["local"]
 
-    enriched_prompt = _inject_lessons(prompt, cwd)
     env = os.environ.copy()
     env.pop("ANTHROPIC_API_KEY", None)  # Enforce Claude subscription only
 
     state = load_orch(cwd)
     auto_escalate = args.fallback or args.ai == "auto"
     for attempt, ai in enumerate(candidates):
-        if args.sensitive and ai == "gemini":
-            print("SKIP gemini: blocked for --sensitive data")
+        if private and ai == "gemini":
+            print("SKIP gemini: blocked for sensitive data")
             continue
         cmd = _build_worker_cmd(ai, enriched_prompt, args.readonly)
         state.setdefault("lanes", {})[args.lane] = {"role": args.role, "ai": ai, "status": "running", "updated": int(time.time())}
@@ -215,7 +221,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         if r.returncode == 0:
             state["lanes"][args.lane]["status"] = "done"
             save_orch(cwd, state)
-            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, True, prompt)
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, True, lesson_prompt)
             print(r.stdout.strip())
             print(f"[lane:{args.lane} role:{args.role} ai:{ai} status:pass]")
             return 0
@@ -223,13 +229,13 @@ def cmd_run(args: argparse.Namespace) -> int:
             usage_radar.main(["--cooldown", ai, "--minutes", "30", "--reason", "429/rate-limit in ai-dispatch run"])
             state["lanes"][args.lane]["status"] = "cooldown"
             save_orch(cwd, state)
-            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, prompt, "429/rate-limit")
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, lesson_prompt, "429/rate-limit")
             if auto_escalate and attempt + 1 < len(candidates):
                 continue
         else:
             state["lanes"][args.lane]["status"] = f"fail({r.returncode})"
             save_orch(cwd, state)
-            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, prompt, combined.strip()[:200])
+            _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, lesson_prompt, combined.strip()[:200])
             if auto_escalate and attempt + 1 < len(candidates):
                 continue
         print(r.stdout.strip())

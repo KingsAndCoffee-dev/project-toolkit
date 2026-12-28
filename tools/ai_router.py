@@ -26,7 +26,7 @@ import sys
 
 SENSITIVE_RE = re.compile(
     r"\b(ssn|social security|medicare|ssdi|bank|routing|account number|invoice|tax|payroll|"
-    r"customer list|email|gmail|outlook|password|secret|token|billing|payment|money)\b",
+    r"customer|benefits?|salary|diagnosis|email|gmail|outlook|password|secret|token|billing|payment|money)\b",
     re.IGNORECASE,
 )
 

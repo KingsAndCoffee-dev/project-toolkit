@@ -192,7 +192,7 @@ def answer(kind: str, question: str, model: str, fresh: bool = False, root: Path
     if not q:
         print(f'Usage: gemini_cli.py {kind} "question"', file=sys.stderr)
         return 2
-    if PRIVATE_RE.search(q):
+    if PRIVATE_RE.search(q) or answer_cache.sensitive(q):
         print("Blocked: looks like private money, mail, customer or benefits data.", file=sys.stderr)
         return 3
     root = root or Path.cwd()
