@@ -47,6 +47,8 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |
 |  | `templates/map/` | Cards that describe a code base |
+|  | `templates/UPDATE-LOG.md` | Blank project update log template |
+|  | `templates/DISCORD-UPDATE.md` | Blank Discord release/update post template (no tokens or IDs) |
 
 Python 3.9+ and git. Everything else is optional (Node, gh, Electron, Playwright, the AI CLIs); `first_pour.py` reports each as found or "optional, missing". Works on Windows, macOS and Linux. Nothing here grants permissions or changes settings. The tools that can reach a network are declared in `tools/network_allow.json`
 and checked by NETWORK AUDIT: CALLED IT and HOUSE RULES (GitHub via `gh`), GEMINI CLI (Google API), THE COURT (your local `claude`/`agy` CLIs),

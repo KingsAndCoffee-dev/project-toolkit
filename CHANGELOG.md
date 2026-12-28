@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**Update-log and Discord announcement templates**
+- Added `templates/UPDATE-LOG.md` (blank project update log template) and `templates/DISCORD-UPDATE.md` (blank Discord release post template with no tokens, IDs, or personal details).
+- Listed both templates in `README.md`.
+
 **Glow, not boxes (Stephen, 25 Dec 2026)**
 - New tool BOX MAP (`box_map.cjs`): lists every visible rectangle, flags a box inside a box, and takes a picture. Uses the Chrome already installed.
 - New starters: `site-kit/patterns/glow-not-boxes.html` and `site-kit/template/compare-looks.html`.
