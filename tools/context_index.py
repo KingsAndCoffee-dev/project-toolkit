@@ -17,13 +17,23 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_ROOT = Path.home() / "Developer"
-DEFAULT_DB = Path.home() / ".cache" / "context-index.db"
-CACHE_DIR = Path.home() / ".cache"
+
+def _safe_home() -> Path:
+    """Home directory, or a safe fallback when the environment has none (e.g. stripped Windows env)."""
+    try:
+        return Path.home()
+    except RuntimeError:
+        return Path(os.environ.get("HOME") or os.environ.get("USERPROFILE") or tempfile.gettempdir())
+
+
+DEFAULT_ROOT = _safe_home() / "Developer"
+DEFAULT_DB = _safe_home() / ".cache" / "context-index.db"
+CACHE_DIR = _safe_home() / ".cache"
 MAX_DOC_BYTES = 262_144
 MAX_CHUNK_CHARS = 4000
 HOOK_COOLDOWN_SEC = 900  # 15 minutes
@@ -140,7 +150,7 @@ def collect_doc_files(repo_dir: Path) -> list[Path]:
 
 
 def home_doc_files() -> list[Path]:
-    home = Path.home()
+    home = _safe_home()
     paths = [
         home / "FOLDER-MAP.md",
         home / "AI-TODO.md",
@@ -462,7 +472,7 @@ def run_hook(root: Path, db_path: Path) -> int:
 
 def _display_path(path_str: str) -> str:
     try:
-        rel = Path(path_str).resolve().relative_to(Path.home().resolve())
+        rel = Path(path_str).resolve().relative_to(_safe_home().resolve())
         return f"~/{rel.as_posix()}"
     except ValueError:
         return path_str

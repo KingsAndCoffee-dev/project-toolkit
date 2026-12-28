@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import types
@@ -281,6 +282,33 @@ class ContextIndexTests(unittest.TestCase):
                     else:
                         sys.modules["lessons"] = prev_lessons
 
+
+    def test_safe_home_survives_missing_home_directory(self) -> None:
+        # Normal case is unchanged.
+        self.assertEqual(context_index._safe_home(), Path.home())
+        # Windows raises RuntimeError from Path.home() when HOME and USERPROFILE are unset.
+        code = """
+import os, sys, tempfile
+from pathlib import Path
+def boom(*a, **k):
+    raise RuntimeError('Could not determine home directory.')
+Path.home = classmethod(boom)
+sys.path.insert(0, sys.argv[1])
+import mcp_server, context_index
+assert context_index._safe_home() == Path(tempfile.gettempdir()), context_index._safe_home()
+os.environ['USERPROFILE'] = sys.argv[2]
+assert context_index._safe_home() == Path(sys.argv[2])
+print('ok')
+"""
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            done = subprocess.run(
+                [sys.executable, "-c", code, str(TOOLS_DIR), tmp],
+                capture_output=True, text=True,
+                env={k: v for k, v in os.environ.items() if k not in ("HOME", "USERPROFILE")},
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("ok", done.stdout)
 
 if __name__ == "__main__":
     unittest.main()
