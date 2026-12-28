@@ -107,5 +107,92 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         self.assertIn("-p", grok_cmd)
 
 
+class BalanceTests(unittest.TestCase):
+    def setUp(self):
+        self.p = {k: dict(installed=True, status="ok", five_hour_used_pct=25,
+                          weekly_used_pct=25) for k in ("agy", "codex", "claude", "gemini")}
+
+    def choices(self, task, **kwargs):
+        route = ai_router.route_task(task, **kwargs)
+        return ai_router.workers(task, route, {"providers": self.p})
+
+    def test_local(self):
+        self.assertEqual(self.choices("rename one file"), ["local"])
+
+    def test_limits(self):
+        self.p["agy"]["weekly_used_pct"] = 85
+        self.p["codex"]["five_hour_used_pct"] = 70
+        self.assertEqual(self.choices("write unit tests"), ["claude"])
+        self.p["claude"]["status"] = "cooldown"
+        self.assertEqual(self.choices("write unit tests"), [])
+        self.assertEqual(self.choices("research public libraries"), [])
+
+    def test_plural_tests(self):
+        self.assertEqual(self.choices("write unit tests")[0], "codex")
+
+    def test_shift_before_limit(self):
+        self.assertEqual(self.choices("unit test")[0], "codex")
+        self.p["codex"]["recent_jobs"] = 3
+        self.assertEqual(self.choices("unit test")[0], "claude")
+        self.p["codex"].update(recent_jobs=0, five_hour_used_pct=65)
+        self.assertEqual(self.choices("unit test")[0], "claude")
+
+    def test_private(self):
+        for text in ("research customer invoices", "research my mail", "research benefits"):
+            self.assertTrue(set(self.choices(text)) <= {"claude", "codex"})
+            self.assertEqual(self.choices(text, single_ai="gemini"), ["local"])
+
+    def test_grok_manual(self):
+        self.assertEqual(self.choices("monitor public updates"), [])
+
+    def test_no_image_fallback(self):
+        self.p["codex"]["status"] = "error"
+        self.assertEqual(self.choices("image batch"), [])
+
+    def test_shared_google_budget(self):
+        self.assertEqual(self.choices("research web standards")[0], "agy")
+        self.p["agy"]["status"] = "throttled"
+        self.assertNotIn("agy", self.choices("research web standards"))
+        self.assertNotIn("gemini", self.choices("research web standards"))
+        self.p["codex"]["status"] = "warn"
+        self.assertIn("codex", self.choices("unit test"))
+    def test_chair(self):
+        import usage_radar as radar
+        snap = {"providers": self.p}
+        self.assertEqual(radar.pick_chair(snap)["chair"], "agy")
+        self.p["agy"]["weekly_used_pct"] = 90.1
+        self.p["codex"]["five_hour_used_pct"] = 79
+        self.assertEqual(radar.pick_chair(snap)["chair"], "claude")
+
+    def test_research_command(self):
+        import orchestrator as orch
+        from argparse import Namespace
+        from unittest.mock import patch
+        args = Namespace(prompt=["research public libraries"], role="research",
+                         ai="auto", readonly=False, sensitive=False, fallback=False, lane="test")
+        with (
+            patch.object(orch.usage_radar, "collect_snapshot", return_value={"providers": self.p}),
+            patch.object(orch.usage_radar, "record_dispatch"),
+            patch.object(orch, "_inject_lessons", return_value="unrelated context"),
+            patch.object(orch, "load_orch", return_value={}),
+            patch.object(orch, "save_orch"),
+            patch.object(orch, "_record_outcome"),
+            patch.object(orch.subprocess, "run") as worker,
+        ):
+            worker.return_value.returncode = 0
+            worker.return_value.stdout = worker.return_value.stderr = ""
+            self.assertEqual(orch.cmd_run(args), 0)
+            cmd = worker.call_args.args[0]
+            self.assertEqual(cmd[0], "agy")
+            self.assertIn("gemini-4-neon-low", cmd)
+            self.assertIn("plan", cmd)
+            self.assertNotIn("unrelated context", cmd[2])
+            self.assertNotIn("GEMINI_API_KEY", worker.call_args.kwargs["env"])
+            worker.reset_mock()
+            worker.return_value.returncode = 1
+            self.assertEqual(orch.cmd_run(args), 1)
+            self.assertEqual(worker.call_count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

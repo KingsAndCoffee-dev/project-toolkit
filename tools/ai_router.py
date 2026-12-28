@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AI ROUTER: route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex.
 
-CONTACTS: nothing. Pure local deterministic routing (0 cloud tokens).
+CONTACTS: usage_radar probes agy, codex-usage and local actuator. route_task stays offline.
 
     python3 tools/ai_router.py --task "refactor auth across 5 files"
     python3 tools/ai_router.py --task "analyze YouTube tutorial" --json
@@ -26,9 +26,16 @@ import sys
 
 SENSITIVE_RE = re.compile(
     r"\b(ssn|social security|medicare|ssdi|bank|routing|account number|invoice|tax|payroll|"
-    r"customer|benefits?|salary|diagnosis|email|gmail|outlook|password|secret|token|billing|payment|money)\b",
+    r"customers?|clients?|private|confidential|mail|emails?|invoices?|taxes|financial|pii|benefits?|salary|diagnosis|email|gmail|outlook|password|secret|token|billing|payment|money)\b",
     re.IGNORECASE,
 )
+
+LOCAL_EDIT = re.compile(
+    r"^(?:please )?(?:rename (?:one |a |the )?file|list files|count lines|"
+    r"show (?:the )?git diff|format (?:one |a |the )?file)\b", re.I)
+RESEARCH = re.compile(r"\b(research|fact[- ]?check|verify sources|literature review)\b", re.I)
+BACKGROUND = re.compile(r"\b(background monitoring|monitor public|grok bot|sarge|overnight monitoring)\b", re.I)
+
 
 TIER0_RE = re.compile(
     r"\b(git status|lint|ruff|gate|tree_check|graphify|doctor|format|status|check links|"
@@ -43,8 +50,8 @@ TIER1_RE = re.compile(
 )
 
 TIER3_RE = re.compile(
-    r"\b(image batch|chatgpt|codex|dall-e|gpt|unit test|test suite|second opinion|"
-    r"scoped|pr review|scaffold|benchmark|routing|state machine|backend contract|endpoint)\b",
+    r"\b(image batch|chatgpt|codex|dall-e|gpt|unit tests?|test suites?|second opinion|"
+    r"scoped|pr review|scaffold|benchmark|routing|state machines?|backend contracts?|endpoints?)\b",
     re.IGNORECASE,
 )
 
@@ -73,8 +80,8 @@ TIERS = {
         "fallback": "tier2-claude",
     },
     "tier1-gemini": {
-        "name": "Tier 1: Gemini (Antigravity / gemini CLI)",
-        "cli": "gemini -p \"<task>\"  # or Antigravity / ~/bin/gemini-research",
+        "name": "Tier 1: Gemini via Antigravity",
+        "cli": "ai-dispatch run --lane public --role research --readonly -- \"<task>\"",
         "cost": "Gemini subscription / free tier (non-sensitive only)",
         "fallback": "tier2-claude",
     },
@@ -91,7 +98,7 @@ TIERS = {
         "fallback": "tier2-claude",
     },
     "sarge-grok": {
-        "name": "Sarge Grok Bot (Bash / Commit / Push Executor)",
+        "name": "Sarge Grok Bot (manual monitoring and approved execution)",
         "cli": "# Hand off one verified bash/commit/push block to Grok Bot (run on Stephen's OK)",
         "cost": "Grok subscription / Sarge executor",
         "fallback": "tier0-local",
@@ -137,7 +144,7 @@ def _select_topology(tier: str, files: int = 0, diff_lines: int = 0, risk: str =
     """Choose execution density: local (0-token), single (1 AI), or parallel (specialists + review)."""
     if tier == "tier0-local":
         return "local"
-    if risk == "high" or files >= 5 or diff_lines >= 250:
+    if risk == "high" or (risk != "low" and (files >= 5 or diff_lines >= 250)):
         return "parallel"
     return "single"
 
@@ -164,7 +171,7 @@ def _scoreboard_suggestion(task_type: str | None, sensitive: bool, db_path=None)
         if row.get("pass_rate", 0.0) < 0.8:
             continue
         ai = str(row.get("ai", "")).lower()
-        if sensitive and ai == "gemini":
+        if sensitive and ai in ("gemini", "agy"):
             continue
         mapped = ai_to_tier.get(ai)
         if mapped:
@@ -185,14 +192,17 @@ def route_task(
     scoreboard_db=None,
 ) -> dict[str, object]:
     """Return routing decision dict for a task description."""
-    is_sensitive = sensitive or bool(SENSITIVE_RE.search(task))
+    import answer_cache
+    is_sensitive = sensitive or answer_cache.sensitive(task) or bool(SENSITIVE_RE.search(task))
+    local = TIER0_RE.search(task) or LOCAL_EDIT.search(task.strip())
     reasons: list[str] = []
     forced_tier = _resolve_single_ai(single_ai, available)
 
     if forced_tier:
-        tier = "tier0-local" if TIER0_RE.search(task) else forced_tier
+        tier = "tier0-local" if local else forced_tier
         if tier == "tier1-gemini" and is_sensitive:
-            reasons.append("Single-AI mode (gemini) with sensitive data: keep off free Gemini API; handle locally.")
+            tier = "tier0-local"
+            reasons.append("Sensitive Gemini request blocked. Handle locally.")
         else:
             reasons.append(f"Single-AI mode active ({tier}); multi-AI routing is optional.")
         info = TIERS[tier]
@@ -210,10 +220,13 @@ def route_task(
             "reasons": reasons,
         }
 
-    if SHELL_GIT_RE.search(task):
+    if BACKGROUND.search(task) and not is_sensitive:
+        tier = "sarge-grok"
+        reasons.append("Hand off public monitoring to Grok Bot with approval.")
+    elif SHELL_GIT_RE.search(task) and not is_sensitive:
         tier = "sarge-grok"
         reasons.append("Bash/commit/push execution is handled by Sarge Grok Bot on Stephen's OK.")
-    elif TIER0_RE.search(task):
+    elif local:
         tier = "tier0-local"
         reasons.append("Deterministic check/status/gate fits local 0-token tools.")
     elif LLM_TRAINING_RE.search(task):
@@ -226,7 +239,7 @@ def route_task(
         else:
             tier = "tier2-claude"
             reasons.append("Sensitive/private data detected: blocked free Gemini API; routed to Claude Code subscription.")
-    elif TIER1_RE.search(task):
+    elif RESEARCH.search(task) or TIER1_RE.search(task):
         tier = "tier1-gemini"
         reasons.append("Multimodal/UI/video/research/planning fits Gemini.")
     elif TIER3_RE.search(task):
@@ -254,6 +267,10 @@ def route_task(
     rev_primary, rev_alt = CROSS_REVIEW[author_key]
     if LLM_TRAINING_RE.search(task) and rev_primary == "tier2-claude":
         rev_primary, rev_alt = rev_alt, "tier3-codex"
+    if topology != "parallel":
+        rev_primary = rev_alt = "tier0-local"
+    elif is_sensitive:
+        rev_alt = "tier0-local"
     return {
         "tier": tier,
         "topology": topology,
@@ -283,10 +300,46 @@ def route_review(author: str, sensitive: bool = False) -> dict[str, object]:
         "tier": primary,
         "name": info["name"],
         "cli": info["cli"],
-        "fallback": alt,
+        "fallback": "tier0-local" if sensitive else alt,
         "sensitive": sensitive,
         "reasons": [f"Cross-model rule: '{key}' wrote the code, so '{primary}' reviews it."],
     }
+
+
+def workers(task, route, snap, role="", allowed=None):
+    """Balance eligible workers. An empty list means wait or hand off."""
+    import usage_radar as radar
+    tier = route["tier"]
+    if tier == "tier0-local":
+        return ["local"]
+    if tier == "sarge-grok":
+        return []
+    private = route["sensitive"]
+    research = role == "research" or RESEARCH.search(task)
+    if research and not private:
+        order = ["agy", "claude", "codex"]
+    elif tier == "tier1-gemini":
+        order = ["agy", "claude", "codex"]
+    elif tier == "tier3-codex":
+        order = ["codex", "claude", "agy"]
+    else:
+        order = ["claude", "codex", "agy"]
+    if LLM_TRAINING_RE.search(task):
+        order = [x for x in order if x != "claude"]
+    if re.search(r"\bimage batch(?:es)?\b", task, re.I):
+        order = ["codex"]
+    if allowed is not None:
+        engines = {"agy" if x == "gemini" else x for x in allowed}
+        order = [x for x in order if x in engines]
+    ranked = []
+    for i, name in enumerate(order):
+        if private and name in ("agy", "gemini"):
+            continue
+        if not radar.eligible(snap, name):
+            continue
+        load = radar.weighted_load(snap["providers"][name])
+        ranked.append((load + i * 0.20, name))
+    return [name for _, name in sorted(ranked)]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -298,7 +351,7 @@ def main(argv: list[str] | None = None) -> int:
         import orchestrator
         return orchestrator.main(raw_argv)
 
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog="Subcommands: chair, run, handoff. See ai-dispatch run --help.")
     parser.add_argument("--task", help="Task description to route")
     parser.add_argument("--sensitive", action="store_true", help="Keep off free Gemini API (money/mail/customer/PII)")
     parser.add_argument("--review", action="store_true", help="Pick a cross-model reviewer")
@@ -342,27 +395,53 @@ def main(argv: list[str] | None = None) -> int:
     else:
         parser.error("Provide --task \"...\", --review --author <ai>, or subcommand: chair|run|handoff")
 
-    # Consult usage_radar when not in single-AI mode to flag throttled/cooldown providers
-    if not result.get("single_ai") and result.get("tier") in ("tier1-gemini", "tier2-claude", "tier3-codex"):
-        try:
-            from pathlib import Path
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
-            import usage_radar
-            snap = usage_radar.collect_snapshot()
-            tier_map = {"tier1-gemini": "agy", "tier2-claude": "claude", "tier3-codex": "codex"}
-            prov = tier_map.get(result["tier"])
-            pinfo = snap["providers"].get(prov, {})
-            if pinfo.get("status") in ("cooldown", "throttled", "error"):
-                pick = usage_radar.pick_chair(snap, sensitive=args.sensitive)
-                result["reasons"].append(f"Usage radar: {prov} is {pinfo['status']}; recommended chair is {pick['chair']}.")
-        except Exception:
-            pass
-
+    if args.task and result["tier"] == "tier0-local":
+        result["worker"] = "local"
+    if args.review and not args.single_ai:
+        import usage_radar
+        snap = usage_radar.collect_snapshot()
+        author = {"chatgpt": "codex", "gemini": "agy"}.get(args.author.lower(), args.author.lower())
+        ranked = usage_radar.pick_chair(snap, sensitive=args.sensitive)["eligible"]
+        choices = [ai for ai in ranked if ai != author]
+        result["worker"] = choices[0] if choices else None
+        result["cli"] = (
+            f'ai-dispatch run --ai {choices[0]} --lane audit --role review --readonly '
+            + ("--sensitive " if args.sensitive else "") + '-- "<review task>"'
+            if choices else "Wait for an independent reviewer."
+        )
+    if args.task and not args.review and result["tier"] != "tier0-local":
+        import usage_radar
+        snap = usage_radar.collect_snapshot()
+        allowed = [x.strip() for x in args.available.split(",")] if args.available else None
+        if result.get("single_ai"):
+            allowed = [result["tier"].split("-")[-1]]
+        choices = workers(args.task, result, snap, allowed=allowed)
+        if result["tier"] == "sarge-grok":
+            result["worker"] = "manual-grok"
+            detail = snap["providers"]["grok"]["status"]
+            result["cli"] = "Manual Grok Bot handoff. Confirm quota and approval first."
+            result["reasons"].append("Grok meter: " + detail)
+        else:
+            result["eligible_workers"] = choices
+            result["worker"] = choices[0] if choices else None
+            result["quota_status"] = {k: v.get("status") for k, v in snap["providers"].items()}
+            if choices:
+                role = "research --readonly" if RESEARCH.search(args.task) else "build"
+                flags = " --sensitive" if result["sensitive"] else ""
+                if allowed:
+                    flags += " --ai " + choices[0]
+                result["cli"] = f'ai-dispatch run --lane task --role {role}{flags} -- "<task>"'
+                result["reasons"].append("Usage-adjusted worker: " + choices[0])
+            else:
+                result["cli"] = "Wait for quota or use local tools."
+                result["reasons"].append("No eligible worker.")
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
 
-    print(f"Route     : {result['name']} [{result['tier']}]")
+    if "worker" in result:
+        print("Live worker:", result["worker"] or "wait")
+    print(f"Task fit  : {result['name']} [{result['tier']}]")
     if "topology" in result:
         print(f"Topology  : {result['topology']}")
     print(f"Run       : {result['cli']}")

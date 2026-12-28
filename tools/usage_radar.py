@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime
 import shutil
 import subprocess
 import time
@@ -71,6 +72,8 @@ def probe_agy() -> dict:
                 "reset_weekly": w_wk.get("reset_time"),
             }
         gem = pools.get("gemini", {})
+        if not gem or not any((gem["reset_5h"], gem["reset_weekly"])):
+            return {"provider": "agy", "installed": True, "status": "error"}
         return {
             "provider": "agy",
             "installed": True,
@@ -107,7 +110,11 @@ def probe_grok() -> dict:
         return {"provider": "grok", "installed": False, "status": "unknown"}
     try:
         d = json.loads(GROK_PATH.read_text(encoding="utf-8"))
-        return {"provider": "grok", "installed": True, "data": d, "status": "ok"}
+        age = time.time() - datetime.fromisoformat(d["fetchedAt"]).timestamp()
+        if not 0 <= age <= 3600:
+            return {"provider": "grok", "installed": True, "status": "stale"}
+        return {"provider": "grok", "installed": True, "status": "ok",
+                "weekly_used_pct": float(d["percentUsed"])}
     except Exception as e:
         return {"provider": "grok", "installed": True, "status": "error", "error": str(e)}
 
@@ -141,11 +148,13 @@ def collect_snapshot() -> dict:
         "agy": probe_agy(),
         "codex": probe_codex(),
         "claude": probe_cli_with_state("claude", state),
-        "gemini": probe_cli_with_state("gemini", state),
+        "gemini": {"provider": "gemini", "installed": False, "status": "use-agy"},
         "grok": probe_grok(),
         "local": probe_local(),
     }
+    counts = recent_counts()
     for name, p in providers.items():
+        p["recent_jobs"] = counts.get(name, 0)
         cd = _active_cooldown(state, name)
         if cd:
             p["cooldown"] = cd
@@ -158,21 +167,56 @@ def collect_snapshot() -> dict:
     return {"timestamp": int(time.time()), "thresholds": {"five_hour_pct": MAX_5H_PCT, "weekly_pct": MAX_WEEK_PCT}, "providers": providers}
 
 
+def record_dispatch(name):
+    """Append only provider and time. Cross-project counts smooth short bursts."""
+    if name == "local":
+        return
+    folder = STATE_PATH.parent
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "dispatch-load.log").open("a") as stream:
+        stream.write(f"{int(time.time())} {name}\n")
+def recent_counts():
+    path = STATE_PATH.parent / "dispatch-load.log"
+    counts = {}
+    try:
+        with path.open("rb") as stream:
+            stream.seek(max(0, path.stat().st_size - 8192))
+            for line in stream.read().decode(errors="ignore").splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[0].isdigit() and 0 <= time.time() - int(parts[0]) < 3600:
+                    counts[parts[1]] = counts.get(parts[1], 0) + 1
+    except OSError:
+        pass
+    return counts
+def pressure(p):
+    """Fraction of the tighter quota budget. Unknown meters start halfway."""
+    short = p.get("five_hour_used_pct")
+    week = p.get("weekly_used_pct")
+    measured = [value / limit for value, limit in
+                ((short, MAX_5H_PCT), (week, MAX_WEEK_PCT)) if value is not None]
+    return max(measured, default=0.5)
+
+
+def weighted_load(p):
+    return pressure(p) + min(0.45, 0.12 * p.get("recent_jobs", 0))
+def eligible(snap, name):
+    p = snap.get("providers", {}).get(name, {})
+    return p.get("installed") and p.get("status") in ("ok", "warn") and pressure(p) < 1
+
+
 def pick_chair(snap: dict, sensitive: bool = False) -> dict:
     providers = snap["providers"]
     ranked = []
     for name in CHAIR_ORDER:
         p = providers.get(name, {})
-        if not p.get("installed"):
+        if not eligible(snap, name):
             continue
-        if p.get("status") in ("cooldown", "throttled", "error", "unavailable"):
+        if sensitive and name in ("gemini", "agy"):
             continue
-        if sensitive and name == "gemini":
+        # Gemini CLI is a research worker, not a general coordinator.
+        if name == "gemini":
             continue
-        p5 = p.get("five_hour_used_pct")
-        pw = p.get("weekly_used_pct")
-        # Live-metered providers with plenty of headroom sort ahead of un-metered CLIs
-        score = (p5 if p5 is not None else 45.0) + (pw * 0.25 if pw is not None else 10.0)
+        score = weighted_load(p) - (0.10 if name == "agy" else 0)
         ranked.append((score, name, p))
     ranked.sort(key=lambda x: x[0])
     chosen = ranked[0][1] if ranked else "local"
