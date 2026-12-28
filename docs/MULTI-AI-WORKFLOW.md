@@ -41,7 +41,7 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 8. **Gate & Push (`safe_push.py` + `round_table.py`):**
    - Run `python3 ~/Developer/project-toolkit/tools/safe_push.py`.
    - `ROUND-TABLE.md` allows direct push to `main` for small, safe diffs (`<=10` files, `<=300` lines, no protected files).
-   - **Starside PR-Only Policy:** `starside-app`, `starside-ops`, `starside-website`, and `just-move-it` hold all direct pushes (`- hold: *`); every change goes through a Pull Request approved by Stephen or Trever.
+   - **PR-Only Locked Repos:** Repos that require review hold all direct pushes (`- hold: *`); every change goes through a Pull Request approved by a maintainer.
    - Larger or protected changes return `HOLD` and prompt for a branch + PR (`gh pr create --fill`).
 9. **GitHub CI & Shared Work:**
    - Repos call `KingsAndCoffee-dev/project-toolkit/.github/workflows/reusable-gate.yml@main` (`toolkit-gate.yml`).
