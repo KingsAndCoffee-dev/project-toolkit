@@ -25,3 +25,5 @@ Never pass `--approve` without explicit user OK. If `icm-actuator` is absent, us
 ```bash
 python3 tools/orchestrator.py
 ```
+
+Check enriched prompts before Gemini dispatch. Keep sensitive runs out of lessons.

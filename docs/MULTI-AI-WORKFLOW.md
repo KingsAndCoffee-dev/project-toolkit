@@ -1,6 +1,6 @@
 # Multi-AI Local + GitHub Workflow
 
-One shared control plane across **Local (0 tokens)**, **Gemini**, **Claude**, and **ChatGPT/Codex** subscriptions.
+One shared control plane across **Local (0 tokens)**, **Gemini**, **Claude**, **ChatGPT/Codex**, and **Grok** subscriptions.
 
 ## 0. Single-AI & Local-Only Mode (Multi-AI Optional)
 
@@ -14,9 +14,9 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | Tier | Engine | Cost / Quota | Use For | Avoid / Guardrail |
 |---|---|---|---|---|
 | **Tier 0** | `icm-actuator` (`:9931`) + Royal Roast | \$0, 0 cloud tokens | `git status`, `gate.py`, `graphify`, `ruff`, `secret_scan`, `workflow-doctor` | Never pass `--approve` without Stephen's OK |
-| **Tier 1** | **Gemini** (Antigravity / `gemini` CLI) | Gemini subscription / free tier | Wide-context exploration, video/YouTube (`gemini-watch`), UI/design, web research, planning | **No money, mail, customer, or benefits data on free API** (`--sensitive` blocks it) |
+| **Tier 1** | **Gemini** (Antigravity CLI) | Google AI Pro shared quota | Wide-context exploration, video/YouTube (`gemini-watch`), UI/design, web research, planning | **No money, mail, customer, or benefits data on free API** (`--sensitive` blocks it) |
 | **Tier 2** | **Claude** (`claude` CLI) | Claude subscription | Multi-file refactors, deep debugging, Rust/Tauri/FastAPI, hook-guarded edits | **Never use an Anthropic API key** |
-| **Tier 3** | **ChatGPT / Codex** (`codex` CLI) | ChatGPT subscription | Scoped features/tests, cross-AI review, image batches (check `~/bin/codex-usage`, stop at 70%) | `codex-azure` is burst overflow only until Jan 5, 2027 |
+| **Tier 3** | **ChatGPT / Codex** (`codex` CLI) | ChatGPT subscription | Scoped features/tests, cross-AI review, image batches (check `~/bin/codex-usage`, stop at 70%) | No paid overflow |
 
 ### Headless by default
 
@@ -28,14 +28,23 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 ## 2. Daily Flow (Local -> GitHub)
 
 1. **Preflight (0 tokens):** Run `~/bin/workflow-doctor` (or `~/bin/icm-actuator run "<task>"`).
-2. **Route:** Run `~/bin/ai-dispatch --task "<what you need>"` to pick the cheapest capable tier.
+2. **Route:** Run `~/bin/ai-dispatch --task "<what you need>"` with a sanitized task. Follow the live worker over the static tier.
+
+   Use one worker for ordinary tasks. Recheck between phases.
+   Rank by task fit, tighter quota window and dispatches during the past hour.
+   Reserve workers at 70% five-hour or 85% weekly usage.
+   Unmetered workers start halfway through the routing budget.
+   Gemini public research uses Antigravity with `--role research --readonly`.
+   Grok handles public monitoring manually. Check quota before handing off.
+   Retry read-only jobs twice at most. Inspect writes before retrying.
+   Only dispatched jobs count toward local load. Verify outputs with project tests.
 3. **Map before reading:** Query `graphify-out/graph.json` (`~/bin/graphify-all --hook` if stale).
 4. **Handoff (<300 tokens):** When switching AIs, generate `_shared/handoff.md`:
    ```bash
    python3 ~/Developer/project-toolkit/tools/handoff_note.py \
      --root . --from gemini --to claude --next "Implement fix" --compact --out _shared/handoff.md
    ```
-5. **Cross-Model Review:** Before merging non-trivial work, run `~/bin/ai-dispatch --review --author <ai>` — the reviewer must differ from the author.
+5. **Cross-Model Review:** For complex or high-risk changes, run `~/bin/ai-dispatch --review --author <ai>` — the reviewer must differ from the author.
 6. **Design Folder Evolution:** Any UI or visual change must update `~/Developer/design/profiles/<project>/PROFILE.md` alongside the code.
 7. **Sarge Grok Bot (Bash / Commit / Push Executor):** Coding AIs prepare one verified bash/commit/push block and hand it to **Sarge Grok Bot** (never auto-pushing without Stephen's OK).
 8. **Gate & Push (`safe_push.py` + `round_table.py`):**
@@ -53,7 +62,7 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 |---|---|---|
 | **Principal Engineer** | Tier 2 Claude (general) / Tier 3 Codex (scoped) | Multi-file architecture, Rust/Tauri/Swift/TypeScript, tests |
 | **AI/ML & Loop-Learning Lead** | Tier 1 Gemini + Tier 0 Local + Tier 3 Codex (**never Claude**) | GGUF, `mlx-lm` LoRA, Shepard, golden-set evals |
-| **UI / Design Director** | Tier 1 Gemini + `~/Developer/design/profiles/` | Visual polish, no-pills compliance, design profile updates |
+| **UI / Design Director** | Tier 2 Claude + `~/Developer/design/profiles/` | Visual polish, no-pills compliance, design profile updates |
 | **CMO / Marketing Head** | Tier 1 Gemini + Tier 3 ChatGPT | Commercial storyboards, positioning, 12-month distribution |
 | **QA & Security Warden** | Tier 0 Local (`gate.py`, `secret_scan`, `ui_check`) | Pre-commit gates, Cross-Model Review |
 | **Ops / Shell / Push Lead** | **Sarge Grok Bot** | Runs verified bash blocks, commits, pushes, and notifies Stephen |

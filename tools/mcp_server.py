@@ -33,6 +33,8 @@ import subprocess
 
 import activity
 import answer_cache
+import context_index
+import context_pack
 import gaps
 import library
 import lookup_hook
@@ -74,6 +76,33 @@ TOOLS = [
          "brief": {"type": "boolean", "description": "optional concise output (status + result only)"},
          "caller": {"type": "string", "description": "optional AI caller label (default: mcp)"},
          "max_steps": {"type": "integer", "description": "for loop only, 1..6 (default 4)"}},
+         "required": ["action"]}},
+    {"name": "toolkit_context", "description": "Search or pack local cross-repo context (AGENTS.md, CONTEXT.md, icm/, docs, and graphify code symbols) from ~/.cache/context-index.db in milliseconds. Free and offline.",
+     "inputSchema": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["search", "pack", "status"], "description": "status checks index stats, search returns exact file:line hits, pack returns a line-sliced Markdown packet"},
+         "query": {"type": "string", "description": "search query (required for search and pack)"},
+         "repo": {"type": "string", "description": "optional repo name filter"},
+         "kind": {"type": "string", "enum": ["doc", "symbol"], "description": "optional filter for docs vs code symbols"},
+         "limit": {"type": "integer", "description": "max hits (1..20, default 8)"},
+         "max_bytes": {"type": "integer", "description": "max packet bytes for pack (1000..15000, default 12000)"}},
+         "required": ["action"]}},
+    {"name": "toolkit_route", "description": "Route a task to the right AI tier and execution topology (local, single, or parallel) using ai_router.py and local scoreboard history. Free and offline.",
+     "inputSchema": {"type": "object", "properties": {
+         "task": {"type": "string", "description": "task description"},
+         "sensitive": {"type": "boolean", "description": "true if task touches money, mail, customer, or PII"},
+         "files": {"type": "integer", "description": "estimated number of files touched"},
+         "diff_lines": {"type": "integer", "description": "estimated diff lines"},
+         "risk": {"type": "string", "enum": ["low", "normal", "high"], "description": "risk level"},
+         "task_type": {"type": "string", "description": "optional category for scoreboard lookup"}},
+         "required": ["task"]}},
+    {"name": "toolkit_radar", "description": "Return live multi-AI quota status and recommended Orchestrator chair from usage_radar.py.",
+     "inputSchema": {"type": "object", "properties": {
+         "sensitive": {"type": "boolean", "description": "exclude free Gemini when true"}}}},
+    {"name": "toolkit_lessons", "description": "Query past failure/fix lessons or list 3x-repeated verified workflows eligible to become 0-token Royal Roast scripts.",
+     "inputSchema": {"type": "object", "properties": {
+         "action": {"type": "string", "enum": ["find", "candidates"], "description": "find searches past lessons; candidates lists repeated workflows"},
+         "query": {"type": "string", "description": "search query for action=find"},
+         "limit": {"type": "integer", "description": "max results (1..10, default 3)"}},
          "required": ["action"]}},
 ]
 
@@ -177,6 +206,89 @@ def call(name: str, args: dict, root: Path) -> tuple[str, bool]:
             return "icm-actuator timed out after 20s.", True
         out = (proc.stdout or proc.stderr or "").strip()
         return (out or f"exit {proc.returncode}")[:MAX_OUT], proc.returncode not in (0, 2)
+    if name == "toolkit_context":
+        act = str(args.get("action", "status"))
+        db_path = context_index.DEFAULT_DB
+        if act == "status":
+            st = context_index.index_status(db_path)
+            if not st["exists"]:
+                return f"Index not built yet ({st['db_path']}). Run: context-index build", False
+            kb = st["size_bytes"] // 1024
+            return (
+                f"DB: {st['db_path']} ({kb} KB) | repos={st['repos']} | "
+                f"doc_chunks={st['doc_chunks']} | symbols={st['symbols']} | last_build={st['last_build']}"
+            ), False
+        query = str(args.get("query", "")).strip()[:300]
+        if not query:
+            return f"query is required for action '{act}'.", True
+        repo = str(args.get("repo")).strip()[:80] if args.get("repo") else None
+        kind = str(args.get("kind")) if args.get("kind") in ("doc", "symbol") else None
+        raw_limit = args.get("limit", 8)
+        limit = max(1, min(20, raw_limit if isinstance(raw_limit, int) else 8))
+        if act == "search":
+            if not db_path.is_file():
+                return f"Index missing at {db_path}. Run: context-index build", True
+            hits = context_index.search_index(query, db_path=db_path, repo=repo, kind=kind, limit=limit)
+            if not hits:
+                return "No matches.", False
+            lines = [
+                f"{h['repo']} | {context_index._display_path(h['path'])}:L{h['start_line']}-L{h['end_line']} | [{h['kind']}] {h['title']} — {h['snippet']}"
+                for h in hits
+            ]
+            return "\n".join(lines)[:MAX_OUT], False
+        if act == "pack":
+            raw_bytes = args.get("max_bytes", 12000)
+            max_bytes = max(1000, min(15000, raw_bytes if isinstance(raw_bytes, int) else 12000))
+            code, text = context_pack.pack_query(
+                query, db_path=db_path, repo=repo, kind=kind, max_bytes=max_bytes, limit=limit
+            )
+            return text[:MAX_OUT], code != 0
+        return "action must be status, search, or pack.", True
+    if name == "toolkit_route":
+        import ai_router
+        task = str(args.get("task", "")).strip()[:500]
+        if not task:
+            return "task is required.", True
+        risk = str(args.get("risk", "normal"))
+        if risk not in ("low", "normal", "high"):
+            risk = "normal"
+        files = args.get("files", 0)
+        diff_lines = args.get("diff_lines", 0)
+        res = ai_router.route_task(
+            task,
+            sensitive=bool(args.get("sensitive", False)),
+            files=files if isinstance(files, int) else 0,
+            diff_lines=diff_lines if isinstance(diff_lines, int) else 0,
+            risk=risk,
+            task_type=str(args.get("task_type")).strip()[:60] if args.get("task_type") else None,
+            scoreboard_db=root / ".toolkit" / "scoreboard.db",
+        )
+        return json.dumps(res, indent=2)[:MAX_OUT], False
+    if name == "toolkit_radar":
+        import usage_radar
+        snap = usage_radar.collect_snapshot()
+        pick = usage_radar.pick_chair(snap, sensitive=bool(args.get("sensitive", False)))
+        return json.dumps({"recommended_chair": pick["chair"], "eligible": pick["eligible"], "providers": snap["providers"]}, indent=2)[:MAX_OUT], False
+    if name == "toolkit_lessons":
+        import lessons
+        act = str(args.get("action", "find"))
+        lp = root / ".toolkit" / "lessons.jsonl"
+        if act == "candidates":
+            cands = lessons.script_candidates(path=lp, min_count=3)
+            if not cands:
+                return "No 3x-repeated workflow candidates yet.", False
+            return json.dumps(cands, indent=2)[:MAX_OUT], False
+        if act == "find":
+            query = str(args.get("query", "")).strip()[:300]
+            if not query:
+                return "query is required for action 'find'.", True
+            raw_limit = args.get("limit", 3)
+            limit = max(1, min(10, raw_limit if isinstance(raw_limit, int) else 3))
+            hits = lessons.find_lessons(query, path=lp, limit=limit)
+            if not hits:
+                return "No matching lessons.", False
+            return json.dumps(hits, indent=2)[:MAX_OUT], False
+        return "action must be find or candidates.", True
     return f"Unknown tool {name}.", True
 
 
