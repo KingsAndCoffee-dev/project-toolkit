@@ -1,0 +1,17 @@
+{
+  "name": "grilling",
+  "kind": "skill",
+  "source": "written for this toolkit",
+  "commit": "local",
+  "retrieved": "2026-12-25",
+  "licence": "MIT",
+  "summary": "use before building: question the plan until the weak points are settled",
+  "tags": [
+    "plan",
+    "question",
+    "design",
+    "review",
+    "requirements"
+  ],
+  "excluded": ""
+}

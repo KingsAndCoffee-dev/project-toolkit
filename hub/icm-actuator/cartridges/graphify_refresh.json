@@ -1,0 +1,15 @@
+{
+  "name": "graphify_refresh",
+  "summary": "Refresh local project graphify maps with the toolkit's graphify_all.py.",
+  "executor": "template_cmd",
+  "risk": "confirm",
+  "keywords": ["graphify", "map", "graph", "refresh", "index", "codebase", "hook"],
+  "command_template": ["python", "~/Downloads/project-toolkit-main/tools/graphify_all.py", "--hook"],
+  "args": {
+    "cwd": {
+      "type": "string",
+      "description": "Optional project working directory.",
+      "default": "."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "file_read",
+  "summary": "Read text lines from a local file safely.",
+  "executor": "file_read",
+  "risk": "safe",
+  "keywords": ["read", "cat", "open", "view", "inspect", "file", "text", "content"],
+  "args": {
+    "path": {
+      "type": "string",
+      "description": "File path to read.",
+      "required": true
+    },
+    "max_lines": {
+      "type": "integer",
+      "description": "Maximum lines to read.",
+      "default": 120
+    }
+  }
+}

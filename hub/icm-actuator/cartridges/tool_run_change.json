@@ -1,0 +1,35 @@
+{
+  "name": "tool_run_change",
+  "summary": "Run a toolkit or auto-made tool that writes, sends or deletes.",
+  "executor": "template_cmd",
+  "risk": "confirm",
+  "keywords": [
+    "toolbox"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/toolbox.py",
+    "run",
+    "--changes",
+    "{name}",
+    "{args}"
+  ],
+  "args": {
+    "name": {
+      "type": "string",
+      "description": "Tool name, as tool_search gives it.",
+      "required": true
+    },
+    "args": {
+      "type": "string",
+      "description": "The tool's own arguments, as one line.",
+      "default": ""
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Project directory.",
+      "default": ".",
+      "required": true
+    }
+  }
+}

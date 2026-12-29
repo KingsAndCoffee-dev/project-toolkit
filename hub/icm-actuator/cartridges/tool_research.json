@@ -1,0 +1,32 @@
+{
+  "name": "tool_research",
+  "summary": "Research via the DSM: web search, then Codex and Antigravity (with approval) when under 25 sources.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "research",
+  "keywords": [
+    "research",
+    "internet",
+    "online",
+    "web",
+    "github",
+    "library",
+    "component",
+    "font",
+    "shader",
+    "asset"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/../orchestrator/run.py",
+    "research",
+    "{query}"
+  ],
+  "args": {
+    "query": {
+      "type": "string",
+      "description": "Two to five generic keywords. Private words are dropped.",
+      "required": true
+    }
+  }
+}

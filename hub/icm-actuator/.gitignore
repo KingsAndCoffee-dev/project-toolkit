@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+models/*.gguf
+models/fused-icm-nano/
+adapters/
+llama-bin/
+.venv-mlx/
+data/flywheel/*.jsonl
+data/distill/*.jsonl
+data/distill_domains/
+data/benchmarks/
+cartridges/toolkit/
+graphify-out/
+.DS_Store

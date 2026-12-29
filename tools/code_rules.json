@@ -1,0 +1,18 @@
+{
+  "rules": [
+    ["eval-exec", "py js", "runs built text as code", "(?<![\\w.])(?:eval|exec)\\s*\\(|\\bnew Function\\s*\\("],
+    ["shell-true", "py", "command goes through a shell", "\\bshell\\s*=\\s*True\\b"],
+    ["os-shell", "py", "command goes through a shell", "\\bos\\.(?:system|popen)\\s*\\("],
+    ["js-shell", "js", "command goes through a shell", "\\bexecSync\\s*\\(|\\bshell\\s*:\\s*true\\b|child_process['\"]\\)\\.exec\\b"],
+    ["tls-off", "", "TLS certificate check switched off", "\\bverify\\s*=\\s*False\\b|_create_unverified_context|\\bCERT_NONE\\b|check_hostname\\s*=\\s*False|rejectUnauthorized\\s*:\\s*false|NODE_TLS_REJECT_UNAUTHORIZED\\W+0|\\bcurl\\s[^|\\n]*(?:\\s-k\\b|--insecure)"],
+    ["unsafe-load", "py", "loading this can run code", "\\bpickle\\.loads?\\s*\\(|\\byaml\\.load\\s*\\((?![^)\\n]*SafeLoader)|\\bmarshal\\.loads?\\s*\\("],
+    ["sql-built", "py js", "SQL built from text: pass values as parameters", "\\.execute(?:many|script)?\\s*\\(\\s*(?:f['\"]|['\"][^'\"\\n]*['\"]\\s*(?:%|\\+|\\.format))"],
+    ["delete-tree", "py js", "deletes a whole folder", "\\brmtree\\s*\\(|\\brm(?:Sync)?\\s*\\([^)\\n]*recursive\\s*:\\s*true"],
+    ["delete-file", "py js", "deletes a file", "\\bos\\.(?:remove|unlink)\\s*\\(|\\.unlink\\s*\\(|\\bunlinkSync\\s*\\("],
+    ["delete-shell", "", "forced recursive delete or history rewrite", "\\brm\\s+-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)\\b|Remove-Item\\b[^\\n]*-Recurse|\\bgit\\s+(?:reset\\s+--hard|clean\\s+-[a-z]*f|push\\b[^\\n]*(?:--force|\\s-f\\b))"],
+    ["delete-sql", "", "destroys database rows or tables", "(?i)\\b(?:drop\\s+(?:table|database)|truncate\\s+table)\\b|\\bdelete\\s+from\\s+\\w+\\s*(?:['\";]|$)"],
+    ["pipe-shell", "", "runs a download without reading it", "\\b(?:curl|wget|irm|iwr)\\b[^\\n|]*\\|\\s*(?:sudo\\s+)?(?:(?:ba|z)?sh|iex|python\\d?)\\b"],
+    ["raw-html", "js html", "text becomes live HTML (script injection)", "\\.(?:inner|outer)HTML\\s*\\+?=(?!=)|insertAdjacentHTML\\s*\\(|document\\.write\\s*\\(|dangerouslySetInnerHTML|\\bv-html\\b"],
+    ["hard-key", "", "key or password written into the code", ""]
+  ]
+}

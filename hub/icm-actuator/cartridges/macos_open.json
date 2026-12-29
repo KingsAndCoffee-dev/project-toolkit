@@ -1,0 +1,14 @@
+{
+  "name": "macos_open",
+  "summary": "Open a local app, folder, or URL on macOS.",
+  "executor": "macos_open",
+  "risk": "confirm",
+  "keywords": ["open", "launch", "app", "finder", "macos", "url", "browser"],
+  "args": {
+    "target": {
+      "type": "string",
+      "description": "File path, app name, or URL.",
+      "required": true
+    }
+  }
+}

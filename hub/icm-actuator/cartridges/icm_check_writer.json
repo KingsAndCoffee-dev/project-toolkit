@@ -1,0 +1,25 @@
+{
+  "name": "icm_check_writer",
+  "summary": "Write an ICM stage output/check.md status report.",
+  "executor": "icm_check",
+  "risk": "confirm",
+  "keywords": ["check.md", "check_writer", "stage_check", "icm_check", "status_pass"],
+  "args": {
+    "stage_dir": {
+      "type": "string",
+      "description": "Path to numbered ICM stage folder.",
+      "required": true
+    },
+    "status": {
+      "type": "string",
+      "description": "Stage verification outcome.",
+      "enum": ["pass", "fail", "needs_confirm"],
+      "required": true
+    },
+    "summary": {
+      "type": "string",
+      "description": "Short 15-word verification summary.",
+      "required": true
+    }
+  }
+}

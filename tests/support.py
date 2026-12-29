@@ -1,12 +1,17 @@
 """Shared helpers for the unit tests. Not a test file."""
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / "tools"
+# The search cache and catalogue are shared by the whole PC: tests get their own.
+os.environ.setdefault("TOOLKIT_SHARED_DIR", tempfile.mkdtemp(prefix="toolkit-test-shared-"))
+os.environ.setdefault("TOOLKIT_JUDGE", "0")  # no local model in tests
 GIT = ["-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
 
 

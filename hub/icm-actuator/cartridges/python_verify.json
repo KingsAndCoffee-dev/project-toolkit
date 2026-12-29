@@ -1,0 +1,20 @@
+{
+  "name": "python_verify",
+  "summary": "Run a project verify script or Python unittest suite.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": ["verify", "unittest", "tests", "suite", "pytest", "validate", "python"],
+  "command_template": ["python3", "{script}"],
+  "args": {
+    "script": {
+      "type": "string",
+      "description": "Relative path to verify script.",
+      "default": "scripts/verify_all.py"
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Project directory to verify.",
+      "required": true
+    }
+  }
+}

@@ -25,3 +25,7 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `tools/nano_actuator.py` | [guide](../../docs/tools/nano_actuator.md) |
 | `T70` | **Frame Grab** | *Video transcript and frames* | `tools/video_frames.py` | [guide](../../docs/tools/video_frames.md) |
 | `T78` | **Tool Guides** | *ICM actuator tool guides* | `tools/tool_guides.py` | [guide](../../docs/tools/tool_guides.md) |
+| `T95` | **Polite Fetch** | *Fetch with retry limits* | `tools/web_get.py` | [guide](../../docs/tools/web_get.md) |
+| `T96` | **Find Catalogue** | *Search internet finds* | `tools/catalogue.py` | [guide](../../docs/tools/catalogue.md) |
+| `T97` | **Tool First** | *Match tools per ask* | `tools/tool_first.py` | [guide](../../docs/tools/tool_first.md) |
+| `T98` | **Context File** | *Keep big prompt context* | `tools/context_file.py` | [guide](../../docs/tools/context_file.md) |

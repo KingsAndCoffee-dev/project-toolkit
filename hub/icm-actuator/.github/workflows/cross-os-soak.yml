@@ -1,0 +1,104 @@
+name: Cross-OS Strict Soak (Linux x2 + Windows x2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Strict live runs per job"
+        required: false
+        default: "1000"
+      workers:
+        description: "Concurrent warm server workers"
+        required: false
+        default: "4"
+
+jobs:
+  cross-os-soak:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-run1
+            os: ubuntu-latest
+          - label: linux-run2
+            os: ubuntu-latest
+          - label: windows-run1
+            os: windows-latest
+          - label: windows-run2
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout icm-actuator
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run full ICM unit test suite
+        run: python scripts/verify_all.py
+
+      - name: Download official llama.cpp b13405 (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p llama-bin
+          curl -fL "https://github.com/ggml-org/llama.cpp/releases/download/b13405/llama-b13405-bin-ubuntu-x64.tar.gz" -o llama.tar.gz
+          tar -xzf llama.tar.gz -C llama-bin
+          BIN_DIR="$(dirname "$(find llama-bin -type f -name 'llama-server' | head -n 1)")"
+          chmod +x "$BIN_DIR/llama-server"
+          echo "LLAMA_DIR=$PWD/$BIN_DIR" >> "$GITHUB_ENV"
+          LD_LIBRARY_PATH="$PWD/$BIN_DIR" "$PWD/$BIN_DIR/llama-server" --version
+          ls -lh "$BIN_DIR/llama-server"
+
+      - name: Download official llama.cpp b13405 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path llama-bin | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/ggml-org/llama.cpp/releases/download/b13405/llama-b13405-bin-win-cpu-x64.zip" -OutFile llama.zip
+          Expand-Archive -Path llama.zip -DestinationPath llama-bin -Force
+          Get-ChildItem -Path llama-bin -Recurse -Include "llama-server.exe","*.dll" | Where-Object { $_.DirectoryName -ne (Resolve-Path llama-bin).Path } | Copy-Item -Destination llama-bin -Force
+          Get-Item llama-bin/llama-server.exe
+
+      - name: Download nano GGUF model (optimal Qwen2.5-0.5B Q4 from param sweep)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p models
+          curl -fL -o models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+            https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf
+
+      - name: Run strict zero-FP live soak (${{ matrix.label }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN_PATH="${LLAMA_DIR:-$PWD/llama-bin}"
+          export LD_LIBRARY_PATH="$BIN_PATH:${LD_LIBRARY_PATH:-}"
+          export PATH="$BIN_PATH:$PATH"
+          RUNS="${{ github.event.inputs.runs || '250' }}"
+          WORKERS="${{ github.event.inputs.workers || '2' }}"
+          python scripts/run_soak.py \
+            --runs "$RUNS" \
+            --workers "$WORKERS" \
+            --top-k 2 \
+            --ctx 512 \
+            --min-score 3.0 \
+            --l1-model models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+            --l2-model "" \
+            --cpu-only \
+            --portable-only \
+            --tag "${{ matrix.label }}"
+
+      - name: Upload accumulated soak data
+        uses: actions/upload-artifact@v4
+        with:
+          name: soak-${{ matrix.label }}
+          path: |
+            data/benchmarks/latest_summary.json
+            data/benchmarks/soak_*.jsonl

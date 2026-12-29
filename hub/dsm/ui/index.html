@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSM Orchestrator</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/wizard.css">
+<nav class="rail" aria-label="Screens">
+  <div class="brand">DSM<small id="pill">Reading…</small></div>
+  <button data-app="home" aria-selected="true">Home</button>
+  <button data-app="new" aria-selected="false">New project</button>
+  <button data-app="chat" aria-selected="false">Chat</button>
+  <button data-app="live" aria-selected="false">Live</button>
+  <button data-app="map" aria-selected="false">Project map</button>
+  <button data-app="jobs" aria-selected="false">Jobs &amp; research</button>
+  <button data-app="orca" aria-selected="false">Agents</button>
+  <button data-app="screens" aria-selected="false">Orca screens</button>
+  <button data-app="toolkit" aria-selected="false">Toolkit</button>
+  <button data-app="tools" aria-selected="false">Tools</button>
+  <button data-app="pcs" aria-selected="false">PCs</button>
+  <button data-app="setup" aria-selected="false">Setup</button>
+  <button data-app="settings" aria-selected="false">Settings</button>
+  <button id="helpopen" type="button">How it works</button>
+  <div class="foot"><span class="live" id="live">connecting</span></div>
+</nav>
+<main>
+  <header class="top">
+    <form id="ask">
+      <textarea id="text" rows="1" placeholder="Ask for something: what changed in icm-actuator" aria-label="Request (Shift+Enter for a new line)" autocomplete="off" spellcheck="false"></textarea>
+      <button class="primary">Run</button>
+    </form>
+    <button id="palopen" type="button">Actions <kbd>Ctrl K</kbd></button>
+    <p id="note" role="status"></p>
+  </header>
+
+  <section class="screen" id="homeframe">
+    <section class="card" id="approvalbox"><h2>Waiting for you <span id="waitcount"></span></h2><div class="scroll" id="approvals"></div><button class="primary" id="allsearch" hidden>Approve all searches</button></section>
+    <section class="card pcsbox"><h2>Computers <button id="gpulimit" type="button" hidden></button></h2><div class="scroll" id="pcsmini"></div></section>
+    <section class="card recentbox"><h2>Jobs</h2><div class="scroll" id="recent"></div></section>
+    <section class="card usebox"><h2>Who did the work</h2><p class="dim" id="week"></p><div class="tiers" id="tiers"></div></section>
+    <nav class="quick" aria-label="Quick actions">
+      <button data-run="sys.info">Check this PC</button>
+      <button data-run="git.status" data-path="icm-actuator">Changes in icm-actuator</button>
+      <button data-run="file.list" data-path=".">List my folder</button>
+      <button data-run="library.list">Toolkit shelf</button>
+      <button data-fill="summarize ">Summarize…</button>
+      <button data-fill="research ">Research…</button>
+      <button data-fill="fix the bug: ">Code help…</button>
+      <button data-fill="">Ask anything…</button>
+      <button id="gpuoff" type="button" hidden></button>
+      <button id="autores" type="button" hidden></button>
+    </nav>
+  </section>
+
+  <section class="screen" id="jobsframe">
+    <section class="card fill"><h2>Jobs</h2><div class="scroll" id="jobs"></div></section>
+    <section class="card fill">
+      <div class="tabs" role="tablist">
+        <button data-pane="activity" aria-selected="true">Activity</button>
+        <button data-pane="usage" aria-selected="false">Usage</button>
+        <button data-pane="report" aria-selected="false">Night report</button>
+        <button data-pane="shelf" aria-selected="false">Toolkit shelf</button>
+        <button data-pane="cartridges" aria-selected="false">ICM cartridges</button>
+        <button data-pane="gaps" aria-selected="false">Wishlist</button>
+        <button data-pane="finds" aria-selected="false">Finds</button>
+      </div>
+      <p class="dim" id="libsub"></p>
+      <div class="scroll">
+        <div class="pane on" id="activity"></div>
+        <div class="pane" id="usage"></div>
+        <div class="pane" id="report"></div>
+        <div class="pane" id="finds"></div>
+        <div class="pane" id="shelf"></div>
+        <div class="pane" id="cartridges"></div>
+        <div class="pane" id="gaps"></div>
+      </div>
+      <form id="research" style="flex:none;margin-top:8px">
+        <input id="topic" placeholder="Research a topic (generic keywords)" aria-label="Research topic" autocomplete="off">
+        <button>Research</button>
+      </form>
+    </section>
+  </section>
+
+  <section class="screen" id="orcaframe" aria-label="Orca agents"></section>
+  <section class="screen" id="newframe" aria-label="New project"></section>
+  <section class="screen" id="screensframe" aria-label="Orca screens"></section>
+  <section class="screen" id="toolkitframe">
+    <details class="find card" id="tidybox"><summary><button class="primary" id="tidy">Clean up</button> <span id="tidystate" class="dim">Sorts everything stored into category summaries. Nothing is deleted or approved.</span></summary><div id="organized" class="scroll" style="max-height:45vh"></div></details>
+    <div id="toolkitbody"></div>
+  </section>
+  <section class="screen" id="pcsframe"><div id="nodes"></div><div class="card frame" id="deckframe"><iframe title="Two-PC control deck"></iframe></div></section>
+  <section class="screen" id="liveframe" aria-label="Live view"></section>
+  <section class="screen" id="mapframe"></section>
+  <section class="screen" id="toolsframe"></section>
+  <section class="screen" id="chatframe"></section>
+  <section class="screen" id="setupframe"></section>
+  <section class="screen" id="settingsframe"></section>
+</main>
+<dialog id="palette" aria-label="Actions"><input id="q" placeholder="Type a screen or an action" aria-label="Search actions" autocomplete="off"><div id="list"></div></dialog>
+<dialog id="help" aria-label="How it works">
+  <div class="actions"><button id="helpclose">Close</button></div>
+  <h2>What this is</h2>
+  <p>One desk for your two computers. It takes a request and sends it to the cheapest thing that can do it.</p>
+  <h2>How a request travels</h2>
+  <ol>
+    <li><strong>Plain code</strong> (free, instant): read or list files, check for changes, check the PC.</li>
+    <li><strong>Local model</strong> (free): requests starting with <code>summarize</code>, <code>rewrite</code>, <code>classify</code> and similar. The MSI helps when this PC is busy.</li>
+    <li><strong>Screenshot check</strong> (free): <code>look: picture.png what is wrong here?</code> for a PNG or JPG inside your project folder.</li>
+    <li><strong>Codex</strong> (your plan): requests about code, bugs or scripts.</li>
+    <li><strong>Claude</strong> (your plan): everything else.</li>
+  </ol>
+  <h2>How to use it</h2>
+  <ul>
+    <li>Click a button, or type in the top box and press Run.</li>
+    <li>Each request stands alone: the models do not remember the one before.</li>
+    <li>New Claude Code chats hand suitable work here on their own, mainly file summaries to the free local model. The chat itself is still answered by Claude.</li>
+    <li>Buttons ending in … start the sentence for you. Finish it and press Enter.</li>
+    <li>Press <strong>Ctrl K</strong> to jump to any screen or action.</li>
+    <li>Paid models wait under <strong>Waiting for you</strong>. Nothing is spent until you press Approve. Web searches for tools start by themselves and send generic keywords only.</li>
+    <li>Click a job to read its answer. <strong>Copy</strong> takes the answer, <strong>Again</strong> asks for it once more, <strong>Audit</strong> has a different model check it.</li>
+    <li>In Claude or Codex, say <code>orchestrate this</code> to send a task here.</li>
+  </ul>
+  <h2>Big tasks</h2>
+  <p>In a new Claude Code chat, a large request is split into parts. Searches for missing tools start by themselves. You choose which finds it uses.</p>
+  <h2>The three parts</h2>
+  <ul>
+    <li><strong>DSM</strong>: the queue and your two computers.</li>
+    <li><strong>ICM</strong>: recognizes simple tasks and does them without a model. Its tools are listed under ICM cartridges.</li>
+    <li><strong>Toolkit</strong>: your shelf of approved methods and links. New items appear under <strong>Waiting for you</strong>; press Approve or Approve all.</li>
+  </ul>
+  <h2>Good to know</h2>
+  <ul>
+    <li>The models answer questions. They do not edit your files yet.</li>
+    <li>Cancelling a job that is already running throws away its result but does not stop the process.</li>
+    <li>It starts when you sign in and is reachable only from this PC.</li>
+    <li>Each night it runs the read-only jobs listed in <code>nightly.json</code> in its data folder and writes the <strong>Night report</strong>.</li>
+  </ul>
+</dialog>
+<script src="/app.js"></script>
+<script src="/live.js"></script>
+<script src="/map.js"></script>
+<script src="/panels.js"></script>
+<script src="/tools.js"></script>
+<script src="/toolkit.js"></script>
+<script src="/orca.js"></script>
+<script src="/wizard.js"></script>
+</html>

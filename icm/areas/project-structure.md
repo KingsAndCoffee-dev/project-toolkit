@@ -18,3 +18,4 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T53` | **Changelog Gen** | *Draft changelog entries* | `tools/changelog_gen.py` | [guide](../../docs/tools/changelog_gen.md) |
 | `T54` | **Dead Files** | *Find empty files/dirs* | `tools/dead_files.py` | [guide](../../docs/tools/dead_files.md) |
 | `T69` | **Map Room** | *Refresh all code maps* | `tools/graphify_all.py` | [guide](../../docs/tools/graphify_all.md) |
+| `T92` | **Log Finder** | *Search work logs, reports and job results for one line* | `tools/log_search.py` | [guide](../../docs/tools/log_search.md) |

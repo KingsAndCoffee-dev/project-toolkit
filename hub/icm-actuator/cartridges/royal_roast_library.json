@@ -1,0 +1,21 @@
+{
+  "name": "royal_roast_library",
+  "summary": "Search local Royal Roast library or answer cache before spending tokens.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": ["library", "cache", "answer_cache", "lookup", "search", "royal", "roast", "docs"],
+  "command_template": ["python3", "~/Downloads/project-toolkit-main/tools/{tool}", "list"],
+  "args": {
+    "tool": {
+      "type": "string",
+      "description": "Lookup tool script.",
+      "enum": ["library.py", "answer_cache.py"],
+      "default": "library.py"
+    },
+    "query": {
+      "type": "string",
+      "description": "Search term or question.",
+      "required": true
+    }
+  }
+}

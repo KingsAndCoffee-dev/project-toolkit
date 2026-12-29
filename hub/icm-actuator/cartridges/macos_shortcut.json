@@ -1,0 +1,19 @@
+{
+  "name": "macos_shortcut",
+  "summary": "Trigger a named macOS Apple Shortcut locally.",
+  "executor": "macos_shortcut",
+  "risk": "confirm",
+  "keywords": ["shortcut", "shortcuts", "apple", "macos", "automate", "trigger", "workflow"],
+  "args": {
+    "name": {
+      "type": "string",
+      "description": "Exact Shortcut name.",
+      "required": true
+    },
+    "input_text": {
+      "type": "string",
+      "description": "Optional text passed to shortcut.",
+      "default": ""
+    }
+  }
+}

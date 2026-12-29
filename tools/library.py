@@ -315,13 +315,13 @@ def similar_entry(store: Path, name: str, summary: str, tags: list[str]) -> dict
     return None
 
 
-def write_pending_text(root: Path, store: Path, name: str, kind: str, summary: str, text: str, why: str, tags: list[str], source: str, proposed_by: str) -> str | None:
+def write_pending_text(root: Path, store: Path, name: str, kind: str, summary: str, text: str, why: str, tags: list[str], source: str, proposed_by: str, same_name_only: bool = False) -> str | None:
     """File a text-only entry in the waiting area. Returns a problem description, or None when it was filed."""
     if kind not in TEXT_FILE or not NAME_RE.match(name):
         return "bad kind or name"
     if any(ord(c) in HIDDEN for c in text) or "\0" in text or not MIN_TEXT <= len(text) <= MAX_TEXT:
         return "the text is empty, too long, or has invisible characters"
-    twin = similar_entry(store, name, summary, tags)
+    twin = load(store, name)[0] if same_name_only else similar_entry(store, name, summary, tags)
     if twin:
         return f"{twin['name']} already covers this"
     folder = entry_dir(store, name, True)

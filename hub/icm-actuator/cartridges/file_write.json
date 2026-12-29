@@ -1,0 +1,24 @@
+{
+  "name": "file_write",
+  "summary": "Write text content to a local file.",
+  "executor": "file_write",
+  "risk": "confirm",
+  "keywords": ["write", "save", "create", "update", "file", "note", "markdown", "output"],
+  "args": {
+    "path": {
+      "type": "string",
+      "description": "Target file path.",
+      "required": true
+    },
+    "content": {
+      "type": "string",
+      "description": "Text content to write.",
+      "required": true
+    },
+    "overwrite": {
+      "type": "boolean",
+      "description": "Allow replacing an existing file.",
+      "default": false
+    }
+  }
+}

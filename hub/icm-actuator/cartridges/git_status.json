@@ -1,0 +1,25 @@
+{
+  "name": "git_status",
+  "summary": "Check git status, diff, changed files, untracked files, commit scope, branch, or log.",
+  "executor": "git",
+  "risk": "safe",
+  "keywords": ["git", "status", "diff", "branch", "repo", "changes", "changed", "untracked", "scope", "commit_scope", "log"],
+  "args": {
+    "repo_path": {
+      "type": "string",
+      "description": "Path to git repository.",
+      "required": true
+    },
+    "mode": {
+      "type": "string",
+      "description": "Read-only git query mode.",
+      "enum": ["status", "diff", "diff_names", "untracked", "commit_scope", "log", "branch"],
+      "default": "status"
+    },
+    "expected_files": {
+      "type": "string",
+      "description": "Optional comma- or newline-separated expected file paths for commit_scope check.",
+      "default": ""
+    }
+  }
+}

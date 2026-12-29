@@ -1,0 +1,19 @@
+{
+  "name": "shell_run",
+  "summary": "Run a local shell command with strict safety gates.",
+  "executor": "shell",
+  "risk": "confirm",
+  "keywords": ["run", "exec", "shell", "command", "cli", "script", "bash", "zsh", "python", "test"],
+  "args": {
+    "command": {
+      "type": "string",
+      "description": "Command string to execute.",
+      "required": true
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Working directory for command.",
+      "default": "."
+    }
+  }
+}

@@ -1105,6 +1105,8 @@ $("chooseExisting").addEventListener("click", () => startWizard("existing"));
 $("switchProj").addEventListener("click", showStart);
 showStart();
 refresh();
+// A link ending in #library goes straight to what is waiting for approval.
+if (location.hash === "#library" && $("folder").value) openProject($("folder").value).then(() => selectTab("library", "library"));
 
 async function loadPrefs() {
   const box = $("prefsBox");

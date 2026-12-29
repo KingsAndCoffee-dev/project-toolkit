@@ -1,0 +1,24 @@
+{
+  "name": "royal_roast_gate",
+  "summary": "Run Royal Roast tree_check or instruction_check on a project directory.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "royal_roast",
+  "keywords": ["royal", "roast", "royal_roast_gate", "precommit", "bouncer"],
+  "command_template": ["python3", "~/Downloads/project-toolkit-main/tools/{tool}", "{cwd}"],
+  "args": {
+    "tool": {
+      "type": "string",
+      "description": "Royal Roast toolkit script name.",
+      "enum": ["tree_check.py", "instruction_check.py"],
+      "default": "tree_check.py",
+      "required": true
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Target project directory.",
+      "default": ".",
+      "required": true
+    }
+  }
+}

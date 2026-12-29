@@ -25,5 +25,3 @@ Never pass `--approve` without explicit user OK. If `icm-actuator` is absent, us
 ```bash
 python3 tools/answer_cache.py
 ```
-
-Match whole tool words. Rank similar answers by freshness, similarity, verification, then recency.

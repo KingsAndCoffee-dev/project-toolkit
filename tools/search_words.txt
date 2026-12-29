@@ -1,0 +1,43 @@
+# The only words an automatic internet search may send. One of these, or nothing: a name, path, email, key or
+# project name is not on this list, so it cannot leave the PC. Add generic words only (never a name). See outgoing.py.
+# general
+accessibility ai alternative animated animation annotation api app application archive article asset asynchronous audio audit automated automatic
+automation avatar backend background backup badge banner banking bar batch benchmark best bitmap blog board book bookkeeping booking bot branding
+browser budget bug build builder business button cache calculator calendar camera canvas capture card cartoon catalog catalogue category character
+chart chat chatbot checker checklist checkout classification classifier cleaner cli click client clipboard clock cloud code codec collaboration
+collection color colour command comment commerce comparison compiler component compression computer configuration connector console contact content
+contrast control controller conversion converter cooperative copywriting course crawler creator crossplatform css csv currency cursor customer
+dashboard data database dataset debug debugger deployment design desktop detection detector developer development device diagram dialog dialogue diff
+display docker document documentation dragging drawing driver duplicate ecommerce editor education effect electron element email embedding emoji
+encryption engine event example excel export extension extraction extractor feedback file filter finance fitness flowchart folder font form format
+formatter forum framework free frontend function gallery game gamepad gaming generation generator gesture git glass glossary glsl gradient graph
+graphic graphics grid guide guideline hardware headless health heatmap hero history hook html hud icon illustration image import indexing industry
+inspection inspector inspiration installer integration interaction interactive interface internationalization inventory invoice javascript json
+kanban keyboard kit knowledge landing language latency layout leaderboard learning lesson library licence license lighting lint linter list listing
+loader loading local localization lock log logging login logistics logo machine management manager map markdown market marketing marketplace
+material media meeting memory menu mesh message metadata metrics microphone migration minimal mobile mockup model modeling module monitor
+monitoring motion mouse moving multiplayer multiplatform music navigation network newsletter notation notebook notes notification ocr office
+offline online opensource optimisation optimization orchestration orchestrator organizer overlay package page paint palette panel paper parser
+particle pattern payment pdf performance photo physics pipeline pixel planner planning platform player playlist plugin podcast popup portfolio
+postgres presentation pricing printing prioritization privacy procedural productivity profiler profiling programming progress project prompt
+prototype prototyping proxy python qa quality query questionnaire queue quiz ranking react realtime receipt recipe recognition recommendation
+recorder recording redesign refactoring regression rendering renderer report reporting repository research responsive restaurant retail review
+ribbon robot roguelike router routing rust sampling scaling scanner scheduler scheduling schema scoring scraper scraping screen screencast
+screenshot script scroll sdk search security segmentation server session settings shader shading shadow shipping shop simulation simulator
+sketch skill slider slideshow social software sound soundtrack spacing speech spreadsheet sprite sql sqlite state static statistics storage store
+story streaming studio style styling subtitle summarization survey svg sync synchronization synthesis syntax system table tablet tag task taxonomy
+technique template terminal terrain test testing text texture theme three thumbnail ticket tileset timeline timer token toolbar toolkit tool
+tooltip touch tracker tracking training transcription transition translation travel tutorial typeface typescript typing typography ui
+unity upload usability usage user utility ux validation validator vector version video viewer viewport visual visualization vocabulary voice volume
+vue warehouse weather web webgl webgpu webhook website websocket widget window wireframe wizard word workflow workspace zoom
+# qualities, useful in a search
+2d 3d accessible casual competitive controls cozy cute dark fantasy flat fluid futuristic glowing horror indie isometric light local-first
+lowpoly modern neon open party pixelart premium realistic retro scifi source stylized voxel
+# licences and engines
+cc0 godot threejs tailwind shadcn phaser pixi unreal ollama llm agent agentic nodejs node windows android ios linux
+# how-to words
+comparing guidelines practices principles heuristics critique evaluation methodology
+pack
+award
+
+spatial input glyph glyphs icons prompts focus menus buttons tabs toast toggle sounds effects fonts shaders spring confetti joystick components vanilla

@@ -1,0 +1,88 @@
+{
+  "name": "screenshot",
+  "summary": "Take pictures of a running web page and its menus; find covered or cut-off buttons and text.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "web",
+  "keywords": [
+    "screenshot",
+    "screenshots",
+    "picture",
+    "capture",
+    "menu",
+    "menus",
+    "button",
+    "page",
+    "screen",
+    "layout",
+    "overlap",
+    "overlapping",
+    "covered",
+    "clipped",
+    "cutoff",
+    "fit",
+    "responsive"
+  ],
+  "command_template": [
+    "node",
+    "~/Downloads/project-toolkit-main/tools/screenshot.cjs",
+    "{url}",
+    "--steps={steps}",
+    "{every}",
+    "{fit}",
+    "--sizes={sizes}",
+    "--size={size}",
+    "--wait={wait}",
+    "--out={out}"
+  ],
+  "args": {
+    "url": {
+      "type": "string",
+      "description": "Page address, such as http://localhost:3000.",
+      "required": true
+    },
+    "steps": {
+      "type": "string",
+      "description": "Buttons to press in order, such as: Play then Settings.",
+      "default": ""
+    },
+    "every": {
+      "type": "string",
+      "description": "--all opens and pictures every menu it can reach.",
+      "enum": [
+        "",
+        "--all"
+      ],
+      "default": ""
+    },
+    "size": {
+      "type": "string",
+      "description": "Screen size, such as 390x844 for a phone.",
+      "default": "1280x720"
+    },
+    "wait": {
+      "type": "string",
+      "description": "Milliseconds to wait for the page to load.",
+      "default": "800"
+    },
+    "out": {
+      "type": "string",
+      "description": "Folder for the pictures, inside the project.",
+      "default": ""
+    },
+    "fit": {
+      "type": "string",
+      "description": "--fit lists covered, cut-off and spilling buttons and text.",
+      "enum": [
+        "",
+        "--fit"
+      ],
+      "default": ""
+    },
+    "sizes": {
+      "type": "string",
+      "description": "Several screen sizes, such as 375x667,768x1024,1920x1080.",
+      "default": ""
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "unittest_run",
+  "summary": "Run the unittest suite in a project's tests folder.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": [
+    "unittest",
+    "tests",
+    "test",
+    "suite"
+  ],
+  "command_template": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests"
+  ],
+  "args": {
+    "cwd": {
+      "type": "string",
+      "description": "Project directory.",
+      "required": true
+    }
+  }
+}

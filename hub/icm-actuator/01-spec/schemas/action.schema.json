@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ICM Nano Actuator Action",
+  "type": "object",
+  "required": ["tool", "args", "risk", "reason"],
+  "additionalProperties": false,
+  "properties": {
+    "tool": { "type": "string" },
+    "args": { "type": "object" },
+    "risk": { "type": "string", "enum": ["safe", "confirm"] },
+    "reason": { "type": "string", "maxLength": 120 }
+  }
+}

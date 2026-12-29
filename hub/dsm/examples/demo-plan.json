@@ -1,0 +1,5 @@
+{"stages": [
+  {"id": "01_read", "cap": "file.read", "args": {"path": "orchestrator/examples/demo/notes.txt"}, "inputs": ["notes.txt"], "check": "movers"},
+  {"id": "02_risks", "cap": "llm.local", "args": {"prompt": "List the two biggest job risks in these notes, one line each:\n{out:01_read}"}, "needs": ["01_read"]},
+  {"id": "03_message", "cap": "llm.local", "args": {"prompt": "Write a two sentence reminder to the crew about these risks:\n{out:02_risks}"}, "needs": ["02_risks"]}
+]}

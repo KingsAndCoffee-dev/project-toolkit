@@ -1,0 +1,15 @@
+{
+  "name": "folder_map_lookup",
+  "summary": "Search ~/FOLDER-MAP.md to find the real project path.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": ["folder", "map", "folder-map", "where", "locate", "copy", "worktree", "crema", "project"],
+  "command_template": ["grep", "-i", "-n", "{query}", "~/FOLDER-MAP.md"],
+  "args": {
+    "query": {
+      "type": "string",
+      "description": "Project or folder name to search.",
+      "required": true
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ICM Tool Cartridge",
+  "type": "object",
+  "required": ["name", "summary", "executor", "risk", "keywords", "args"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,40}$"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "executor": {
+      "type": "string",
+      "enum": ["shell", "file_read", "file_write", "file_list", "git", "macos_open", "macos_shortcut", "http", "icm_check", "disk_free", "template_cmd"]
+    },
+    "risk": {
+      "type": "string",
+      "enum": ["safe", "confirm"]
+    },
+    "keywords": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "command_template": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["type", "description"],
+        "properties": {
+          "type": { "type": "string", "enum": ["string", "integer", "boolean"] },
+          "description": { "type": "string", "maxLength": 100 },
+          "required": { "type": "boolean" },
+          "enum": { "type": "array", "items": { "type": "string" } },
+          "default": {}
+        }
+      }
+    }
+  }
+}
