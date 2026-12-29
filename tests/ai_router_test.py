@@ -37,9 +37,13 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         self.assertNotEqual(res["tier"], "tier2-claude")
         self.assertNotEqual(res["reviewer"], "tier2-claude")
 
-    def test_shell_git_routes_to_sarge_grok(self) -> None:
+    def test_shell_git_routes_to_local(self) -> None:
         res = ai_router.route_task("commit and push to github")
-        self.assertEqual(res["tier"], "sarge-grok")
+        self.assertEqual(res["tier"], "tier0-local")
+
+    def test_public_monitoring_routes_to_grok_manual(self) -> None:
+        res = ai_router.route_task("monitor public updates overnight")
+        self.assertEqual(res["tier"], "grok-manual")
 
     def test_cross_model_review_never_self_reviews(self) -> None:
         for author in ("claude", "gemini", "codex"):
@@ -104,7 +108,7 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         g_cmd = orchestrator._build_worker_cmd("gemini", "hello", True)
         self.assertTrue(g_cmd[0].endswith("gemini-ask") or g_cmd[0] == "gemini")
         grok_cmd = orchestrator._build_worker_cmd("grok", "hello", True)
-        self.assertIn("-p", grok_cmd)
+        self.assertTrue("-p" in grok_cmd or "--glass" in grok_cmd)
 
 
 class BalanceTests(unittest.TestCase):

@@ -39,13 +39,12 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
    ```
 5. **Cross-Model Review:** For complex or high-risk changes, run `~/bin/ai-dispatch --review --author <ai>` — the reviewer must differ from the author.
 6. **Design Folder Evolution:** Any UI or visual change must update `~/Developer/design/profiles/<project>/PROFILE.md` alongside the code.
-7. **Sarge Grok Bot (Bash / Commit / Push Executor):** Coding AIs prepare one verified bash/commit/push block and hand it to **Sarge Grok Bot** (never auto-pushing without Stephen's OK).
-8. **Gate & Push (`safe_push.py` + `round_table.py`):**
+7. **Gate & Push (`safe_push.py` + `round_table.py`):**
    - Run `python3 ~/Developer/project-toolkit/tools/safe_push.py`.
    - `ROUND-TABLE.md` allows direct push to `main` for small, safe diffs (`<=10` files, `<=300` lines, no protected files).
    - **PR-Only Locked Repos:** Repos that require review hold all direct pushes (`- hold: *`); every change goes through a Pull Request approved by a maintainer.
    - Larger or protected changes return `HOLD` and prompt for a branch + PR (`gh pr create --fill`).
-9. **GitHub CI & Shared Work:**
+8. **GitHub CI & Shared Work:**
    - Repos call `KingsAndCoffee-dev/project-toolkit/.github/workflows/reusable-gate.yml@main` (`toolkit-gate.yml`).
    - Shared multi-person/multi-AI tasks use `python3 ~/Developer/project-toolkit/tools/called_it.py` (GitHub Issues).
 
@@ -58,4 +57,4 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | **UI / Design Director** | Tier 2 Claude + `~/Developer/design/profiles/` | Visual polish, no-pills compliance, design profile updates |
 | **CMO / Marketing Head** | Tier 1 Gemini + Tier 3 ChatGPT | Commercial storyboards, positioning, 12-month distribution |
 | **QA & Security Warden** | Tier 0 Local (`gate.py`, `secret_scan`, `ui_check`) | Pre-commit gates, Cross-Model Review |
-| **Ops / Shell / Push Lead** | **Sarge Grok Bot** | Runs verified bash blocks, commits, pushes, and notifies Stephen |
+| **Public / X Monitoring** | **Grok (manual handoff)** | Public monitoring, background jobs, and X research (confirm quota first) |

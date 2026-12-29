@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import os
 import posixpath
 import re
 import subprocess
@@ -141,6 +142,9 @@ def main() -> int:
                                                   "permissionDecisionReason": "agent_hooks.py could not read the tool call."}}))
         return 0  # fail closed
     verdict, reason = decide(event)
+    if verdict == "ask" and os.environ.get("SHEPHERD_UNATTENDED") == "1":
+        verdict = "deny"
+        reason = f"[Shepherd unattended] Requires human approval: {reason}"
     if verdict != "allow":
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": verdict,
                                                   "permissionDecisionReason": reason}}))

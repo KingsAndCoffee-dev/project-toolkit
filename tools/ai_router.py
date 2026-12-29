@@ -34,7 +34,7 @@ LOCAL_EDIT = re.compile(
     r"^(?:please )?(?:rename (?:one |a |the )?file|list files|count lines|"
     r"show (?:the )?git diff|format (?:one |a |the )?file)\b", re.I)
 RESEARCH = re.compile(r"\b(research|fact[- ]?check|verify sources|literature review)\b", re.I)
-BACKGROUND = re.compile(r"\b(background monitoring|monitor public|grok bot|sarge|overnight monitoring)\b", re.I)
+BACKGROUND = re.compile(r"\b(background monitoring|monitor public|grok|x research|overnight monitoring)\b", re.I)
 
 
 TIER0_RE = re.compile(
@@ -97,10 +97,10 @@ TIERS = {
         "cost": "ChatGPT subscription (pace <=70% 5h window)",
         "fallback": "tier2-claude",
     },
-    "sarge-grok": {
-        "name": "Sarge Grok Bot (manual monitoring and approved execution)",
-        "cli": "# Hand off one verified bash/commit/push block to Grok Bot (run on Stephen's OK)",
-        "cost": "Grok subscription / Sarge executor",
+    "grok-manual": {
+        "name": "Grok (manual public monitoring & X research)",
+        "cli": "# Manual Grok handoff for public monitoring or X research (confirm quota first)",
+        "cost": "Grok subscription (manual handoff)",
         "fallback": "tier0-local",
     },
 }
@@ -221,11 +221,11 @@ def route_task(
         }
 
     if BACKGROUND.search(task) and not is_sensitive:
-        tier = "sarge-grok"
-        reasons.append("Hand off public monitoring to Grok Bot with approval.")
+        tier = "grok-manual"
+        reasons.append("Hand off public monitoring / X research to Grok manually (confirm quota first).")
     elif SHELL_GIT_RE.search(task) and not is_sensitive:
-        tier = "sarge-grok"
-        reasons.append("Bash/commit/push execution is handled by Sarge Grok Bot on Stephen's OK.")
+        tier = "tier0-local"
+        reasons.append("Shell/git/push runs locally via safe_push.py or the active coordinator (with OK).")
     elif local:
         tier = "tier0-local"
         reasons.append("Deterministic check/status/gate fits local 0-token tools.")
@@ -253,7 +253,7 @@ def route_task(
         reasons.append("Defaulted to Claude Code for general coding; offload reads to Tier 0 first.")
 
     sb_tier, sb_note = _scoreboard_suggestion(task_type, sensitive=is_sensitive, db_path=scoreboard_db)
-    if sb_tier and tier not in ("tier0-local", "sarge-grok") and not (LLM_TRAINING_RE.search(task) and sb_tier == "tier2-claude"):
+    if sb_tier and tier not in ("tier0-local", "grok-manual") and not (LLM_TRAINING_RE.search(task) and sb_tier == "tier2-claude"):
         tier = sb_tier
         if sb_note:
             reasons.append(sb_note)
@@ -312,7 +312,7 @@ def workers(task, route, snap, role="", allowed=None):
     tier = route["tier"]
     if tier == "tier0-local":
         return ["local"]
-    if tier == "sarge-grok":
+    if tier == "grok-manual":
         return []
     private = route["sensitive"]
     research = role == "research" or RESEARCH.search(task)
@@ -416,10 +416,10 @@ def main(argv: list[str] | None = None) -> int:
         if result.get("single_ai"):
             allowed = [result["tier"].split("-")[-1]]
         choices = workers(args.task, result, snap, allowed=allowed)
-        if result["tier"] == "sarge-grok":
+        if result["tier"] == "grok-manual":
             result["worker"] = "manual-grok"
             detail = snap["providers"]["grok"]["status"]
-            result["cli"] = "Manual Grok Bot handoff. Confirm quota and approval first."
+            result["cli"] = "Manual Grok handoff. Confirm quota and approval first."
             result["reasons"].append("Grok meter: " + detail)
         else:
             result["eligible_workers"] = choices

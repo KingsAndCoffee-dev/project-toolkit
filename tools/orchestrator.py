@@ -113,10 +113,21 @@ def cmd_chair(args: argparse.Namespace) -> int:
     return 0
 
 
+CLAUDE_AUTO_TOOLS = (
+    "Read,Edit,Write,MultiEdit,Glob,Grep,"
+    "Bash(git status:*),Bash(git diff:*),Bash(git log:*),"
+    "Bash(pytest:*),Bash(npm test:*),Bash(npx:*),"
+    "Bash(python3 *gate.py*)"
+)
+
+
 def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
     if ai == "claude":
         mode = "plan" if readonly else "acceptEdits"
-        return ["claude", "-p", prompt, "--permission-mode", mode]
+        cmd = ["claude", "-p", prompt, "--permission-mode", mode]
+        if not readonly:
+            cmd.extend(["--allowedTools", CLAUDE_AUTO_TOOLS])
+        return cmd
     if ai == "codex":
         sandbox = "read-only" if readonly else "workspace-write"
         return ["codex", "exec", "--sandbox", sandbox, prompt]
@@ -124,9 +135,12 @@ def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
         mode = "plan" if readonly else "accept-edits"
         return ["agy", "-p", prompt, "--mode", mode]
     if ai == "gemini":
-        return ["gemini", "-p", prompt, "--approval-mode", "plan"]
+        mode = "plan" if readonly else "auto_edit"
+        return ["gemini", "-p", prompt, "--approval-mode", mode]
     if ai == "grok":
-        # Never substitute an unpinned Cursor model for Grok.
+        grok_bin = str(Path.home() / "bin" / "grok-build")
+        if Path(grok_bin).exists():
+            return [grok_bin, "--glass", "-"]
         return ["grok", "-p", prompt]
     if ai == "local":
         return [str(Path.home() / "bin" / "icm-actuator"), "run", prompt]
@@ -209,8 +223,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     if args.ai == "local":
         candidates = ["local"]
-    elif args.ai == "grok" or route["tier"] == "sarge-grok":
-        print("Manual Grok Bot handoff required. Verify allowance and approval.")
+    elif args.ai == "grok":
+        if (Path.home() / "bin" / "grok-build").exists():
+            candidates = ["grok"]
+        else:
+            print("Manual Grok Bot handoff required. Verify allowance and approval.")
+            return 1
+    elif route["tier"] == "grok-manual":
+        print("Manual Grok handoff required. Verify allowance and approval.")
         return 1
     else:
         candidates = workers(prompt, route, snap, role, allowed)[:3]
@@ -226,6 +246,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     env = os.environ.copy()
     env.pop("ANTHROPIC_API_KEY", None)  # Enforce Claude subscription only
+    env["SHEPHERD_UNATTENDED"] = "1"
 
     for key in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENAI_API_KEY"):
         env.pop(key, None)
@@ -264,13 +285,13 @@ def cmd_run(args: argparse.Namespace) -> int:
             state["lanes"][args.lane]["status"] = "cooldown"
             save_orch(cwd, state)
             _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, lesson_prompt, "429/rate-limit")
-            if auto_escalate and args.readonly and attempt + 1 < len(candidates):
+            if auto_escalate and attempt + 1 < len(candidates):
                 continue
         else:
             state["lanes"][args.lane]["status"] = f"fail({r.returncode})"
             save_orch(cwd, state)
             _record_outcome(cwd, args.role, ai, elapsed_ms, attempt, False, lesson_prompt, combined.strip()[:200])
-            if auto_escalate and args.readonly and attempt + 1 < len(candidates):
+            if auto_escalate and attempt + 1 < len(candidates):
                 continue
         print(r.stdout.strip())
         if r.stderr.strip():
