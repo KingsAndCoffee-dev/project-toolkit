@@ -14,23 +14,14 @@ from pathlib import Path
 DEV = Path.home() / "Developer"
 TEMPLATES = Path(__file__).resolve().parent
 
-STATIC_SITES = {"cremaclip-site", "kingsandcoffee-site", "starside-website"}
+# Example repo names only. Replace these with your own ~/Developer folder names,
+# or load them from a local config that is not committed to this repository.
+STATIC_SITES = {"example-site"}
 REPOS = {
     "project-toolkit": {"github": True, "skip_ci": True},
-    "crema-clip": {"github": True, "skip_ci": True},
-    "Local AI project": {"github": True, "skip_ci": True},
-    "just-move-it": {"github": True, "skip_ci": False},
-    "cremaclip-site": {"github": True, "skip_ci": False},
-    "kingsandcoffee-site": {"github": True, "skip_ci": False},
-    "starside-website": {"github": True, "skip_ci": False},
-    "agent-monitor": {"github": True, "skip_ci": True},
-    "pogdex": {"github": True, "skip_ci": True},
-    "design": {"github": True, "skip_ci": False},
-    "starside-app": {"github": True, "skip_ci": False},
-    "starside-ops": {"github": True, "skip_ci": False},
-    "ded-crowny-3d": {"github": False, "skip_ci": True},
-    "kingsandcoffee-scan-tool": {"github": False, "skip_ci": True},
-    "pixelmator-toolkit": {"github": False, "skip_ci": True},
+    "example-app": {"github": True, "skip_ci": True},
+    "example-site": {"github": True, "skip_ci": False},
+    "example-tool": {"github": False, "skip_ci": True},
 }
 
 

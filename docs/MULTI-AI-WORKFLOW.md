@@ -18,6 +18,13 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | **Tier 2** | **Claude** (`claude` CLI) | Claude subscription | Multi-file refactors, deep debugging, Rust/Tauri/FastAPI, hook-guarded edits | **Never use an Anthropic API key** |
 | **Tier 3** | **ChatGPT / Codex** (`codex` CLI) | ChatGPT subscription | Scoped features/tests, cross-AI review, image batches (check `~/bin/codex-usage`, stop at 70%) | No paid overflow |
 
+### Headless by default
+
+- Workers always run as CLIs with no window: `~/bin/ai-dispatch run --lane <name> --ai <ai> -- "<task>"`.
+- It calls `claude -p`, `codex exec`, `agy -p`, or `gemini -p`. Add `--readonly` for audits and reviews.
+- Never open or drive the Claude, Codex/ChatGPT, Antigravity, or Gemini desktop apps to run a worker.
+- Use a desktop app only when a person is working in it, or the job needs the screen and no CLI can do it.
+
 ## 2. Daily Flow (Local -> GitHub)
 
 1. **Preflight (0 tokens):** Run `~/bin/workflow-doctor` (or `~/bin/icm-actuator run "<task>"`).
