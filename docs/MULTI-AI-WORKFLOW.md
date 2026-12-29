@@ -65,3 +65,10 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | **CMO / Marketing Head** | Tier 1 Gemini + Tier 3 ChatGPT | Commercial storyboards, positioning, 12-month distribution |
 | **QA & Security Warden** | Tier 0 Local (`gate.py`, `secret_scan`, `ui_check`) | Pre-commit gates, Cross-Model Review |
 | **Public / X Monitoring** | **Grok (manual handoff)** | Public monitoring, background jobs, and X research (confirm quota first) |
+
+## 4. Shepherd Protocol (Unattended / Full-Auto Safety)
+
+Unattended runs invoked via `orchestrator.py run` export `SHEPHERD_UNATTENDED=1` and obey hard safety rails:
+- **Fail-closed hooks (`agent_hooks.py`):** Every `ASK` verdict converts to `DENY` so headless runs never hang. Reads/commands touching `.env`, `CREDENTIALS.txt`, or private keys are always `DENY`. Edits to `SHEPHERD.md` and other instruction/gate files require human approval (`DENY` unattended).
+- **Branch-only isolation:** Unattended runs must never push to `main`/`master` or merge branches/PRs (`agent_hooks.py` denies `git push` to `main`/`master`, `git merge`, and `gh pr merge` when `SHEPHERD_UNATTENDED=1`). Scoped edits belong on an `auto/shepherd-*` branch and open a **Draft PR** only after `gate.py` and project tests pass.
+- **Quota & fallback:** `orchestrator.py` checks `usage_radar.py` before dispatching, records 30m cooldowns on 429/rate-limit errors, and falls back to the next eligible worker when `--fallback` or `--ai auto` is active.

@@ -36,11 +36,11 @@ def gate_summary(root: Path) -> str:
 
 def _load_orch(root: Path) -> dict | None:
     for p in (root / "_shared" / "orchestrator.json", Path.home() / ".config" / "project-toolkit" / "orchestrator.json"):
-        if p.is_file():
-            try:
+        try:
+            if p.is_file():
                 return json.loads(p.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                pass
+        except (OSError, ValueError):
+            pass
     return None
 
 

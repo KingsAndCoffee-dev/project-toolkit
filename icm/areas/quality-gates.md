@@ -8,6 +8,8 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T03` | **Ratchet Wrench** | *Stop lint regressions* | `tools/lint_ratchet.py` | [guide](../../docs/tools/lint_ratchet.md) |
 | `T04` | **Airlock Gate** | *Run project checks* | `tools/gate.py` | [guide](../../docs/tools/gate.md) |
 | `T07` | **Sidewalk Warden** | *Stop yard shortcuts* | `tools/owner_gate.py` | [guide](../../docs/tools/owner_gate.md) |
+| `T07a` | **Sidewalk Warden A** | *Stop yard shortcuts* | `tools/owner_gate_a.py` | [guide](../../docs/tools/owner_gate_a.md) |
+| `T07b` | **Sidewalk Warden B** | *Stop yard shortcuts* | `tools/owner_gate_b.py` | [guide](../../docs/tools/owner_gate_b.md) |
 | `T21` | **Called It** | *Claim and hand off work* | `tools/called_it.py` | [guide](../../docs/tools/called_it.md) |
 | `T35` | **Merge Check** | *Verify branch before merge* | `tools/merge_check.py` | [guide](../../docs/tools/merge_check.md) |
 | `T39` | **Review Trigger** | *Flag high-risk diffs* | `tools/review_trigger.py` | [guide](../../docs/tools/review_trigger.md) |
@@ -18,5 +20,4 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T77` | **AI Router** | *Route tasks across AIs* | `tools/ai_router.py` | [guide](../../docs/tools/ai_router.md) |
 | `T79` | **Usage Radar** | *Three word describer* | `tools/usage_radar.py` | [guide](../../docs/tools/usage_radar.md) |
 | `T80` | **Orchestrator** | *Three word describer* | `tools/orchestrator.py` | [guide](../../docs/tools/orchestrator.md) |
-
-T04 self-audit and dashboard instructions live in [the gate guide](../../docs/tools/gate.md).
+| `T84` | **Repo Sweep** | *Audit every repo* | `tools/sweep_all.py` | [guide](../../docs/tools/sweep_all.md) |

@@ -27,11 +27,12 @@ from pathlib import Path
 GATE_MAX_AGE = 3600  # seconds a passing gate run stays valid for a push
 SECRET_PATH = re.compile(
     r"(^|[\s/='\"])\.env(\.(?!example|sample|template)[\w-]+)?(?=$|[\s'\";|&)])"
-    r"|\.(pem|key|p12|pfx)(?=$|[\s'\";|&)])|(^|[\s/])id_(rsa|ed25519|ecdsa|dsa)(?=$|[\s'\";|&)])",
+    r"|\.(pem|key|p12|pfx)(?=$|[\s'\";|&)])|(^|[\s/])id_(rsa|ed25519|ecdsa|dsa)(?=$|[\s'\";|&)])"
+    r"|(^|[\s/='\"])CREDENTIALS\.txt(?=$|[\s'\";|&)])",
     re.IGNORECASE,
 )
 PROTECTED = ("design-library/*", "*/design-library/*", ".codex/*", ".gemini/*", "AGENTS.md", "*/AGENTS.md", "CLAUDE.md", "*/CLAUDE.md", "GEMINI.md", "*/GEMINI.md", ".claude/*", ".mcp.json", "*/.mcp.json",
-             "gate.json", "ROUND-TABLE.md", "*/ROUND-TABLE.md", "AI-RULES.md", ".toolkit/instruction-hashes.json")
+             "gate.json", "ROUND-TABLE.md", "*/ROUND-TABLE.md", "AI-RULES.md", "SHEPHERD.md", "*/SHEPHERD.md", ".toolkit/instruction-hashes.json")
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 READ_TOOLS = {"Read", "Grep", "Glob"}
 SHELL_TOOLS = {"Bash", "PowerShell", "Monitor", "mcp__terminal__run_in_terminal"}  # every tool that runs a shell command
@@ -51,17 +52,51 @@ PERSON_ONLY = re.compile(
     r"|house_blend\.py\b[^\n;|&]*--write")
 WRITES_PROTECTED = re.compile(
     r"(\b(sed\s+-[a-zA-Z]*i|tee|cp|mv|rm|truncate|perl\s+-[a-zA-Z]*i|ed)\b[^\n;|&]*|>>?\s*)"
-    r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\S*\.(claude|codex|gemini)/(?!(?!\S*\.\.)worktrees/[^/\s]+/)\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
+    r"(\S*(AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE|SHEPHERD)\.md|\S*\.(claude|codex|gemini)/(?!(?!\S*\.\.)worktrees/[^/\s]+/)\S+|\S*\.mcp\.json|\S*design-library/\S+|\S*gate\.json|\S*instruction-hashes\.json)")
 PS_WRITES_PROTECTED = re.compile(
     r"\b(set-content|add-content|clear-content|out-file|new-item|remove-item|copy-item|move-item|rename-item|sc|ac|ni|ri|del|copy|move|ren)\b[^\n;|&]*"
-    r"((AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE)\.md|\.(claude|codex|gemini)/|\.mcp\.json|design-library/|gate\.json|instruction-hashes\.json)",
+    r"((AGENTS|CLAUDE|GEMINI|AI-RULES|ROUND-TABLE|SHEPHERD)\.md|\.(claude|codex|gemini)/|\.mcp\.json|design-library/|gate\.json|instruction-hashes\.json)",
     re.IGNORECASE)
 PS_PIPE_SHELL = re.compile(r"\b(irm|iwr|invoke-restmethod|invoke-webrequest|curl|wget)\b[^\n]*\|\s*(iex|invoke-expression)\b", re.IGNORECASE)
 DESIGN_WRITE = re.compile(r"design_scan\.py\b(?![^\n;|&]*--dry)")  # without --dry it rewrites a design profile
 PIPE_SHELL = re.compile(r"(curl|wget)\s[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b", re.IGNORECASE)
+SHEPHERD_MERGE = re.compile(
+    rf"\b(?:git(?:\.exe)?\s+(?:(?:-[Cc]|--git-dir|--work-tree|--exec-path)(?:\s+|=){ARG}\s+|-\S+\s+)*merge|gh(?:\.exe)?\s+pr\s+merge)\b"
+)
+MAIN_REFSPEC = re.compile(r"(?:^|[:/])(main|master)$")
 
 
-def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tuple[str, str]:
+def _push_targets_main(cmd: str, root: Path) -> bool:
+    """True when a git push command targets main/master (explicitly, via --all/--mirror, or via current HEAD)."""
+    m = PUSH.search(cmd)
+    if not m:
+        return False
+    tail = re.split(r"[;|&`\n]", cmd[m.end():], maxsplit=1)[0]
+    tokens = [t.strip("\"'") for t in tail.split() if t.strip("\"'")]
+    positionals: list[str] = []
+    skip_next = False
+    for tok in tokens:
+        if skip_next:
+            skip_next = False
+            continue
+        if tok in ("--all", "--mirror"):
+            return True
+        if tok in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
+            skip_next = True
+            continue
+        if tok.startswith("-"):
+            continue
+        positionals.append(tok)
+    refspecs = positionals[1:] if len(positionals) >= 2 else []
+    if refspecs:
+        return any(MAIN_REFSPEC.search(r.lstrip("+")) for r in refspecs)
+    c_match = re.search(rf"\bgit(?:\.exe)?\s+.*?-C(?:\s+|=)({ARG})\b", cmd[:m.end()])
+    target_root = Path(c_match.group(1).strip("\"'")) if c_match else root
+    head = subprocess.run(["git", "-C", str(target_root), "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
+    return head.returncode == 0 and head.stdout.strip() in ("main", "master")
+
+
+def _decide_raw(event: dict, cwd: Path | None = None, now: float | None = None, unattended: bool = False) -> tuple[str, str]:
     """Return ("allow" | "ask" | "deny", reason)."""
     tool, args = event.get("tool_name", ""), event.get("tool_input") or {}
     root = Path(args.get("cwd") or event.get("cwd") or cwd or ".")  # a new terminal tab names its own folder
@@ -98,11 +133,24 @@ def decide(event: dict, cwd: Path | None = None, now: float | None = None) -> tu
         return "ask", "This command changes a file that steers agents or the gate; a person must approve it."
     if LIBRARY_ADD.search(cmd):
         return "ask", "This downloads or copies a new tool into the library; a person should approve it."
+    if unattended and SHEPHERD_MERGE.search(cmd):
+        return "deny", "[Shepherd unattended] Merging branches or PRs requires human approval."
     if PUSH.search(cmd):
         if FORCE.search(cmd):
             return "deny", "Force-pushing is not allowed."
+        if unattended and _push_targets_main(cmd, root):
+            return "deny", "[Shepherd unattended] Pushing directly to main/master is forbidden. Use an auto/shepherd-* branch and Draft PR."
         return push_decision(root, now if now is not None else time.time())
     return "allow", ""
+
+
+def decide(event: dict, cwd: Path | None = None, now: float | None = None, unattended: bool | None = None) -> tuple[str, str]:
+    """Return ("allow" | "ask" | "deny", reason)."""
+    is_unattended = (os.environ.get("SHEPHERD_UNATTENDED") == "1") if unattended is None else unattended
+    verdict, reason = _decide_raw(event, cwd=cwd, now=now, unattended=is_unattended)
+    if verdict == "ask" and is_unattended:
+        return "deny", f"[Shepherd unattended] Requires human approval: {reason}"
+    return verdict, reason
 
 
 def find_gate_root(start: Path) -> Path | None:

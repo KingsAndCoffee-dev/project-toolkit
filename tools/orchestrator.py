@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -49,11 +50,11 @@ def _state_paths(cwd: Path) -> list[Path]:
 
 def load_orch(cwd: Path) -> dict:
     for p in reversed(_state_paths(cwd)):
-        if p.is_file():
-            try:
+        try:
+            if p.is_file():
                 return json.loads(p.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                pass
+        except (OSError, ValueError):
+            pass
     return {"active_chair": "agy", "lanes": {}, "decisions": [], "policy": {"sensitive_blocks_free_gemini": True}}
 
 
@@ -138,9 +139,6 @@ def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
         mode = "plan" if readonly else "auto_edit"
         return ["gemini", "-p", prompt, "--approval-mode", mode]
     if ai == "grok":
-        grok_bin = str(Path.home() / "bin" / "grok-build")
-        if Path(grok_bin).exists():
-            return [grok_bin, "--glass", "-"]
         return ["grok", "-p", prompt]
     if ai == "local":
         return [str(Path.home() / "bin" / "icm-actuator"), "run", prompt]
@@ -224,10 +222,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.ai == "local":
         candidates = ["local"]
     elif args.ai == "grok":
-        if (Path.home() / "bin" / "grok-build").exists():
+        if shutil.which("grok"):
             candidates = ["grok"]
         else:
-            print("Manual Grok Bot handoff required. Verify allowance and approval.")
+            print("Manual Grok handoff required (no headless grok CLI installed). Verify allowance and approval.")
             return 1
     elif route["tier"] == "grok-manual":
         print("Manual Grok handoff required. Verify allowance and approval.")
@@ -270,7 +268,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             with tempfile.TemporaryDirectory() as isolated:
                 r = subprocess.run(cmd, cwd=isolated, env=env, capture_output=True, text=True)
         else:
-            r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+            stdin_data = enriched_prompt if cmd and cmd[-1] == "-" else None
+            r = subprocess.run(cmd, env=env, input=stdin_data, capture_output=True, text=True)
         elapsed_ms = int((time.monotonic() - t0) * 1000)
         combined = f"{r.stdout}\n{r.stderr}"
         if r.returncode == 0:

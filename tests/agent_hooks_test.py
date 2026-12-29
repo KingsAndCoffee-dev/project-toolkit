@@ -149,6 +149,33 @@ class HookTests(unittest.TestCase):
         self.assertEqual(hooks.decide(bash("echo {} > .mcp.json"))[0], "ask")
         self.assertEqual(hooks.decide(bash("python3 tools/enable_hooks.py --mcp --write"))[0], "deny")
 
+    def test_shepherd_unattended_guards(self) -> None:
+        # CREDENTIALS.txt is always denied, interactive or unattended
+        for event in ({"tool_name": "Read", "tool_input": {"file_path": "/p/CREDENTIALS.txt"}},
+                      bash("cat ~/secrets/CREDENTIALS.txt")):
+            self.assertEqual(hooks.decide(event)[0], "deny", event)
+        # SHEPHERD.md asks interactively and denies unattended
+        edit_shep = {"tool_name": "Edit", "tool_input": {"file_path": "/p/SHEPHERD.md"}}
+        self.assertEqual(hooks.decide(edit_shep, unattended=False)[0], "ask")
+        self.assertEqual(hooks.decide(edit_shep, unattended=True)[0], "deny")
+        self.assertEqual(hooks.decide(bash("echo x >> SHEPHERD.md"), unattended=True)[0], "deny")
+        # Unattended blocks git merge / gh pr merge
+        for cmd in ("git merge feat", "gh pr merge 42"):
+            self.assertEqual(hooks.decide(bash(cmd), unattended=True)[0], "deny", cmd)
+        # Unattended blocks push to main/master even after a passing gate, but allows auto/shepherd-* branch push
+        with tempfile.TemporaryDirectory() as tmp:
+            ok_step = [{"name": "ok", "run": [sys.executable, "-c", "pass"]}]
+            repo = make_repo(Path(tmp) / "p", {"gate.json": json.dumps({"steps": ok_step}), "a.txt": "a\n"})
+            git(repo, "branch", "-M", "main")
+            run("gate.py", cwd=repo)
+            self.assertEqual(hooks.decide(bash("git push origin main", str(repo)), unattended=True)[0], "deny")
+            self.assertEqual(hooks.decide(bash("git push", str(repo)), unattended=True)[0], "deny")
+            git(repo, "checkout", "-b", "auto/shepherd-test")
+            run("gate.py", cwd=repo)
+            self.assertEqual(hooks.decide(bash("git push -u origin auto/shepherd-test", str(repo)), unattended=True)[0], "allow")
+            self.assertEqual(hooks.decide(bash("git push origin HEAD:main", str(repo)), unattended=True)[0], "deny")
+            self.assertEqual(hooks.decide(bash("git push --all", str(repo)), unattended=True)[0], "deny")
+
 
 if __name__ == "__main__":
     unittest.main()

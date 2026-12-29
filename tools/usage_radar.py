@@ -30,11 +30,11 @@ CHAIR_ORDER = ("agy", "codex", "claude", "gemini")
 
 
 def _load_state() -> dict:
-    if STATE_PATH.is_file():
-        try:
+    try:
+        if STATE_PATH.is_file():
             return json.loads(STATE_PATH.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            pass
+    except (OSError, ValueError):
+        pass
     return {"cooldowns": {}, "manual": {}}
 
 
@@ -88,7 +88,11 @@ def probe_agy() -> dict:
 
 def probe_codex() -> dict:
     cmd = HOME / "bin" / "codex-usage"
-    if not cmd.is_file() or not shutil.which("codex"):
+    try:
+        has_cmd = cmd.is_file()
+    except OSError:
+        has_cmd = False
+    if not has_cmd or not shutil.which("codex"):
         return {"provider": "codex", "installed": False, "status": "unavailable"}
     try:
         r = subprocess.run(["python3", str(cmd), "--json"], capture_output=True, text=True, timeout=25)
@@ -106,15 +110,17 @@ def probe_codex() -> dict:
 
 
 def probe_grok() -> dict:
-    if not GROK_PATH.is_file():
-        return {"provider": "grok", "installed": False, "status": "unknown"}
     try:
+        if not GROK_PATH.is_file():
+            return {"provider": "grok", "installed": False, "status": "unknown"}
         d = json.loads(GROK_PATH.read_text(encoding="utf-8"))
         age = time.time() - datetime.fromisoformat(d["fetchedAt"]).timestamp()
         if not 0 <= age <= 3600:
             return {"provider": "grok", "installed": True, "status": "stale"}
         return {"provider": "grok", "installed": True, "status": "ok",
                 "weekly_used_pct": float(d["percentUsed"])}
+    except OSError:
+        return {"provider": "grok", "installed": False, "status": "unknown"}
     except Exception as e:
         return {"provider": "grok", "installed": True, "status": "error", "error": str(e)}
 
@@ -139,7 +145,11 @@ def probe_local() -> dict:
             ok = resp.status == 200
     except Exception:
         ok = False
-    return {"provider": "local", "installed": (HOME / "bin" / "icm-actuator").exists(), "status": "ok" if ok else "offline", "five_hour_used_pct": 0.0}
+    try:
+        installed = (HOME / "bin" / "icm-actuator").exists()
+    except OSError:
+        installed = False
+    return {"provider": "local", "installed": installed, "status": "ok" if ok else "offline", "five_hour_used_pct": 0.0}
 
 
 def collect_snapshot() -> dict:
@@ -171,10 +181,13 @@ def record_dispatch(name):
     """Append only provider and time. Cross-project counts smooth short bursts."""
     if name == "local":
         return
-    folder = STATE_PATH.parent
-    folder.mkdir(parents=True, exist_ok=True)
-    with (folder / "dispatch-load.log").open("a") as stream:
-        stream.write(f"{int(time.time())} {name}\n")
+    try:
+        folder = STATE_PATH.parent
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder / "dispatch-load.log").open("a") as stream:
+            stream.write(f"{int(time.time())} {name}\n")
+    except OSError:
+        pass
 def recent_counts():
     path = STATE_PATH.parent / "dispatch-load.log"
     counts = {}

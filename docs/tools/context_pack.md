@@ -2,11 +2,12 @@
 
 > **Agents & rules** · Bundle files for AI · Risk: `safe` · Cartridge: `tk_context_pack`
 
-CONTEXT PACK: bundle selected files into one clean Markdown context block.
+CONTEXT PACK: bundle selected files or query-matched slices into one clean Markdown context block.
 
 **CLI examples:**
 ```bash
 python3 tools/context_pack.py FILE [FILE ...] [--max-bytes 60000]
+python3 tools/context_pack.py --query "task" [--repo NAME] [--kind doc|symbol] [--max-bytes 24000]
 ```
 
 ## ICM Actuator (Optional — 0 Cloud Tokens)

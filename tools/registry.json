@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "13e8d232ea024ad9",
+  "id_hash": "4f8eaefdf442388b",
   "packs": {
     "python-app": [
       "T01",
@@ -1347,6 +1347,86 @@
       "guide": "docs/tools/orchestrator.md",
       "actuator": {
         "cartridge": "tk_orchestrator",
+        "risk": "safe"
+      }
+    },
+    "T81": {
+      "id": "T81",
+      "file": "context_index.py",
+      "category": "Project structure",
+      "title": "Context Index",
+      "describer": "Local code search",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/context_index.md",
+      "actuator": {
+        "cartridge": "tk_context_index",
+        "risk": "safe"
+      }
+    },
+    "T82": {
+      "id": "T82",
+      "file": "lessons.py",
+      "category": "Agents & rules",
+      "title": "Lessons Memory",
+      "describer": "Remember past fixes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/lessons.md",
+      "actuator": {
+        "cartridge": "tk_lessons",
+        "risk": "safe"
+      }
+    },
+    "T83": {
+      "id": "T83",
+      "file": "scoreboard.py",
+      "category": "Agents & rules",
+      "title": "AI Scoreboard",
+      "describer": "Track AI outcomes",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/scoreboard.md",
+      "actuator": {
+        "cartridge": "tk_scoreboard",
+        "risk": "safe"
+      }
+    },
+    "T84": {
+      "id": "T84",
+      "file": "sweep_all.py",
+      "category": "Quality gates",
+      "title": "Repo Sweep",
+      "describer": "Audit every repo",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/sweep_all.md",
+      "actuator": {
+        "cartridge": "tk_sweep_all",
+        "risk": "safe"
+      }
+    },
+    "T85": {
+      "id": "T85",
+      "file": "skydive_metrics.py",
+      "category": "Testing",
+      "title": "Skydive Metrics",
+      "describer": "Measure note gains",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/skydive_metrics.md",
+      "actuator": {
+        "cartridge": "tk_skydive_metrics",
         "risk": "safe"
       }
     }

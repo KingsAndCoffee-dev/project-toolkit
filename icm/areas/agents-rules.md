@@ -25,3 +25,5 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `tools/nano_actuator.py` | [guide](../../docs/tools/nano_actuator.md) |
 | `T70` | **Frame Grab** | *Video transcript and frames* | `tools/video_frames.py` | [guide](../../docs/tools/video_frames.md) |
 | `T78` | **Tool Guides** | *ICM actuator tool guides* | `tools/tool_guides.py` | [guide](../../docs/tools/tool_guides.md) |
+| `T82` | **Lessons Memory** | *Remember past fixes* | `tools/lessons.py` | [guide](../../docs/tools/lessons.md) |
+| `T83` | **AI Scoreboard** | *Track AI outcomes* | `tools/scoreboard.py` | [guide](../../docs/tools/scoreboard.md) |

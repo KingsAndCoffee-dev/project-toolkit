@@ -94,11 +94,7 @@ def next_id(reg: dict) -> str:
 
 def cmd_find(reg: dict, query: str) -> int:
     words = [w.lower() for w in query.split() if w]
-    hits = []
-    for t in reg["tools"].values():
-        blob = f"{t['id']} {t['title']} {t['describer']} {t['category']} {t['file']}".lower()
-        if all(w in blob for w in words):
-            hits.append(t)
+    hits = [t for t in reg["tools"].values() if all(w in f"{t['id']} {t['title']} {t['describer']} {t['category']} {t['file']}".lower() for w in words)]
     for t in hits:
         print(f"{t['id']}  {t['title']} ({t['describer']}) -> {t['file']}")
     if not hits:
@@ -217,6 +213,11 @@ def cmd_doctor(reg: dict) -> int:
             if not guide.is_file():
                 print(f"FAIL {tid} ({t['file']}) missing guide: {guide.relative_to(HERE.parent)}")
                 bad += 1
+    registered = {t["file"] for t in reg["tools"].values()}
+    for p in sorted(HERE.iterdir()):
+        if p.is_file() and p.suffix in (".py", ".cjs", ".mjs", ".js") and not p.name.startswith("_") and p.name not in registered:
+            print(f"FAIL unregistered tool in tools/: {p.name} (run: registry.py add {p.name})")
+            bad += 1
     print("PASS" if not bad else f"{bad} problem(s)")
     return 1 if bad else 0
 

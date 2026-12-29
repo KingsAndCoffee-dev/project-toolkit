@@ -34,6 +34,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T67` | **Nano Actuator** | *Offload local tasks cleanly* | `nano_actuator.py` | [guide](docs/tools/nano_actuator.md) |
 | `T70` | **Frame Grab** | *Video transcript and frames* | `video_frames.py` | [guide](docs/tools/video_frames.md) |
 | `T78` | **Tool Guides** | *ICM actuator tool guides* | `tool_guides.py` | [guide](docs/tools/tool_guides.md) |
+| `T82` | **Lessons Memory** | *Remember past fixes* | `lessons.py` | [guide](docs/tools/lessons.md) |
+| `T83` | **AI Scoreboard** | *Track AI outcomes* | `scoreboard.py` | [guide](docs/tools/scoreboard.md) |
 
 ## Project structure
 
@@ -53,6 +55,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T53` | **Changelog Gen** | *Draft changelog entries* | `changelog_gen.py` | [guide](docs/tools/changelog_gen.md) |
 | `T54` | **Dead Files** | *Find empty files/dirs* | `dead_files.py` | [guide](docs/tools/dead_files.md) |
 | `T69` | **Map Room** | *Refresh all code maps* | `graphify_all.py` | [guide](docs/tools/graphify_all.md) |
+| `T81` | **Context Index** | *Local code search* | `context_index.py` | [guide](docs/tools/context_index.md) |
 
 ## Quality gates
 
@@ -72,6 +75,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T77` | **AI Router** | *Route tasks across AIs* | `ai_router.py` | [guide](docs/tools/ai_router.md) |
 | `T79` | **Usage Radar** | *Three word describer* | `usage_radar.py` | [guide](docs/tools/usage_radar.md) |
 | `T80` | **Orchestrator** | *Three word describer* | `orchestrator.py` | [guide](docs/tools/orchestrator.md) |
+| `T84` | **Repo Sweep** | *Audit every repo* | `sweep_all.py` | [guide](docs/tools/sweep_all.md) |
 
 ## Security & secrets
 
@@ -92,6 +96,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T61` | **Flaky Watch** | *Re-run tests for flakes* | `flaky_watch.py` | [guide](docs/tools/flaky_watch.md) |
 | `T62` | **Coverage Gate** | *Enforce min coverage* | `coverage_gate.py` | [guide](docs/tools/coverage_gate.md) |
 | `T63` | **Smoke Check** | *Fast CLI smoke check* | `smoke_check.py` | [guide](docs/tools/smoke_check.md) |
+| `T85` | **Skydive Metrics** | *Measure note gains* | `skydive_metrics.py` | [guide](docs/tools/skydive_metrics.md) |
 
 ## Web & design
 

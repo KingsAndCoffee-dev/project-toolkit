@@ -9,3 +9,4 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T61` | **Flaky Watch** | *Re-run tests for flakes* | `tools/flaky_watch.py` | [guide](../../docs/tools/flaky_watch.md) |
 | `T62` | **Coverage Gate** | *Enforce min coverage* | `tools/coverage_gate.py` | [guide](../../docs/tools/coverage_gate.md) |
 | `T63` | **Smoke Check** | *Fast CLI smoke check* | `tools/smoke_check.py` | [guide](../../docs/tools/smoke_check.md) |
+| `T85` | **Skydive Metrics** | *Measure note gains* | `tools/skydive_metrics.py` | [guide](../../docs/tools/skydive_metrics.md) |
