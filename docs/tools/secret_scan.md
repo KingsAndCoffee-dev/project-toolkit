@@ -23,3 +23,10 @@ Never pass `--approve` without explicit user OK. If `icm-actuator` is absent, us
 ```bash
 node tools/secret_scan.mjs
 ```
+
+## Repository mode
+
+Run node ../project-toolkit/tools/secret_scan.mjs --repo from a project root.
+Checks tracked files and unignored additions. Ignores local-only ignored files.
+Run the folder scan separately on the actual build output.
+Hermes scans detect literal strings only. They cannot validate encrypted or encoded values.

@@ -93,6 +93,8 @@ def detect(root: Path, tools: str) -> list[dict]:
         {"name": "tree", "fast": True, "run": ["python3", f"{tools}/tree_check.py"]},
         {"name": "instructions", "fast": True, "run": ["python3", f"{tools}/instruction_check.py"]},
     ]
+    for check in steps:
+        check["parallel"] = "structure"
     package = read_json(root / "package.json")
     deps = {**package.get("dependencies", {}), **package.get("devDependencies", {})}
     if (root / "node_modules" / ".bin" / "eslint").exists() or "eslint" in deps:
@@ -144,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         print("gate.json already exists; kept (use --force to rewrite)")
     else:
         steps = detect(root, tools)
-        gate.write_text(json.dumps({"steps": steps}, indent=2) + "\n", encoding="utf-8")
+        gate.write_text(json.dumps({"required": [s["name"] for s in steps], "steps": steps}, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote gate.json with {len(steps)} step(s): {', '.join(s['name'] for s in steps)}")
 
     baseline = [s for s in subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True).stdout.splitlines()

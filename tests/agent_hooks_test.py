@@ -75,7 +75,7 @@ class HookTests(unittest.TestCase):
 
     def test_push_needs_a_fresh_passing_full_gate_on_this_commit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            repo = make_repo(Path(tmp) / "p", {"gate.json": json.dumps({"steps": []}), "a.txt": "a\n"})
+            repo = make_repo(Path(tmp) / "p", {"gate.json": json.dumps({"steps": [{"name": "file", "run": [sys.executable, "-c", "from pathlib import Path; assert Path('a.txt').is_file()"]}]}), "a.txt": "a\n"})
             event = bash("git push origin main", str(repo))
             self.assertEqual(hooks.decide(event)[0], "deny")  # no marker yet
             run("gate.py", cwd=repo)

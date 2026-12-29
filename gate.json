@@ -1,10 +1,88 @@
 {
   "steps": [
-    { "name": "tree", "fast": true, "run": ["python3", "tools/tree_check.py"] },
-    { "name": "instruction", "fast": true, "run": ["python3", "tools/instruction_check.py"] },
-    { "name": "budget", "fast": true, "run": ["python3", "tools/token_budget.py", "--max", "4000"] },
-    { "name": "network", "fast": true, "run": ["python3", "tools/network_audit.py"] },
-    { "name": "design", "fast": true, "run": ["python3", "tools/design_library.py", "check", "--optional"] },
-    { "name": "tests", "run": ["python3", "tools/first_pour.py"] }
-  ]
+    {
+      "name": "tree",
+      "fast": true,
+      "run": [
+        "python3",
+        "tools/tree_check.py"
+      ],
+      "parallel": "local"
+    },
+    {
+      "name": "instruction",
+      "fast": true,
+      "run": [
+        "python3",
+        "tools/instruction_check.py"
+      ],
+      "parallel": "local"
+    },
+    {
+      "name": "budget",
+      "fast": true,
+      "run": [
+        "python3",
+        "tools/token_budget.py",
+        "--max",
+        "4000"
+      ],
+      "parallel": "local"
+    },
+    {
+      "name": "network",
+      "fast": true,
+      "run": [
+        "python3",
+        "tools/network_audit.py"
+      ],
+      "parallel": "local",
+      "inputs": [
+        "tools/*.py",
+        "tools/*js",
+        "tools/network_allow.json"
+      ]
+    },
+    {
+      "name": "design",
+      "fast": true,
+      "run": [
+        "python3",
+        "tools/design_library.py",
+        "check",
+        "--optional"
+      ]
+    },
+    {
+      "name": "secrets",
+      "run": [
+        "node",
+        "tools/secret_scan.mjs",
+        "tools",
+        "tests"
+      ],
+      "parallel": "source"
+    },
+    {
+      "name": "lint",
+      "run": [
+        "ruff",
+        "check",
+        "--no-cache",
+        "--select",
+        "F821,F822,F823",
+        "tools",
+        "tests"
+      ],
+      "parallel": "source"
+    },
+    {
+      "name": "tests",
+      "run": [
+        "python3",
+        "tools/first_pour.py"
+      ]
+    }
+  ],
+  "profile": "toolkit"
 }
