@@ -2,7 +2,7 @@
 
 ![Scoreboard](docs/hub/scoreboard.svg)
 
-This branch puts the whole setup in one place: the **Project Toolkit** (this repo), **DSM** (the orchestrator), the **ICM Actuator**, the local model bridge and the **Orca** link.
+This branch puts the whole setup in one place: the **Project Toolkit** (this repo), **DSM** (the orchestrator), the **ICM Actuator**, the local model bridge, the second-PC scripts and the **Orca** link.
 
 ![Before and after](docs/hub/before-after.svg)
 
@@ -33,6 +33,7 @@ flowchart LR
 | `hub/dsm/` | DSM: queue, router, approvals, dashboard, wizard, Orca screens |
 | `hub/icm-actuator/` | ICM Actuator: local chores with a safety gate (keeps its own licence) |
 | `hub/local-ai/` | Local model bridge and setup |
+| `hub/dual-pc/` | Second-PC connection and dashboard scripts (change names and addresses; bring your own keys) |
 | `hub/orca/` | Orca install script |
 | `hub/claude-setup/` | Example `CLAUDE.md` rules and the two chat hooks |
 
