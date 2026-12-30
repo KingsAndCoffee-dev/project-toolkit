@@ -6,6 +6,21 @@ Lodestar is one page on your own computer (run by the DSM program, in [`hub/dsm`
 
 ![Seven steps from an idea to a finished project](lodestar-journey.svg)
 
+## What it looks like
+These use made-up projects.
+
+**Home:** both computers, what waits for you and what each project is doing.
+
+![Lodestar Home](screens/home.jpg)
+
+**A project:** the chat with the lead, its tasks, and the name and tabs kept at the top right.
+
+![A project page](screens/project.jpg)
+
+**The menu on each project:**
+
+![The project menu](screens/menu.jpg)
+
 ## 1. Start
 - **New idea:** type it in the box under Projects.
 - **Existing folder:** pick it from the list. Its notes are read; nothing changes until Go.

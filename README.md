@@ -9,6 +9,8 @@ This branch puts the whole setup in one place: the **Project Toolkit** (this rep
 ## ✨ Lodestar: from idea to finished project
 **[How it all works, with pictures and every feature](docs/hub/HOW-LODESTAR-WORKS.md)**
 
+![Lodestar Home, with made-up projects](docs/hub/screens/home.jpg)
+
 ![From idea to finished](docs/hub/lodestar-journey.svg)
 
 ## 🗺️ How a request travels
