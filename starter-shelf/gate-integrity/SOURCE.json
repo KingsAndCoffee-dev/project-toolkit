@@ -1,0 +1,18 @@
+{
+  "name": "gate-integrity",
+  "kind": "skill",
+  "source": "written for this toolkit",
+  "commit": "local",
+  "retrieved": "2026-12-25",
+  "licence": "MIT",
+  "summary": "use when judging passing tests or checks: how agents fake a pass",
+  "tags": [
+    "test",
+    "gate",
+    "check",
+    "verify",
+    "cheat",
+    "ci"
+  ],
+  "excluded": ""
+}

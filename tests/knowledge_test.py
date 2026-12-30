@@ -151,7 +151,7 @@ class McpServer(Base):
                             {"jsonrpc": "2.0", "method": "notifications/initialized"}, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         self.assertEqual(len(replies), 2)  # the notification gets no reply
         names = {t["name"] for t in replies[1]["result"]["tools"]}
-        self.assertEqual(names, {"toolkit_find", "toolkit_show", "toolkit_propose", "toolkit_gaps", "toolkit_stats", "toolkit_progress", "toolkit_guide", "toolkit_actuator", "toolkit_context", "toolkit_route", "toolkit_radar", "toolkit_lessons"})
+        self.assertEqual(names, {"toolkit_find", "toolkit_show", "toolkit_propose", "toolkit_gaps", "toolkit_stats", "toolkit_progress", "toolkit_guide", "toolkit_actuator", "orchestrate", "toolkit_context", "toolkit_route", "toolkit_radar", "toolkit_lessons"})
         self.assertFalse(any(w in n for n in names for w in ("approve", "remove", "run", "use", "switch")))
 
     def test_propose_then_find_and_show_follow_the_same_rules_as_the_command_line(self) -> None:
@@ -212,6 +212,16 @@ class SettingsAndWindow(Base):
         eh.mcp_change("gemini", self.root, False, True)
         self.assertFalse(eh.mcp_is_on("gemini", self.root))
         self.assertIn("codex mcp add", eh.mcp_change("codex", self.root, True, True)[1][0])
+
+class ActuatorWait(unittest.TestCase):
+    def test_the_tool_connection_waits_longer_than_a_cold_model_load(self) -> None:
+        from unittest import mock
+        import mcp_server
+        done = subprocess.CompletedProcess([], 0, "ok", "")
+        with mock.patch.object(mcp_server.nano_actuator, "find_actuator_bin", return_value="x"), \
+             mock.patch.object(mcp_server.subprocess, "run", return_value=done) as ran:
+            mcp_server.call("toolkit_actuator", {"action": "run", "task": "list the files"}, Path("."))
+        self.assertGreater(ran.call_args.kwargs["timeout"], 90)  # the actuator itself allows 90 s for a model that must load
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import time
 from pathlib import Path
 
@@ -28,7 +29,8 @@ def projects(root: Path) -> list[Path]:
     for p in sorted(x for x in root.iterdir() if x.is_dir()):
         if any(s in p.name for s in SKIP) or (p / ".git").is_file():  # .git file = worktree copy
             continue
-        if (p / ".git").exists() or (p / "AGENTS.md").exists() or (p / "graphify-out" / "graph.json").exists():
+        if (p / ".git").exists() or (p / "AGENTS.md").exists() or (p / "graphify-out" / "graph.json").exists() or (
+                root == Path(__file__).resolve().parents[2] and (p / "README.md").exists()):  # synced copies have no .git
             found.append(p)
     return found
 
@@ -42,10 +44,17 @@ def exclude_map(p: Path) -> None:
             f.write("graphify-out/\n")
 
 
+def default_root() -> Path:
+    """~/Developer when it exists, else the folder holding the toolkit (the same layout on both PCs)."""
+    dev = Path.home() / "Developer"
+    return dev if dev.is_dir() else Path(__file__).resolve().parents[2]
+
+
 def run(root: Path) -> int:
-    graphify = shutil.which("graphify") or shutil.which("graphify", path=str(Path.home() / ".local" / "bin"))
+    graphify = shutil.which("graphify") or shutil.which("graphify", path=os.pathsep.join(
+        [str(Path.home() / ".local" / "bin"), sysconfig.get_path("scripts"), sysconfig.get_path("scripts", f"{os.name}_user")]))
     if not graphify:
-        print("Status: fail: graphify is not installed (see ~/my-tools/INDEX.md)")
+        print("Status: fail: graphify is not installed (python -m pip install graphifyy)")
         return 1
     lock = CACHE / "graphify-all.lock"
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -72,7 +81,7 @@ def run(root: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.home() / "Developer")
+    ap.add_argument("--root", type=Path, default=default_root())
     ap.add_argument("--hook", action="store_true", help="background run, at most once an hour, silent")
     args = ap.parse_args(argv)
     if not args.root.is_dir():

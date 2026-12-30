@@ -1,0 +1,38 @@
+{
+  "name": "file_list",
+  "summary": "List files and folders inside a directory path.",
+  "executor": "file_list",
+  "risk": "safe",
+  "keywords": [
+    "list",
+    "ls",
+    "dir",
+    "directory",
+    "folder",
+    "files",
+    "tree",
+    "show"
+  ],
+  "args": {
+    "path": {
+      "type": "string",
+      "description": "Directory path to list.",
+      "required": true
+    },
+    "max_entries": {
+      "type": "integer",
+      "description": "Maximum entries to return.",
+      "default": 50
+    },
+    "contains": {
+      "type": "string",
+      "description": "Plain text to search for inside the files at path.",
+      "default": ""
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional file name or wildcard to search for in all subfolders.",
+      "default": ""
+    }
+  }
+}

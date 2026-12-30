@@ -1,3 +1,137 @@
+# ☕ The Big Brew: `dsm-hub` branch
+
+![Scoreboard](docs/hub/scoreboard.svg)
+
+This branch puts the whole setup in one place: the **Project Toolkit** (this repo), **DSM** (the orchestrator), the **ICM Actuator**, the local model bridge, the second-PC scripts and the **Orca** link.
+
+![Before and after](docs/hub/before-after.svg)
+
+## ✨ Lodestar: from idea to finished project
+**[How it all works, with pictures and every feature](docs/hub/HOW-LODESTAR-WORKS.md)**
+
+![Lodestar Home, with made-up projects](docs/hub/screens/home.jpg)
+
+![From idea to finished](docs/hub/lodestar-journey.svg)
+
+## 🗺️ How a request travels
+
+```mermaid
+flowchart LR
+  A([🧑 You ask in Claude Code]) --> H{🪝 Hooks}
+  H -->|simple chore| S[⚙️ ICM Actuator<br/>free]
+  H -->|have a tool?| T[🧰 Toolkit shelf<br/>free]
+  H -->|needs words| D[🎛️ DSM router]
+  D --> L[🏠 Local model<br/>PC 1 or PC 2]
+  D --> R[🔎 Research]
+  D --> Q{{✋ Waits for your Approve}}
+  Q --> P[💳 Paid model]
+  Q --> O[🐋 Orca agent screens]
+  S & T & L & R & P & O --> C([✅ Chat checks the result])
+```
+
+![Cost ladder](docs/hub/ladder.svg)
+
+## 📦 What is where
+
+| Folder | What it is |
+| --- | --- |
+| `tools/`, `docs/tools/` | The toolkit, now 98 tools with a guide each |
+| `starter-shelf/` | Reusable skills, including five new ones |
+| `hub/dsm/` | DSM: queue, router, approvals, dashboard, wizard, Orca screens |
+| `hub/icm-actuator/` | ICM Actuator: local chores with a safety gate (keeps its own licence) |
+| `hub/local-ai/` | Local model bridge and setup |
+| `hub/dual-pc/` | Second-PC connection and dashboard scripts (change names and addresses; bring your own keys) |
+| `hub/orca/` | Orca install script |
+| `hub/claude-setup/` | Example `CLAUDE.md` rules and the two chat hooks |
+
+![Timeline](docs/hub/timeline.svg)
+
+# 📜 Changelog: `dsm-hub` compared with `main`
+
+About 250 files changed and 23,500 lines added.
+
+## 🎛️ DSM, the orchestrator (new: not on `main`)
+
+**Queue and routing**
+- A job queue with claims, leases and recovery after a restart.
+- A cheapest-first router over 10 capabilities; unclear jobs are sorted by a local model.
+- A worker on the second PC, so both computers draft at once.
+- Paid models are asked only when research finds too little, each job waits for a person's approval, and approvals expire.
+
+**Free local help**
+- `coder:` and `bigcoder:` local coding models.
+- `draft:` retries local models until your tests pass.
+- `look:` asks a local vision model about a screenshot.
+- Batch jobs, idle-PC drafts and a Keep/Discard tally.
+- Third helper: Antigravity.
+
+**The dashboard**
+- One page with tabs for jobs, both PCs, the toolkit, usage, chat and a project map.
+- A scoreboard of measured jobs per model, plus a weekly chat usage line.
+- Windows notifications and phone pings when a job is waiting.
+- A night report that runs a hand-edited list of read-only jobs.
+- **Start new project** wizard: setup steps, a planning chat, a build chat and a review.
+- **Orca screens** tab and the `orca:` hand-off (approval needed).
+
+**Keeping chats cheap**
+- A usage check after each reply, and lessons learned from repeated waste.
+- A long chat is told once to write its notes and suggest a new one.
+- Big-task flow: batched searches, results, one approval button.
+
+## 🧰 Toolkit (compared with `main`)
+
+**18 new tools**
+
+| IDs | Tools |
+| --- | --- |
+| T99–T101 | Screenshot, Edge Cleaner, Image Batch |
+| T102–T103, T86–T89 | Toolbox, Worklog Line, Chat Search, Queue Reader, Other PC, Contact Sheet |
+| T90–T93 | Sheet Slicer, Art Blanker, Log Finder, Draft Sniffer |
+| T94–T98 | Outgoing Filter, Polite Fetch, Find Catalogue, Tool First, Context File |
+
+**Changed**
+- `orchestrate` tool added to the MCP server: hand work to DSM from any chat. It cannot approve anything.
+- Tool First hook matches tools to each request before a model does the work.
+- Tool suggestions match whole words, so "off" no longer matches "offline".
+- Screenshot can find cut-off or covered layout; new design picker and fit check.
+- Five starter skills: handoff, grilling, gate-integrity, second-look, silent-failures.
+- Research reaches GitHub on Windows and says when a source fails; the pre-commit hook works with the Windows Store Python stub.
+
+**Heads-up: tool numbers.** `main` and the local copy had both used T76–T80. `main` keeps those numbers; the local five are now T94–T98.
+
+## ⚙️ ICM Actuator (new: not on `main`)
+- A warm local nano model that routes plain English to safe tools; changing actions are blocked.
+- A bounded In → Do → Out → Check loop with its own command line.
+- Runs on Windows, macOS and Linux with pinned llama.cpp builds.
+- Two batches of improvements (22 High+Quick, then 8 High-impact).
+- Toolkit actions, an activity log and many plain-English fixes.
+- Windows fixes, including a secret-path hole.
+
+## 🔌 Local models and Orca
+- Local model bridge with a GPU fix and sign-in autostart.
+- Orca install script, DSM screens and tests.
+
+## 🚫 Left out on purpose
+Anything not needed to get the tools running: private apps and client work, notes, plans and saved chats, logs, keys and tokens, personal machine setup scripts, artwork and design files. Personal names and user paths were replaced, apart from licence notices.
+
+## ✅ What was checked
+- Toolkit checks: tree, budget, network, design and tests pass. The instruction check is waiting for a person to review the changed rule files and accept them.
+- DSM: 301 tests pass in the working copy; in this folder layout 268 pass and 33 expect files that live outside it. ICM Actuator: 74 tests run, 4 skipped.
+- Not tried: a fresh install on a clean computer, or macOS and Linux for the new DSM parts.
+
+## 🧪 Running the parts
+DSM expects this layout in one workspace folder:
+
+```text
+workspace/
+  orchestrator/     <- hub/dsm
+  icm-actuator/     <- hub/icm-actuator
+  project-toolkit/  <- this repo
+  .claude/hooks/    <- hub/claude-setup/hooks
+```
+
+---
+
 # THE ROYAL ROAST (AI Master ICM Toolkit)
 
 > Fork of [KingsAndCoffee-dev/project-toolkit](https://github.com/KingsAndCoffee-dev/project-toolkit) (MIT). See `CHANGELOG.md` for what changed.
@@ -43,6 +177,8 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **THE COURT** | `tools/rules_court.py` | Harvests local AI rules and lets AIs vote skeptically. Advisory: a person adds rules with `--approve S1,S2` (backed up first); `--max-reviewers` caps cost |
 | **TODO BATCH** | `tools/todo_batch.py` | Runs a JSON batch of local tasks idempotently and removes matching lines from a TODO file only after they pass |
 | **GEMINI CLI** | `tools/gemini_cli.py` | Cross-platform Gemini helper (`setup`, `ask`, `research`, `image`) with OS secret storage, privacy guard and typed-`yes` image guard |
+| **LOG SEARCH** | `tools/log_search.py` | Finds one line in work logs, reports and DSM job results (SQLite FTS5) |
+| **CODE CHECK** | `tools/code_check.py` | Flags risky lines in model-drafted files or diffs; rules in `tools/code_rules.json` |
 |  | `docs/UI-RULES.md` | Interface rules for removing that slop |
 |  | `templates/AGENTS.md` | A starter rules file for AI agents: short replies, scope, verification |
 |  | `templates/workflow/` | A staged workflow for an agent or a person |

@@ -1,0 +1,29 @@
+{
+  "name": "tool_find",
+  "summary": "Find a built-in tool, actuator action, approved tool or earlier internet find for a task.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "research",
+  "keywords": [
+    "tool",
+    "tools",
+    "which",
+    "find",
+    "catalogue",
+    "toolkit",
+    "available"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/tool_first.py",
+    "tools",
+    "{query}"
+  ],
+  "args": {
+    "query": {
+      "type": "string",
+      "description": "The task in plain words.",
+      "required": true
+    }
+  }
+}

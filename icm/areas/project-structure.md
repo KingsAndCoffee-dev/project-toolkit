@@ -19,3 +19,4 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T54` | **Dead Files** | *Find empty files/dirs* | `tools/dead_files.py` | [guide](../../docs/tools/dead_files.md) |
 | `T69` | **Map Room** | *Refresh all code maps* | `tools/graphify_all.py` | [guide](../../docs/tools/graphify_all.md) |
 | `T81` | **Context Index** | *Local code search* | `tools/context_index.py` | [guide](../../docs/tools/context_index.md) |
+| `T92` | **Log Finder** | *Search work logs, reports and job results for one line* | `tools/log_search.py` | [guide](../../docs/tools/log_search.md) |

@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import activity
 import answer_cache
 import design_library
+import design_pick
 import gaps
 import library
 import lookup_hook
@@ -131,6 +132,7 @@ def decide(event: dict) -> dict | None:
             notes.append(gap_note(prompt, root, conf, str(event.get("session_id") or "") or None))
         if conf.get("design_hook") is not False and not prompt.strip().startswith(("/", "!", "#")):
             notes.append(design_note(prompt, root))
+            notes.append(design_pick.note(prompt, root))
         note = "\n\n".join(n for n in notes if n) or None
         if note:
             name = "BeforeAgent" if event.get("hook_event_name") == "BeforeAgent" else "UserPromptSubmit"  # Gemini CLI vs Claude Code and Codex
@@ -145,6 +147,12 @@ def main() -> int:
         event = json.load(sys.stdin)
     except ValueError:
         return 0
+    try:  # show this chat in the DSM Live view; never let that get in the way of the prompt
+        sys.path.append(str(Path(__file__).resolve().parents[2] / "icm-actuator"))
+        from icm_actuator import activity
+        activity.chat_started(str(event.get("session_id") or ""), str(event.get("prompt") or ""))
+    except Exception:
+        pass
     out = decide(event)
     if out:
         print(json.dumps(out))

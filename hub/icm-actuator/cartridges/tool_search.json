@@ -1,0 +1,22 @@
+{
+  "name": "tool_search",
+  "summary": "Find a toolkit or auto-made tool that already does something.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": [
+    "toolbox"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/toolbox.py",
+    "find",
+    "{ask}"
+  ],
+  "args": {
+    "ask": {
+      "type": "string",
+      "description": "What needs doing.",
+      "required": true
+    }
+  }
+}

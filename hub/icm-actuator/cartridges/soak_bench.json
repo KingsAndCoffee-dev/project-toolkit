@@ -1,0 +1,21 @@
+{
+  "name": "soak_bench",
+  "summary": "Run strict zero-false-positive multi-run soak benchmark across all cartridges.",
+  "executor": "template_cmd",
+  "risk": "confirm",
+  "domain": "testing",
+  "keywords": ["soak", "bench", "benchmark", "1000", "stress", "utilization", "accumulate"],
+  "command_template": ["python3", "scripts/run_soak.py", "--runs", "{runs}", "--workers", "{workers}"],
+  "args": {
+    "runs": {
+      "type": "integer",
+      "description": "Total strict benchmark runs to execute.",
+      "default": 1000
+    },
+    "workers": {
+      "type": "integer",
+      "description": "Concurrent warm server workers.",
+      "default": 4
+    }
+  }
+}

@@ -25,3 +25,8 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T74` | **Linkinator** | *Crawl live page links* | `tools/linkinator_check.py` | [guide](../../docs/tools/linkinator_check.md) |
 | `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `tools/openseo_check.py` | [guide](../../docs/tools/openseo_check.md) |
 | `T76` | **Box Map** | *Find nested boxes* | `tools/box_map.cjs` | [guide](../../docs/tools/box_map.md) |
+| `T81` | **Screenshot** | *Screenshot menus, find cut-off or covered layout* | `tools/screenshot.cjs` | [guide](../../docs/tools/screenshot.md) |
+| `T82` | **Edge Cleaner** | *Clean image edges, outlines, halos* | `tools/edge_clean.py` | [guide](../../docs/tools/edge_clean.md) |
+| `T83` | **Image Batch** | *GPT/ChatGPT images, concept sheets, UI kits* | `tools/image_batch.py` | [guide](../../docs/tools/image_batch.md) |
+| `T90` | **Sheet Slicer: split sheets into separate transparent PNGs** | *Split, cut sheets into separate transparent PNG pieces* | `tools/slice_sheet.py` | [guide](../../docs/tools/slice_sheet.md) |
+| `T91` | **Art Blanker: blank button frames and bare icons from labelled art** | *Remove baked-in text from buttons and panels, strip icon name plates, recolour* | `tools/art_blank.py` | [guide](../../docs/tools/art_blank.md) |

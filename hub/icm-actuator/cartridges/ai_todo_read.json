@@ -1,0 +1,15 @@
+{
+  "name": "ai_todo_read",
+  "summary": "Read open work items from ~/AI-TODO.md.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": ["todo", "ai-todo", "tasks", "work", "queue", "backlog", "sarge"],
+  "command_template": ["python", "-c", "import itertools,os,sys; f=os.path.expanduser('~/AI-TODO.md'); os.path.isfile(f) or sys.exit(print('No AI-TODO.md in the home folder yet.')); sys.stdout.reconfigure(encoding='utf-8'); sys.stdout.writelines(itertools.islice(open(os.path.expanduser('~/AI-TODO.md'), encoding='utf-8', errors='replace'), int(sys.argv[1])))", "{max_lines}"],
+  "args": {
+    "max_lines": {
+      "type": "integer",
+      "description": "Maximum lines to read.",
+      "default": 80
+    }
+  }
+}

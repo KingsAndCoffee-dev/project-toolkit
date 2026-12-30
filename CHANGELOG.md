@@ -1,6 +1,15 @@
 # Changelog
 
+**Lodestar lead chat (30 Dec 2026)**
+- One chat per project: local questions, lead choice, Go, helpers through TEAM.md, permission cards, usage warnings, project preview, log and usage, open folder, new logo. Pictures and features: `docs/hub/HOW-LODESTAR-WORKS.md`.
+
+**Hub branch (29 Dec 2026)**
+- DSM, ICM Actuator, local models and Orca added under `hub/`; 18 tools merged in. Full list at the top of `README.md`.
+
 ## Unreleased
+
+**Search, draft check and five skills (25 Dec 2026)**
+- LOG SEARCH (`log_search.py`, T92), CODE CHECK (`code_check.py`, T93), and starter-shelf skills handoff, grilling, gate-integrity, second-look, silent-failures. `msi_run.py --help` no longer tries to connect.
 
 **Glow, not boxes (Stephen, 25 Dec 2026)**
 - New tool BOX MAP (`box_map.cjs`): lists every visible rectangle, flags a box inside a box, and takes a picture. Uses the Chrome already installed.

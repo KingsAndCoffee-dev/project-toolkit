@@ -1,0 +1,34 @@
+{
+  "name": "tool_run",
+  "summary": "Run a read-only toolkit or auto-made tool by name.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "keywords": [
+    "toolbox"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/toolbox.py",
+    "run",
+    "{name}",
+    "{args}"
+  ],
+  "args": {
+    "name": {
+      "type": "string",
+      "description": "Tool name, as tool_search gives it.",
+      "required": true
+    },
+    "args": {
+      "type": "string",
+      "description": "The tool's own arguments, as one line.",
+      "default": ""
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Project directory.",
+      "default": ".",
+      "required": true
+    }
+  }
+}

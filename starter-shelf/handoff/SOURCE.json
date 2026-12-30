@@ -1,0 +1,17 @@
+{
+  "name": "handoff",
+  "kind": "skill",
+  "source": "written for this toolkit",
+  "commit": "local",
+  "retrieved": "2026-12-25",
+  "licence": "MIT",
+  "summary": "use when ending a session or passing work to another chat or model",
+  "tags": [
+    "handoff",
+    "session",
+    "resume",
+    "summary",
+    "context"
+  ],
+  "excluded": ""
+}

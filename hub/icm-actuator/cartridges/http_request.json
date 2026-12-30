@@ -1,0 +1,25 @@
+{
+  "name": "http_request",
+  "summary": "Send an HTTP GET or POST request to an API endpoint.",
+  "executor": "http",
+  "risk": "confirm",
+  "keywords": ["http", "https", "api", "fetch", "webhook", "endpoint", "get", "post", "curl", "json"],
+  "args": {
+    "url": {
+      "type": "string",
+      "description": "Target HTTP or HTTPS URL.",
+      "required": true
+    },
+    "method": {
+      "type": "string",
+      "description": "HTTP method.",
+      "enum": ["GET", "POST"],
+      "default": "GET"
+    },
+    "body": {
+      "type": "string",
+      "description": "Optional JSON body string.",
+      "default": ""
+    }
+  }
+}

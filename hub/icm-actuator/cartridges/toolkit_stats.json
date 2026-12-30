@@ -1,0 +1,21 @@
+{
+  "name": "toolkit_stats",
+  "summary": "Show toolkit usage statistics: what the library has saved.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "research",
+  "keywords": [
+    "toolkit",
+    "usage",
+    "statistics",
+    "stats",
+    "saved"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/stats.py",
+    "--root",
+    "{cwd}"
+  ],
+  "args": {}
+}

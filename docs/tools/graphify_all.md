@@ -22,5 +22,5 @@ Never pass `--approve` without explicit user OK. If `icm-actuator` is absent, us
 ## Direct Run (Single-AI / No-Actuator Fallback)
 
 ```bash
-python3 tools/graphify_all.py --root .
+python3 tools/graphify_all.py
 ```

@@ -1,0 +1,17 @@
+{
+  "name": "second-look",
+  "kind": "skill",
+  "source": "written for this toolkit",
+  "commit": "local",
+  "retrieved": "2026-12-25",
+  "licence": "MIT",
+  "summary": "use to decide which changes the person must review themselves",
+  "tags": [
+    "review",
+    "approval",
+    "risk",
+    "security",
+    "person"
+  ],
+  "excluded": ""
+}

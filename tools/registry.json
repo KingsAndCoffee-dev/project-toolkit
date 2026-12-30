@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "4f8eaefdf442388b",
+  "id_hash": "5b6a402a2f51c9af",
   "packs": {
     "python-app": [
       "T01",
@@ -1427,6 +1427,294 @@
       "guide": "docs/tools/skydive_metrics.md",
       "actuator": {
         "cartridge": "tk_skydive_metrics",
+        "risk": "safe"
+      }
+    },
+    "T94": {
+      "id": "T94",
+      "file": "outgoing.py",
+      "category": "Security & secrets",
+      "title": "Outgoing Filter",
+      "describer": "Filter search keywords",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/outgoing.md",
+      "actuator": {
+        "cartridge": "tk_outgoing",
+        "risk": "safe"
+      }
+    },
+    "T95": {
+      "id": "T95",
+      "file": "web_get.py",
+      "category": "Agents & rules",
+      "title": "Polite Fetch",
+      "describer": "Fetch with retry limits",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/web_get.md",
+      "actuator": {
+        "cartridge": "tk_web_get",
+        "risk": "safe"
+      }
+    },
+    "T96": {
+      "id": "T96",
+      "file": "catalogue.py",
+      "category": "Agents & rules",
+      "title": "Find Catalogue",
+      "describer": "Search internet finds",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/catalogue.md",
+      "actuator": {
+        "cartridge": "tk_catalogue",
+        "risk": "safe"
+      }
+    },
+    "T97": {
+      "id": "T97",
+      "file": "tool_first.py",
+      "category": "Agents & rules",
+      "title": "Tool First",
+      "describer": "Match tools per ask",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/tool_first.md",
+      "actuator": {
+        "cartridge": "tk_tool_first",
+        "risk": "safe"
+      }
+    },
+    "T98": {
+      "id": "T98",
+      "file": "context_file.py",
+      "category": "Agents & rules",
+      "title": "Context File",
+      "describer": "Keep big prompt context",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/context_file.md",
+      "actuator": {
+        "cartridge": "tk_context_file",
+        "risk": "safe"
+      }
+    },
+    "T99": {
+      "id": "T81",
+      "file": "screenshot.cjs",
+      "category": "Web & design",
+      "title": "Screenshot",
+      "describer": "Screenshot menus, find cut-off or covered layout",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/screenshot.md",
+      "actuator": {
+        "cartridge": "tk_screenshot",
+        "risk": "safe"
+      }
+    },
+    "T100": {
+      "id": "T82",
+      "file": "edge_clean.py",
+      "category": "Web & design",
+      "title": "Edge Cleaner",
+      "describer": "Clean image edges, outlines, halos",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/edge_clean.md",
+      "actuator": {
+        "cartridge": "tk_edge_clean",
+        "risk": "safe"
+      }
+    },
+    "T101": {
+      "id": "T83",
+      "file": "image_batch.py",
+      "category": "Web & design",
+      "title": "Image Batch",
+      "describer": "GPT/ChatGPT images, concept sheets, UI kits",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/image_batch.md",
+      "actuator": {
+        "cartridge": "tk_image_batch",
+        "risk": "safe"
+      }
+    },
+    "T90": {
+      "id": "T90",
+      "file": "slice_sheet.py",
+      "category": "Web & design",
+      "title": "Sheet Slicer: split sheets into separate transparent PNGs",
+      "describer": "Split, cut sheets into separate transparent PNG pieces",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/slice_sheet.md",
+      "actuator": {
+        "cartridge": "tk_slice_sheet",
+        "risk": "safe"
+      }
+    },
+    "T91": {
+      "id": "T91",
+      "file": "art_blank.py",
+      "category": "Web & design",
+      "title": "Art Blanker: blank button frames and bare icons from labelled art",
+      "describer": "Remove baked-in text from buttons and panels, strip icon name plates, recolour",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/art_blank.md",
+      "actuator": {
+        "cartridge": "tk_art_blank",
+        "risk": "safe"
+      }
+    },
+    "T102": {
+      "id": "T84",
+      "file": "toolbox.py",
+      "category": "Quality gates",
+      "title": "Toolbox",
+      "describer": "Find and run tools",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/toolbox.md",
+      "actuator": {
+        "cartridge": "tk_toolbox",
+        "risk": "safe"
+      }
+    },
+    "T103": {
+      "id": "T85",
+      "file": "worklog_add.py",
+      "category": "Quality gates",
+      "title": "Worklog Line",
+      "describer": "Add worklog changelog line",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/worklog_add.md",
+      "actuator": {
+        "cartridge": "tk_worklog_add",
+        "risk": "safe"
+      }
+    },
+    "T86": {
+      "id": "T86",
+      "file": "chat_search.py",
+      "category": "Quality gates",
+      "title": "Chat Search",
+      "describer": "Search old chats",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/chat_search.md",
+      "actuator": {
+        "cartridge": "tk_chat_search",
+        "risk": "safe"
+      }
+    },
+    "T87": {
+      "id": "T87",
+      "file": "queue_jobs.py",
+      "category": "Quality gates",
+      "title": "Queue Reader",
+      "describer": "Read job queue",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/queue_jobs.md",
+      "actuator": {
+        "cartridge": "tk_queue_jobs",
+        "risk": "safe"
+      }
+    },
+    "T88": {
+      "id": "T88",
+      "file": "msi_run.py",
+      "category": "Quality gates",
+      "title": "Other PC",
+      "describer": "Run command on MSI laptop",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/msi_run.md",
+      "actuator": {
+        "cartridge": "tk_msi_run",
+        "risk": "safe"
+      }
+    },
+    "T89": {
+      "id": "T89",
+      "file": "contact_sheet.py",
+      "category": "Quality gates",
+      "title": "Contact Sheet",
+      "describer": "Contact sheet of pictures",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/contact_sheet.md",
+      "actuator": {
+        "cartridge": "tk_contact_sheet",
+        "risk": "safe"
+      }
+    },
+    "T92": {
+      "id": "T92",
+      "file": "log_search.py",
+      "category": "Project structure",
+      "title": "Log Finder",
+      "describer": "Search work logs, reports and job results for one line",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/log_search.md",
+      "actuator": {
+        "cartridge": "tk_log_search",
+        "risk": "safe"
+      }
+    },
+    "T93": {
+      "id": "T93",
+      "file": "code_check.py",
+      "category": "Security & secrets",
+      "title": "Draft Sniffer",
+      "describer": "Find risky code in a model draft or diff",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": [],
+      "guide": "docs/tools/code_check.md",
+      "actuator": {
+        "cartridge": "tk_code_check",
         "risk": "safe"
       }
     }

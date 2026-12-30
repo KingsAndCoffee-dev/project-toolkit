@@ -1,0 +1,17 @@
+{
+  "name": "gate_fast",
+  "summary": "Run gate.py --fast pre-commit checks on a project.",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "royal_roast",
+  "keywords": ["gate", "fast", "gate_fast", "airlock", "checks"],
+  "command_template": ["python3", "~/Downloads/project-toolkit-main/tools/gate.py", "--fast"],
+  "args": {
+    "cwd": {
+      "type": "string",
+      "description": "Target project directory.",
+      "default": ".",
+      "required": true
+    }
+  }
+}

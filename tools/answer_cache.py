@@ -172,16 +172,21 @@ def stats_text(root: Path) -> str:
             f"Roughly {saved:,} answer tokens were not paid for again (an estimate: characters divided by 4).")
 
 
+def _one(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") else word
+
+
 def find_tools(root: Path, question: str, min_words: int = 1) -> list[dict]:
     """Approved library tools whose name, summary or tags match at least `min_words` distinct words of the question."""
     import library
     words = {w for w in re.findall(r"[a-z0-9]+", question.lower()) if len(w) > 2 and w not in STOP}
+    words = {_one(w) for w in words}
     found, off = [], library.switched_off(root)
     for entry, _, pending in library.all_entries(library.store_dir(root, None)):
         if pending or entry["name"] in off:
             continue
         hay = " ".join([entry["name"].replace("-", " "), entry["summary"], *entry["tags"]]).lower()
-        hit = words.intersection(re.findall(r"[a-z0-9]+", hay))
+        hit = words & {_one(w) for w in re.findall(r"[a-z0-9]+", hay)}  # whole words: "off" is not "offline"
         if len(hit) >= min_words:
             found.append(((len(hit), entry["name"].lower() in question.lower().split()), entry))
     return [e for _, e in sorted(found, key=lambda t: t[0], reverse=True)]

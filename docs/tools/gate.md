@@ -6,7 +6,8 @@ Run every check listed in gate.json, one line each. Full logs go to .toolkit/log
 
 **CLI examples:**
 ```bash
-python3 path/to/gate.py [gate.json] [--fast] [step_name ...]     (run from your project root)
+python3 path/to/gate.py [gate.json] [--fast] [--json] [step_name ...]  (run from your project root)
+python3 path/to/gate.py --mode plan --plan-file PLAN.md [--json]       (verify local path refs in a plan)
 Pass --fast to run only steps marked "fast": true (or tagged "fast") for a quick inner-loop check.
 ```
 

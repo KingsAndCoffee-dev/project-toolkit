@@ -124,5 +124,29 @@ class Hook(Base):
         self.assertTrue(researcher.enabled(self.root))
 
 
+class Ranking(unittest.TestCase):
+    def test_whole_words_only(self) -> None:
+        self.assertFalse(researcher.fits({"title": "maintain", "text": "a chain to maintain"}, ["ai"]))
+        self.assertTrue(researcher.fits({"title": "AI helper", "text": ""}, ["ai"]))
+        self.assertTrue(researcher.fits({"title": "pdf-tables", "text": ""}, ["pdf", "table"]))
+
+    def test_near_zero_matches_are_dropped(self) -> None:
+        self.assertEqual(researcher.ranked([{"title": "pdf viewer", "text": ""}], WORDS), [])
+
+    def test_best_match_first_before_the_per_source_cap(self) -> None:
+        weak = {"title": "misc", "text": "pdf table"}
+        strong = {"title": "pdf table extraction", "text": "python"}
+        self.assertEqual(researcher.ranked([weak, weak, strong], WORDS)[0], strong)
+
+    def test_merge_orders_across_sources_and_joins_the_same_link(self) -> None:
+        a = {"source": "one", "title": "pdf table", "url": "https://a.org/x", "facts": "", "text": ""}
+        b = {"source": "one", "title": "pdf table extraction python", "url": "https://b.org", "facts": "", "text": ""}
+        c = dict(a, source="two", url="https://www.a.org/x/")
+        d = dict(a, url="https://d.org")
+        got = researcher.merge([d, a, b, c], WORDS)
+        self.assertEqual([g["url"] for g in got], ["https://b.org", "https://a.org/x", "https://d.org"])
+        self.assertIn("Also found as: two", got[1]["facts"])
+
+
 if __name__ == "__main__":
     unittest.main()

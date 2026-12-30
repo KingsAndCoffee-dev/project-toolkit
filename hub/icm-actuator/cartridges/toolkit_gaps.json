@@ -1,0 +1,23 @@
+{
+  "name": "toolkit_gaps",
+  "summary": "List tools asked for that nothing stored can answer (the wish list).",
+  "executor": "template_cmd",
+  "risk": "safe",
+  "domain": "research",
+  "keywords": [
+    "toolkit",
+    "missing",
+    "tool",
+    "wishes",
+    "gaps",
+    "wish"
+  ],
+  "command_template": [
+    "python3",
+    "~/Downloads/project-toolkit-main/tools/gaps.py",
+    "--root",
+    "{cwd}",
+    "list"
+  ],
+  "args": {}
+}

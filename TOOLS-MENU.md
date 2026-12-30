@@ -36,6 +36,10 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T78` | **Tool Guides** | *ICM actuator tool guides* | `tool_guides.py` | [guide](docs/tools/tool_guides.md) |
 | `T82` | **Lessons Memory** | *Remember past fixes* | `lessons.py` | [guide](docs/tools/lessons.md) |
 | `T83` | **AI Scoreboard** | *Track AI outcomes* | `scoreboard.py` | [guide](docs/tools/scoreboard.md) |
+| `T95` | **Polite Fetch** | *Fetch with retry limits* | `web_get.py` | [guide](docs/tools/web_get.md) |
+| `T96` | **Find Catalogue** | *Search internet finds* | `catalogue.py` | [guide](docs/tools/catalogue.md) |
+| `T97` | **Tool First** | *Match tools per ask* | `tool_first.py` | [guide](docs/tools/tool_first.md) |
+| `T98` | **Context File** | *Keep big prompt context* | `context_file.py` | [guide](docs/tools/context_file.md) |
 
 ## Project structure
 
@@ -56,6 +60,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T54` | **Dead Files** | *Find empty files/dirs* | `dead_files.py` | [guide](docs/tools/dead_files.md) |
 | `T69` | **Map Room** | *Refresh all code maps* | `graphify_all.py` | [guide](docs/tools/graphify_all.md) |
 | `T81` | **Context Index** | *Local code search* | `context_index.py` | [guide](docs/tools/context_index.md) |
+| `T92` | **Log Finder** | *Search work logs, reports and job results for one line* | `log_search.py` | [guide](docs/tools/log_search.md) |
 
 ## Quality gates
 
@@ -76,6 +81,12 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T79` | **Usage Radar** | *Three word describer* | `usage_radar.py` | [guide](docs/tools/usage_radar.md) |
 | `T80` | **Orchestrator** | *Three word describer* | `orchestrator.py` | [guide](docs/tools/orchestrator.md) |
 | `T84` | **Repo Sweep** | *Audit every repo* | `sweep_all.py` | [guide](docs/tools/sweep_all.md) |
+| `T84` | **Toolbox** | *Find and run tools* | `toolbox.py` | [guide](docs/tools/toolbox.md) |
+| `T85` | **Worklog Line** | *Add worklog changelog line* | `worklog_add.py` | [guide](docs/tools/worklog_add.md) |
+| `T86` | **Chat Search** | *Search old chats* | `chat_search.py` | [guide](docs/tools/chat_search.md) |
+| `T87` | **Queue Reader** | *Read job queue* | `queue_jobs.py` | [guide](docs/tools/queue_jobs.md) |
+| `T88` | **Other PC** | *Run command on MSI laptop* | `msi_run.py` | [guide](docs/tools/msi_run.md) |
+| `T89` | **Contact Sheet** | *Contact sheet of pictures* | `contact_sheet.py` | [guide](docs/tools/contact_sheet.md) |
 
 ## Security & secrets
 
@@ -86,6 +97,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T58` | **License Check** | *Verify repo license* | `license_check.py` | [guide](docs/tools/license_check.md) |
 | `T59` | **PII Scan** | *Catch personal paths/emails* | `pii_scan.py` | [guide](docs/tools/pii_scan.md) |
 | `T60` | **Perm Audit** | *Flag world-writable files* | `perm_audit.py` | [guide](docs/tools/perm_audit.md) |
+| `T93` | **Draft Sniffer** | *Find risky code in a model draft or diff* | `code_check.py` | [guide](docs/tools/code_check.md) |
+| `T94` | **Outgoing Filter** | *Filter search keywords* | `outgoing.py` | [guide](docs/tools/outgoing.md) |
 
 ## Testing
 
@@ -123,3 +136,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T74` | **Linkinator** | *Crawl live page links* | `linkinator_check.py` | [guide](docs/tools/linkinator_check.md) |
 | `T75` | **OpenSEO** | *Check title, social tags, JSON-LD* | `openseo_check.py` | [guide](docs/tools/openseo_check.md) |
 | `T76` | **Box Map** | *Find nested boxes* | `box_map.cjs` | [guide](docs/tools/box_map.md) |
+| `T81` | **Screenshot** | *Screenshot menus, find cut-off or covered layout* | `screenshot.cjs` | [guide](docs/tools/screenshot.md) |
+| `T82` | **Edge Cleaner** | *Clean image edges, outlines, halos* | `edge_clean.py` | [guide](docs/tools/edge_clean.md) |
+| `T83` | **Image Batch** | *GPT/ChatGPT images, concept sheets, UI kits* | `image_batch.py` | [guide](docs/tools/image_batch.md) |
+| `T90` | **Sheet Slicer: split sheets into separate transparent PNGs** | *Split, cut sheets into separate transparent PNG pieces* | `slice_sheet.py` | [guide](docs/tools/slice_sheet.md) |
+| `T91` | **Art Blanker: blank button frames and bare icons from labelled art** | *Remove baked-in text from buttons and panels, strip icon name plates, recolour* | `art_blank.py` | [guide](docs/tools/art_blank.md) |

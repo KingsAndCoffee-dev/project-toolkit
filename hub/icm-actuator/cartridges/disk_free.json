@@ -1,0 +1,19 @@
+{
+  "name": "disk_free",
+  "summary": "Show free disk space.",
+  "executor": "disk_free",
+  "risk": "safe",
+  "keywords": [
+    "disk",
+    "space",
+    "free",
+    "storage"
+  ],
+  "args": {
+    "path": {
+      "type": "string",
+      "description": "Any path on the drive.",
+      "default": "."
+    }
+  }
+}
