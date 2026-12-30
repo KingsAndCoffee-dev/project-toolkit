@@ -136,3 +136,4 @@ reaching the network.
 - `scoreboard.py` — local SQLite multi-AI performance scoreboard (`.toolkit/scoreboard.db`) feeding pass-rate and cost-tier signals back to `ai_router.py` (Agents & rules).
 - `tool_guides.py` — generate, view, and verify Markdown ICM-actuator guides (`docs/tools/*.md`) and direct-run fallbacks for all active tools (Agents & rules).
 - `skydive_metrics.py` — local paired baseline tracker (`notes_on` vs `notes_off`) for Skydive Markdown task-note efficiency (Agents & rules).
+- `repo_audit.py` — cross-platform (PC & Mac) zero-token Guided Autonomy portfolio auditor, `FOLDER-MAP.md` syncer, `NEXT-ACTIONS.md` queue writer, and native OS schedule installer (`launchd` / Task Scheduler) for Shepherd Protocol.

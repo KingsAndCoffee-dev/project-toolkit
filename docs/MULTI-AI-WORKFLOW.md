@@ -66,8 +66,33 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | **QA & Security Warden** | Tier 0 Local (`gate.py`, `secret_scan`, `ui_check`) | Pre-commit gates, Cross-Model Review |
 | **Public / X Monitoring** | **Grok (manual handoff)** | Public monitoring, background jobs, and X research (confirm quota first) |
 
-## 4. Shepherd Protocol (Unattended / Full-Auto Safety)
+## 4. Shepherd Protocol (Guided Autonomy & Unattended Safety — PC & Mac)
 
+Shepherd scales smoothly from **New Users** (1 command, single AI, PC or Mac) to **Advanced Teams** (multi-AI, 2-layer Guided Autonomy, PR-only enforcement) with **zero extra paid services**.
+
+### 4.1 Two-Layer Guided Autonomy Loop (PC & Mac)
+1. **Layer 1 — Local Watcher (0 cloud tokens, \$0, every 30 min):**
+   - Run once or install native OS scheduling on **macOS (`launchd`)** or **Windows (`Task Scheduler`)**:
+     ```bash
+     # New user (manual check, Mac or Windows PC):
+     python3 tools/repo_audit.py --root ~/Developer
+
+     # Guided Autonomy (installs 30-min launchd on Mac or Task Scheduler on PC):
+     python3 tools/repo_audit.py --root ~/Developer --install-schedule --interval 30
+     ```
+   - Refreshes `FOLDER-MAP.md` safely, writes a pre-computed `NEXT-ACTIONS.md` queue (`~/.local/state/repo-audit/` on Mac/Linux, `%LOCALAPPDATA%\shepherd-repo-audit\` on Windows), and sends an OS notification **only when gaps change**.
+2. **Layer 2 — Scheduled AI Triage (Low tokens, 1 reused thread):**
+   - A lightweight scheduled automation (`flash_lite`, `--reuse-conversation`, e.g. every 4 hours during work hours) reads **only** `NEXT-ACTIONS.md` + `AI-TODO.md` + `gh pr list` — never re-scanning whole repos.
+   - Replies `All clear` in 1 line when nothing changed, or outputs a ready-to-approve action brief when new gaps or PRs appear.
+
+### 4.2 New User vs. Advanced User Matrix
+| Level | Setup Time | What You Run | Safety Default |
+|---|---|---|---|
+| **New User (PC or Mac)** | 2 min | Single AI + `python3 tools/repo_audit.py` + `python3 tools/gate.py` | Manual review before every push |
+| **Shared Team / Collaborator** | 5 min | Add `CONTEXT.md`, `.github/CODEOWNERS`, `PULL_REQUEST_TEMPLATE.md`, `reusable-hygiene.yml` | PR-only to `main`; GitHub Issues for shared tasks |
+| **Advanced / Guided Autonomy** | 10 min | Layer 1 (`--install-schedule`) + Layer 2 scheduled triage + `orchestrator.py` | Fail-closed hooks; Draft PRs only; human OK to merge/push |
+
+### 4.3 Hard Unattended Safety Rails
 Unattended runs invoked via `orchestrator.py run` export `SHEPHERD_UNATTENDED=1` and obey hard safety rails:
 - **Fail-closed hooks (`agent_hooks.py`):** Every `ASK` verdict converts to `DENY` so headless runs never hang. Reads/commands touching `.env`, `CREDENTIALS.txt`, or private keys are always `DENY`. Edits to `SHEPHERD.md` and other instruction/gate files require human approval (`DENY` unattended).
 - **Branch-only isolation:** Unattended runs must never push to `main`/`master` or merge branches/PRs (`agent_hooks.py` denies `git push` to `main`/`master`, `git merge`, and `gh pr merge` when `SHEPHERD_UNATTENDED=1`). Scoped edits belong on an `auto/shepherd-*` branch and open a **Draft PR** only after `gate.py` and project tests pass.
