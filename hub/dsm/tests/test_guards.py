@@ -86,7 +86,7 @@ class ApprovalTests(Base):
 
     def test_unchanged_runs_and_changed_or_unapproved_does_not(self):
         for change, runs in (("", 1), ("UPDATE jobs SET args='{\"prompt\": \"other\"}' WHERE id=?", 0),
-                             ("UPDATE jobs SET approved_hash=NULL WHERE id=?", 0)):
+                             ("UPDATE jobs SET signature=NULL WHERE id=?", 0)):
             jid = self.store.submit("llm.codex", {"prompt": "do it"}, reuse=False)
             self.assertTrue(self.store.approve(jid))
             self.assertFalse(self.store.approve(jid))
@@ -94,8 +94,8 @@ class ApprovalTests(Base):
                 self.store.db.execute(change, (jid,))
             self.assertEqual(self.work(jid).call_count, runs, change)
             job = self.store.get(jid)
-            self.assertEqual(job["state"], "done" if runs else "failed")
-            self.assertEqual("not the content that was approved" in job["error"], not runs)
+            self.assertEqual(job["state"], "done" if runs else "needs-approval")
+            self.assertEqual("Approve it on the dashboard" in job["error"], not runs)
 
     def test_an_earlier_result_edited_after_the_yes_stops_the_job(self):
         result = self.home / "stages" / "one" / "output" / "result.md"

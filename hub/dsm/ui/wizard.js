@@ -1,460 +1,530 @@
 'use strict';
-// New project wizard and Orca's own screens. Uses app.js's el/add/$/token/post/approveJob.
-// Everything typed, suggested or reported is untrusted: textContent only.
+// New project page: your folders, and one chat per project. The free AI asks its questions, says which AI should lead,
+// and that AI takes over in the same chat. Uses app.js's el/add/$/token.
+// Everything typed, suggested, read from a folder, fetched from the web or said by a model is untrusted: textContent only.
 (() => {
   const root = $('newframe');
-  const STEPS = ['Ready check', 'Idea', 'Choices', 'Review', 'Done'];
-  const MY_LOOK = 'My glass style';
-  let data = null;          // last GET /api/wizard
+  const CARRY_ON = 'Carry on with the plan in PLAN.md and WORKLOG.md.';
+  let data = null;            // last GET /api/wizard
   let view = { page: 'home' };
   let draft = blank();
-  let drawn = '';           // what is on screen, so a refresh only redraws when something changed
+  let drawn = '';             // what the front page shows, so a refresh only redraws when something changed
 
-  function blank() { return { idea: '', suggestedFor: null, source: '', spec: { name: '', type: 'Website', look: '', builder: 'claude', who: '', must: [], skip: [], test: '' } }; }
+  function blank(folder) { return { folder: folder || '', idea: '', answers: {}, order: [], asked: {}, pick: null }; }
 
   const btn = (label, onclick, cls) => { const b = el('button', cls, label); b.type = 'button'; b.onclick = onclick; return b; };
-  // One click starts the builder in the project folder; the copy box under it is only the fallback.
-  function starter(p, stage, label, branch) {
-    const said = el('p', 'dim', 'Opens in the Orca window, in this project folder. Nothing to paste.');
-    said.setAttribute('role', 'status');
-    const go = btn(label, async () => {
-      go.disabled = true; said.textContent = 'Opening…';
-      const r = await post('wizard', { op: 'open', name: p.name, stage, branch: branch || '' });
-      said.textContent = r.said || r.error || 'That did not work.';
-      go.disabled = false;
-    }, 'primary');
-    return add(el('div', 'wz-copy'), go, said);
-  }
-  const OWN = 'Or paste it yourself: Claude desktop app, Code tab, new session in this project folder.';
   const card = (cls, ...kids) => add(el('section', 'card ' + cls), ...kids);
-  const busyWhile = async (button, label, work) => {
-    const before = button.textContent;
-    button.disabled = true; button.textContent = label;
-    try { return await work(); } finally { button.disabled = false; button.textContent = before; }
-  };
-  const call = async body => {
-    const r = await fetch('/api/wizard', { method: 'POST', headers: { 'X-DSM-Token': token }, body: JSON.stringify(body) });
+  const send = async (route, body) => {
+    const r = await fetch('/api/' + route, { method: 'POST', headers: { 'X-DSM-Token': token }, body: JSON.stringify(body) });
     const answer = await r.json();
     if (!r.ok) throw new Error(answer.error);
     return answer;
   };
-  const load = async (fresh) => {
-    const r = await fetch('/api/wizard' + (fresh ? '?fresh=1' : ''));
+  const get = async path => {
+    const r = await fetch('/api/' + path);
     const answer = await r.json();
     if (!r.ok) throw new Error(answer.error);
-    data = answer;
     return answer;
   };
-
-  // A line that says what went wrong, right where the person is looking.
+  const load = async fresh => (data = await get('wizard' + (fresh ? '?fresh=1' : '')));
   const alertLine = () => { const p = el('p', 'wz-error'); p.setAttribute('role', 'alert'); return p; };
-
-  function copyBox(label, text, rows) {
-    const box = el('textarea', 'wz-prompt');
-    box.value = text; box.readOnly = true; box.rows = rows || 6; box.setAttribute('aria-label', label);
-    const copy = btn('Copy ' + label.toLowerCase(), async () => {
-      try { await navigator.clipboard.writeText(box.value); copy.textContent = 'Copied'; }
-      catch { box.select(); copy.textContent = 'Selected: press Ctrl C'; }
-      setTimeout(() => { copy.textContent = 'Copy ' + label.toLowerCase(); }, 2000);
-    }, 'primary');
-    return add(el('div', 'wz-copy'), box, copy);
-  }
-
-  let ids = 0;
-  // A label, a "?" tooltip, the control and one line of help.
-  function field(label, control, help, tip, wide) {
-    const id = 'wz-f' + (++ids);
-    control.id = id;
-    const name = el('label', '', label); name.htmlFor = id;
-    const mark = btn('?', null, 'wz-tip'); mark.setAttribute('aria-label', 'About: ' + label);
-    const bubble = el('span', 'wz-bubble', tip); bubble.id = id + '-tip'; bubble.setAttribute('role', 'tooltip');
-    mark.setAttribute('aria-describedby', bubble.id);
-    const line = el('p', 'wz-help', help); line.id = id + '-help';
-    control.setAttribute('aria-describedby', line.id);
-    return add(el('div', 'wz-field' + (wide ? ' wide' : '')), add(el('div', 'wz-label'), name, mark, bubble), control, line);
-  }
-  const input = (value, hint) => { const n = el('input'); n.type = 'text'; n.value = value; if (hint) n.placeholder = hint; n.autocomplete = 'off'; return n; };
-  const area = (value, rows, hint) => { const n = el('textarea'); n.value = value; n.rows = rows; if (hint) n.placeholder = hint; return n; };
-  const select = (options, value) => {
-    const n = el('select');
-    for (const [v, text] of options) { const o = el('option', '', text); o.value = v; n.append(o); }
-    n.value = value;
+  const input = (value, hint, label) => {
+    const n = el('input'); n.type = 'text'; n.value = value; n.placeholder = hint; n.autocomplete = 'off'; n.setAttribute('aria-label', label);
     return n;
   };
+  const area = (value, rows, hint, label) => {
+    const n = el('textarea'); n.value = value; n.rows = rows; n.placeholder = hint; n.setAttribute('aria-label', label);
+    return n;
+  };
+  const title = (text, tag = 'h2') => { const h = el(tag, 'wz-title', text); h.tabIndex = -1; h.dataset.focus = ''; return h; };
 
-  function meter(percent, label) {
-    const fillBar = el('i'); fillBar.style.width = percent + '%';
-    const bar = add(el('div', 'wz-meter'), fillBar);
-    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100);
-    bar.setAttribute('aria-valuenow', percent); bar.setAttribute('aria-label', label);
-    return bar;
+  // ---------------------------------------------------------------- the plan-limit pop-up, top right
+  const pop = el('aside', 'wz-pop'); pop.hidden = true; pop.setAttribute('aria-label', 'Plan limit');
+  document.body.append(pop);
+  let small = null;       // null: open on a wide window, a chip on a narrow one, until the person chooses
+  let popped = null;      // [suggest, act] now showing
+  const wide = matchMedia('(min-width: 1200px)');
+  function drawPop(focus) {
+    pop.hidden = !popped;
+    const shut = small ?? !wide.matches;
+    document.body.classList.toggle('wz-popped', !!popped && !shut);  // the chat makes room beside an open box
+    if (!popped) return pop.replaceChildren();
+    const [suggest, act] = popped;
+    const toggle = btn(shut ? suggest.short : 'Make smaller', () => { small = !shut; drawPop(true); }, shut ? 'wz-chip-limit' : 'wz-shrink');
+    toggle.setAttribute('aria-expanded', String(!shut));
+    pop.classList.toggle('small', shut);
+    pop.replaceChildren(toggle, ...(shut ? [] : [window.suggestBox(suggest, act)]));
+    if (focus) toggle.focus({ preventScroll: true });
   }
+  const setPop = (suggest, act) => { popped = suggest ? [suggest, act] : null; drawPop(false); };
+  wide.addEventListener('change', () => drawPop(false));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !popped || document.body.dataset.app !== 'new' || (small ?? !wide.matches)) return;
+    small = true; drawPop(pop.contains(document.activeElement));
+  });
 
   function show(node, focus) {
+    setPop(null);
     const page = add(el('div', 'wz'), node);
     if (!focus) page.classList.add('still');
     const top = root.scrollTop;
-    const controls = () => [...root.querySelectorAll('button, input, select, textarea')];
+    const controls = () => [...root.querySelectorAll('button, input, textarea, summary')];
     const held = controls().indexOf(document.activeElement);  // a redraw must not drop the keyboard's place
+    $('pinned').replaceChildren();  // only a project's own page puts its heading up there
     root.replaceChildren(page);
+    pageHead();  // the "Next:" line above depends on what is showing
     root.scrollTop = focus ? 0 : top;
     if (focus) page.querySelector('[data-focus]')?.focus({ preventScroll: true });
     else if (held >= 0) controls()[held]?.focus({ preventScroll: true });
   }
-  const title = (text, tag = 'h2') => { const h = el(tag, 'wz-title', text); h.tabIndex = -1; h.dataset.focus = ''; return h; };
 
-  // ---------------------------------------------------------------- list of projects
-  function home(focus) {
-    view = { page: 'home' };
-    const start = btn('Start new project', () => { draft = blank(); step(0); }, 'primary wz-big');
-    const head = add(el('header', 'wz-head'),
-      add(el('div'), title('New project'), el('p', 'dim', 'Answer a few questions. You get a folder, a plan and a clear next step, set up the right way.')), start);
-    let body;
-    if (!data) body = card('wz-empty', el('p', 'dim', 'Reading your projects…'));
-    else if (!data.projects.length) body = card('wz-empty', el('h3', '', 'No projects yet'),
-      el('p', 'dim', 'Press Start new project. It takes about two minutes and nothing costs money.'));
-    else body = add(el('div', 'wz-grid'), ...data.projects.map(p => {
-      const open = btn('Open', () => progress(p.name, null, true));
-      open.setAttribute('aria-label', 'Open ' + p.name);
-      return card('wz-project', add(el('div', 'wz-row'), el('h3', '', p.name), el('span', 'dim', p.spec.type)),
-        meter(p.percent, p.name + ' progress'),
-        el('p', 'dim', p.missing ? 'Folder not found' : `${p.percent}% · What now: ${p.now.title}`), open);
-    }));
-    show(add(el('div'), head, body), focus);
-  }
-
-  // ---------------------------------------------------------------- setup steps
-  function stepper(current) {
-    const list = el('ol', 'wz-stepper'); list.setAttribute('aria-label', 'Set up steps');
-    STEPS.forEach((name, i) => {
-      const item = add(el('li', i < current ? 'past' : i === current ? 'here' : ''), el('b', '', i < current ? '✓' : String(i + 1)), el('span', '', name));
-      if (i === current) item.setAttribute('aria-current', 'step');
-      list.append(item);
+  // ---------------------------------------------------------------- chat bubbles
+  const WHO = { you: 'You', local: 'Free AI', lead: 'Lead', note: 'Note' };
+  // **bold**, `code`, lists and fenced blocks, built as nodes with textContent only: what a model writes is never markup.
+  function inline(node, text) {
+    text.split(/(`[^`\n]+`|\*\*(?=\S)[^\n]*?\S\*\*)/).forEach((part, i) => {
+      if (!(i % 2)) node.append(document.createTextNode(part));
+      else if (part[0] === '`') node.append(el('code', '', part.slice(1, -1)));
+      else { const strong = el('strong'); inline(strong, part.slice(2, -2)); node.append(strong); }
     });
-    return list;
+    return node;
+  }
+  function rich(text) {
+    const box = el('div', 'wz-text');
+    let para = [], list = null, fence = null;
+    const flush = () => { if (para.length) box.append(inline(el('p'), para.join('\n'))); para = []; };
+    for (const line of String(text).split('\n')) {
+      if (/^\s*```/.test(line)) {
+        if (fence) { box.append(el('pre', '', fence.join('\n'))); fence = null; } else { flush(); list = null; fence = []; }
+        continue;
+      }
+      if (fence) { fence.push(line); continue; }
+      const item = line.match(/^\s*(?:([-*•])|(\d{1,3})[.)])\s+(.*)$/);
+      if (item) {
+        flush();
+        const tag = item[1] ? 'ul' : 'ol';
+        if (list?.tagName.toLowerCase() !== tag) { list = el(tag); if (item[2]) list.start = Number(item[2]); box.append(list); }
+        list.append(inline(el('li'), item[3]));
+      } else if (list && /^\s{2,}\S/.test(line)) inline(list.lastChild, ' ' + line.trim());
+      else if (!line.trim()) { flush(); list = null; }
+      else { list = null; para.push(line); }
+    }
+    if (fence) box.append(el('pre', '', fence.join('\n')));
+    flush();
+    return box;
+  }
+  function bubble(who, text, name) {
+    if (who === 'divider') return add(el('div', 'wz-divider'), el('span', '', text));
+    return add(el('div', 'wz-msg wz-' + who), el('b', '', name || WHO[who] || 'Note'), rich(text));
+  }
+  const openFolder = name => btn('Open folder', () => send('lead', { op: 'reveal', name: name() }).catch(err => { $('note').textContent = err.message; }));
+  const head = (text, sub, folderName) => add(el('header', 'wz-head'), add(el('div'), title(text), el('p', 'dim', sub)),
+    ...(folderName ? [openFolder(() => folderName)] : []), btn('All projects', () => { draft = blank(); home(true); }));
+
+  // ---------------------------------------------------------------- the front page
+  const blocked = () => (data?.checks || []).filter(c => c.blocks && !c.ok).map(c => el('p', 'wz-warning', `${c.label}: ${c.detail}`));
+
+  function ideaForm(label, hint, button) {
+    const box = area(draft.idea, 3, hint, label);
+    box.maxLength = 2000;
+    box.oninput = () => { draft.idea = box.value; };
+    const error = alertLine();
+    const form = el('form', 'wz-form'); form.noValidate = true;
+    add(form, box, el('p', 'wz-help', 'Nothing is sent to a paid AI yet. The questions come from the free AI on your computer.'),
+      add(el('div', 'wz-actions'), el('button', 'primary wz-big', button)), error);
+    form.onsubmit = e => {
+      e.preventDefault();
+      draft.idea = draft.idea.trim();
+      if (!draft.idea) { error.textContent = 'First write a sentence about what you want to do.'; box.focus(); return; }
+      Object.assign(draft, { answers: {}, order: [], asked: {}, pick: null });
+      question();
+    };
+    box.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+    return form;
   }
 
-  function frame(n, heading, guide, content, next, nextLabel) {
-    view = { page: 'step', n };
+  const leading = f => (f.running ? `${f.lead} is working` : f.go ? `${f.lead} is leading` : `Planning with ${f.lead}`);
+
+  function home(focus) {
+    if (draft.folder) draft = blank();
+    view = { page: 'home', find: view.find || '' };
+    const start = card('wz-start', title('Start something'),
+      el('p', 'wz-guide', 'Say it the way you would tell a friend. You get a few quick questions, then the best AI takes the lead.'),
+      ideaForm('Your idea', 'For example: a website for my bakery where people can see the menu and order a cake', 'Ask me questions'));
+    let lists;
+    if (!data) lists = [card('wz-empty', el('p', 'dim', 'Reading your projects…'))];
+    else {
+      const planning = data.planning.map(p => {
+        const open = btn('Open', () => chat(p.name, true));
+        open.setAttribute('aria-label', 'Open ' + p.name);
+        return card('wz-project', el('h3', '', p.name), el('p', 'dim', p.about), el('p', 'wz-kicker', leading({ ...p, go: false })), open);
+      });
+      const folders = data.folders.map(f => {
+        const open = btn('Open', () => folder(f.name, true));
+        open.setAttribute('aria-label', 'Open ' + f.name);
+        const item = card('wz-project', el('h3', '', f.name), el('p', 'dim', f.about || 'No notes inside yet.'),
+          ...(f.lead ? [el('p', 'wz-kicker', leading(f) + (f.total ? `: ${f.done} of ${f.total} tasks done` : ''))] : []),
+          el('p', 'wz-help', f.modified ? 'Changed ' + new Date(f.modified * 1000).toLocaleDateString() : ''), open);
+        item.dataset.find = (f.name + ' ' + f.about).toLowerCase();
+        return item;
+      });
+      const find = input(view.find, 'Type part of a name', 'Find a folder');
+      const none = el('p', 'dim', 'No folder matches that.');
+      const narrow = () => {
+        view.find = find.value;
+        let shown = 0;
+        for (const item of folders) { item.hidden = !item.dataset.find.includes(find.value.trim().toLowerCase()); shown += !item.hidden; }
+        none.hidden = shown > 0 || !folders.length;
+      };
+      find.oninput = narrow; narrow();
+      lists = [...(planning.length ? [el('h3', 'wz-sub', 'Still planning'), add(el('div', 'wz-grid'), ...planning)] : []),
+        add(el('div', 'wz-head'), add(el('div'), el('h2', 'wz-title', 'Your projects'), el('p', 'dim', `Every folder in ${data.root}. Opening one changes nothing.`)),
+          ...(folders.length > 6 ? [add(el('div', 'wz-find'), find)] : [])),
+        ...(folders.length ? [add(el('div', 'wz-grid'), ...folders), none]
+          : [card('wz-empty', el('p', 'dim', 'No projects yet. Type an idea above to make your first one.'))])];
+    }
+    show(add(el('div'), ...blocked(), start, ...lists), focus);
+  }
+
+  // ---------------------------------------------------------------- an existing folder
+  async function folder(name, focus) {
+    const turn = { page: 'folder', name };
+    view = turn;
+    let f;
+    try { f = await send('wizard', { op: 'open_folder', name }); }
+    catch (err) { $('note').textContent = err.message; return home(true); }
+    if (view !== turn) return;
+    if (f.chat) return chat(name, true);
+    if (draft.folder !== name) draft = blank(name);
+    const inside = card('wz-inside', el('h3', '', 'What is in here'), el('p', 'dim', f.about || 'No notes say what this is yet.'),
+      ...f.files.map(x => add(el('details'), el('summary', '', x.name), el('pre', '', x.text))));
+    const start = btn('Start: carry on with what is in the folder', () => {
+      Object.assign(draft, { idea: CARRY_ON, answers: {}, order: [], asked: {}, pick: null });
+      pickStep();
+    });
+    show(add(el('div'), head(f.name, `Folder: ${f.folder}`, f.name),
+      card('wz-talk', bubble('local', `This is “${f.name}”. What do you want to do next? Nothing in the folder changes until you press Go.`),
+        ideaForm('The next thing', 'For example: add a page where people can see prices', 'Ask me questions'),
+        add(el('div', 'wz-actions'), start)), inside), focus);
+  }
+
+  // ---------------------------------------------------------------- the free AI's questions, one at a time
+  function sofar(upto) {
+    const rows = [bubble('you', draft.idea)];
+    for (const gap of draft.order.slice(0, upto)) {
+      const value = [].concat(draft.answers[gap]).filter(Boolean).join(' · ');
+      rows.push(bubble('local', draft.asked[draft.order.indexOf(gap)].question), bubble('you', value || 'Skip'));
+    }
+    return rows;
+  }
+  const leave = () => (draft.folder ? folder(draft.folder, true) : home(true));
+  const talkPage = (focus, ...kids) => {
+    show(add(el('div'), head(draft.folder || 'New project', 'You are talking to the free AI on your computer.'), card('wz-talk', ...kids)), focus);
+    root.querySelector('.wz-now')?.scrollIntoView({ block: 'nearest' });
+  };
+  const stuck = (err, again) => talkPage(true, ...sofar(), add(el('div', 'wz-now'), el('p', 'wz-error', err.message),
+    add(el('div', 'wz-actions'), btn('Cancel', leave), btn('Try again', again, 'primary'))));
+
+  async function question() {
+    const turn = { page: 'ask' };
+    view = turn;
+    const here = draft;
+    talkPage(true, ...sofar(), add(el('div', 'wz-now'), bubble('local', 'Thinking… The first question can take half a minute.'),
+      add(el('div', 'wz-actions'), btn('Cancel', leave), btn('Good enough, pick who leads', () => pickStep()))));
+    let q;
+    try {
+      q = here.asked[here.order.length] || await send('wizard', { op: 'ask', idea: here.idea, answers: here.answers, name: here.folder || undefined });
+    } catch (err) {
+      if (view === turn && draft === here) stuck(err, question);
+      return;
+    }
+    if (view !== turn || draft !== here) return;  // the person moved on while the model was thinking
+    if (q.done) return pickStep();
+    here.asked[here.order.length] = q;
+    askPage(q);
+  }
+
+  function askPage(q) {
+    view = { page: 'ask' };
+    const before = [].concat(draft.asked[draft.order.length].given || []);
+    const picked = new Set(before.filter(a => q.answers.includes(a)));
+    const own = input(before.filter(a => !q.answers.includes(a)).join(', '), 'Or say it in your own words', 'Your own answer');
+    own.maxLength = 200;
     const error = alertLine();
-    const go = el('button', 'primary wz-big', nextLabel || 'Next');
+    const answer = () => [...picked, own.value.trim()].filter(Boolean);
+    const keep = value => {
+      draft.answers[q.gap] = q.many ? value : value[0] || '';
+      draft.asked[draft.order.length].given = value;
+      draft.order.push(q.gap);
+      draft.pick = null;
+    };
+    const next = value => { keep(value); question(); };
+    const chips = add(el('div', 'wz-chips'), ...q.answers.map(a => {
+      const chip = btn(a, () => {
+        if (!q.many) return next([a]);
+        picked.has(a) ? picked.delete(a) : picked.add(a);
+        chip.setAttribute('aria-pressed', String(picked.has(a)));
+      }, 'wz-chip');
+      if (q.many) chip.setAttribute('aria-pressed', String(picked.has(a)));
+      return chip;
+    }));
+    chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Suggested answers');
+    const form = el('form', 'wz-form wz-now'); form.noValidate = true;
+    const back = btn(draft.order.length ? 'Back' : 'Cancel', () => {
+      if (!draft.order.length) return leave();
+      delete draft.answers[draft.order.pop()];
+      draft.pick = null;
+      askPage(draft.asked[draft.order.length]);
+    });
+    const asked = bubble('local', q.question);
+    asked.tabIndex = -1; asked.dataset.focus = '';
+    add(form, asked, el('p', 'wz-help', `Question ${q.number} of ${q.total}. ` + (q.many ? 'Tap all that fit, add your own, then press Next.' : 'Tap one, or type your own and press Next.')),
+      chips, own, ...(q.source === 'rules' ? [el('p', 'wz-help', 'The free AI did not answer, so this is a standard question.')] : []), error,
+      add(el('footer', 'wz-foot'), back, add(el('div', 'wz-actions'), btn('Skip', () => next([])), el('button', 'primary', 'Next'))),
+      btn('Good enough, pick who leads', () => { if (answer().length) keep(answer()); pickStep(); }, 'wz-enough'));
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (answer().length) next(answer());
+      else error.textContent = 'Pick an answer, type one, or press Skip.';
+    };
+    talkPage(true, ...sofar(), form);
+  }
+
+  // ---------------------------------------------------------------- who leads, and why
+  const wanted = () => ({ idea: draft.idea, answers: draft.answers, folder: draft.folder || undefined });
+
+  async function pickStep(say) {
+    const turn = { page: 'pick' };
+    view = turn;
+    const here = draft;
+    const checking = bubble('local', 'Checking which AI suits this…');
+    if (!here.pick || say) talkPage(true, ...sofar(), add(el('div', 'wz-now'), checking, add(el('div', 'wz-actions'), btn('Cancel', leave))));
+    try {
+      if (!here.pick || say) here.pick = await send('lead', { op: 'pick', ...wanted(), say: say || undefined });
+    } catch (err) {
+      if (view !== turn || draft !== here) return;
+      if (say && here.pick) { $('note').textContent = err.message; return pickStep(); }
+      return stuck(err, () => pickStep());
+    }
+    if (view !== turn || draft !== here) return;
+    const p = here.pick;
+    const error = alertLine();
+    const said = bubble('local', p.summary);
+    said.tabIndex = -1; said.dataset.focus = '';
+    const why = add(el('details'), el('summary', '', 'Why'), ...p.why.map(line => el('p', 'wz-help', line)),
+      el('p', 'wz-help', p.source ? `From ${p.source}. Newest result: ${p.date}.` : 'No benchmark results could be read.'));
+    const other = input('', 'Want another one? Type its name, then press Enter', 'Say who should lead instead');
+    const change = el('form', 'wz-form wz-row'); change.noValidate = true;
+    add(change, other, el('button', '', 'Change'));
+    change.onsubmit = e => { e.preventDefault(); if (other.value.trim()) pickStep(other.value.trim()); };
+    const yes = btn(`Let ${p.name} take the lead`, async () => {
+      yes.disabled = true; yes.textContent = 'Starting…'; error.textContent = '';
+      try {
+        const made = await send('lead', { op: 'begin', ...wanted(), lead: p.lead });
+        draft = blank();
+        chat(made.name, true, made);
+      } catch (err) { error.textContent = err.message; yes.disabled = false; yes.textContent = `Let ${p.name} take the lead`; }
+    }, 'primary wz-big');
+    const back = btn('Back', () => {
+      if (!here.order.length) return leave();
+      delete here.answers[here.order.pop()];
+      here.pick = null;
+      askPage(here.asked[here.order.length]);
+    });
+    talkPage(true, ...sofar(), bubble('local', 'Checking which AI suits this.'), add(el('div', 'wz-now'), said, why,
+      ...(p.programs.length > 1 ? [change] : []),
+      el('p', 'wz-help', `${p.name} uses your paid plan. It reads and talks first; nothing is written until you press Go.`),
+      error, add(el('footer', 'wz-foot'), back, yes)));
+  }
+
+  // ---------------------------------------------------------------- the lead's chat
+  // ---------------------------------------------------------------- beside the chat: preview, log, usage
+  const when = at => new Date(at * 1000).toLocaleString();
+  const local = url => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(url);
+  const link = (url, text) => { const a = el('a', '', text); a.href = url; a.target = '_blank'; a.rel = 'noreferrer noopener'; return a; };
+  const table = (heads, rows) => add(el('table', 'wz-table'), add(el('tr'), ...heads.map(h => el('th', '', h))),
+    ...rows.map(r => add(el('tr'), ...r.map(c => el('td', '', String(c))))));
+  const PANELS = {
+    log: d => (d.rows.length ? [table(['Time', 'Who', 'What', 'Details'], d.rows.slice().reverse().map(r => [when(r.at), r.who, r.what, r.text]))]
+      : [el('p', 'dim', 'Nothing has been done yet.')]),
+    usage: d => [el('h3', '', 'This project, by AI and model'),
+      d.totals.length ? table(['AI', 'Model', 'Turns', 'Tokens', 'How we know'], d.totals.map(t => [t.who, t.model, t.turns,
+        t.how === 'unknown' ? 'unknown' : t.tokens.toLocaleString(), t.how + (t.unknown && t.how !== 'unknown' ? `, ${t.unknown} turns gave no number` : '')]))
+        : el('p', 'dim', 'No turns yet.'),
+      el('h3', '', 'Plans (all projects)'), table(['Plan', 'Reading', 'How we know'], d.plan.map(r => [r.label, r.value, r.how])),
+      el('h3', '', 'Each turn'), table(['Time', 'AI', 'Model', 'Tokens', 'How we know'],
+        d.turns.map(t => [when(t.at), t.who, t.model || 'not reported', t.tokens === null ? 'unknown' : t.tokens.toLocaleString(), t.how]))],
+    preview: d => {
+      const out = [];
+      for (const url of d.links.filter(local)) out.push(add(el('p'), el('span', '', 'The lead named a server on this computer: '), link(url, url)));
+      if (d.page && local(d.page)) {
+        const frame = el('iframe', 'wz-frame');
+        frame.setAttribute('sandbox', 'allow-scripts');  // no origin of its own: it can reach nothing of Lodestar
+        frame.referrerPolicy = 'no-referrer'; frame.title = 'The project’s page'; frame.src = d.page;
+        out.push(add(el('p'), link(d.page, 'Open the page in a new tab')), frame);
+      }
+      for (const p of d.pictures.filter(p => local(p.url))) {
+        const img = el('img'); img.src = p.url; img.alt = p.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+        out.push(add(el('figure', 'wz-shot'), img, el('figcaption', 'dim', p.name)));
+      }
+      return out.length ? out : [el('p', 'dim', 'No page or picture in this project yet.')];
+    },
+  };
+
+  async function chat(name, focus, known, tab = 'chat') {
+    const turn = { page: 'chat', name, shown: 0, last: 0, state: null };
+    view = turn;
+    const log = el('div', 'wz-log');
+    log.setAttribute('role', 'log'); log.setAttribute('aria-label', 'The chat so far'); log.tabIndex = 0;
+    const doing = el('p', 'wz-doing'); doing.setAttribute('role', 'status');
+    const tasks = add(el('details', 'wz-tasks'), el('summary', ''), el('ul'));
+    const error = alertLine();
+    const text = area('', 2, 'Type to the lead. Enter sends, Shift and Enter makes a new line.', 'Your message');
+    text.maxLength = 8000;
+    const act = async (body, button) => {
+      error.textContent = '';
+      if (button) button.disabled = true;
+      try {
+        const state = await send('lead', { name: turn.name, ...body });
+        turn.name = state.name;
+        if (view === turn) draw(state);
+        return true;
+      } catch (err) { error.textContent = err.message; return false; }
+      finally { if (button && view === turn && turn.state) draw(turn.state); }
+    };
     const form = el('form', 'wz-form'); form.noValidate = true;
-    const back = btn(n === 0 ? 'Cancel' : 'Back', () => (n === 0 ? home(true) : (form.keep?.(), step(n - 1))));
-    add(form, add(card('wz-step', title(heading), el('p', 'wz-guide', guide), content, error), add(el('footer', 'wz-foot'), back, go)));
+    const sendButton = el('button', 'primary', 'Send');
     form.onsubmit = async e => {
       e.preventDefault();
-      error.textContent = '';
-      try { await busyWhile(go, n === 1 ? 'Thinking…' : n === 3 ? 'Creating…' : 'Working…', next); }
-      catch (err) { error.textContent = err.message; }
+      const words = text.value.trim();
+      if (!words || sendButton.disabled) return;
+      text.value = '';
+      if (!await act({ op: 'say', text: words }, sendButton) && !text.value) text.value = words;
     };
-    show(add(el('div'), stepper(n), form), true);
-    return { form, go, error };
-  }
+    text.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+    const folderName = input(name, 'my-project', 'Folder name'); folderName.maxLength = 60; folderName.spellcheck = false;
+    const go = btn('Go', () => act({ op: 'go', folder_name: turn.state.existing ? undefined : folderName.value.trim() }, go), 'primary wz-big');
+    const cont = btn('Continue', () => act({ op: 'continue' }, cont));
+    const stop = btn('Stop', () => act({ op: 'stop' }), 'wz-stop');
+    const asks = el('div', 'wz-asks');
+    let suggested = null, asked = '[]';
+    const goText = el('p', 'wz-help');
+    const goBox = add(el('div', 'wz-go'), goText, add(el('div', 'wz-row'), folderName, go));
+    add(form, text, add(el('div', 'wz-actions'), stop, cont, sendButton));
+    const heading = title(name), sub = el('p', 'dim');
 
-  async function step(n) {
-    if (n === 0) return ready();
-    if (n === 1) return idea();
-    if (n === 2) return choices();
-    if (n === 3) return review();
-  }
-
-  function ready() {
-    const list = el('ul', 'wz-checks');
-    const draw = () => {
-      const rows = data ? data.checks : [];
-      list.replaceChildren(...rows.map(c => {
-        const mark = el('span', 'wz-mark ' + (c.ok ? 'ok' : c.blocks ? 'bad' : 'warn'), c.ok ? '✓' : '!');
-        mark.setAttribute('aria-label', c.ok ? 'Ready' : c.blocks ? 'Needed' : 'Warning');
-        const item = add(el('li'), mark, add(el('div'), el('h3', '', c.label), el('p', 'dim', c.detail)));
-        if (c.start) item.append(btn('Start Orca', async e => {
-          await busyWhile(e.target, 'Starting…', async () => { await post('orca-open', {}); await load(true); });
-          draw();
-        }));
-        return item;
-      }));
-      if (!rows.length) list.replaceChildren(el('li', 'dim', 'Checking this computer…'));
-      const blocked = rows.some(c => c.blocks && !c.ok);
-      if (made) made.go.disabled = blocked || !rows.length;
-    };
-    let made = null;
-    const again = btn('Check again', async e => { await busyWhile(e.target, 'Checking…', () => load(true)); draw(); }, 'wz-again');
-    made = frame(0, 'Is this computer ready?', 'Only git is required. Anything else that shows a warning can be sorted out later.',
-      add(el('div'), list, again), async () => step(1));
-    draw();
-    load(true).then(draw).catch(err => { made.error.textContent = err.message; });
-  }
-
-  function idea() {
-    const box = area(draft.idea, 6, 'For example: a website for my bakery where people can see the menu and order a cake');
-    const made = frame(1, 'What do you want to make?', 'Say it the way you would tell a friend. The free local model fills in the next page from this, and you can change all of it.',
-      field('Your idea', box, 'A few sentences is plenty.', 'This text goes into PLAN.md in your new folder. It is never sent to a paid model from here.', true),
-      async () => {
-        draft.idea = box.value.trim();
-        if (!draft.idea) throw new Error('Write a sentence about what you want to make.');
-        if (draft.suggestedFor !== draft.idea) {
-          const got = await call({ op: 'suggest', idea: draft.idea });
-          draft.spec = { ...draft.spec, ...got.spec, look: draft.spec.look, test: draft.spec.test };
-          draft.source = got.source;
-          draft.suggestedFor = draft.idea;
-        }
-        choices();
+    function draw(state) {
+      const first = !turn.state;
+      turn.state = state;
+      const atEnd = root.scrollHeight - root.scrollTop - root.clientHeight < 80;
+      const messages = state.messages;
+      if (turn.shown > messages.length || (turn.shown && messages[turn.shown - 1].at !== turn.last)) { log.replaceChildren(); turn.shown = 0; }
+      const more = messages.length > turn.shown;
+      let lead = state.leadName;
+      const names = messages.map(m => {  // each lead's words keep its own name after a change of lead
+        if (m.who === 'divider') lead = m.text.match(/(\w+) is now leading\.?$/)?.[1] || lead;
+        return lead;
       });
-    made.form.keep = () => { draft.idea = box.value.trim(); };
-    box.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) made.form.requestSubmit(); };
-    box.focus();
-  }
+      messages.slice(turn.shown).forEach((m, i) => log.append(bubble(m.who, m.text, m.who === 'lead' ? names[turn.shown + i] : undefined)));
+      turn.shown = messages.length; turn.last = messages.at(-1)?.at;
+      const idea = JSON.stringify(state.suggest || null);
+      if (idea !== suggested) {  // redraw only on a change, so a button keeps the keyboard
+        suggested = idea;
+        setPop(state.suggest, todo => todo.kind === 'switch' ? act({ op: 'switch', to: todo.to })
+          : todo.kind === 'keep' ? act({ op: 'keep' }) : showApp('chat'));
+      }
+      const waiting = JSON.stringify(state.asks || []);
+      const fresh = waiting !== asked;
+      if (fresh) {
+        asked = waiting;
+        asks.replaceChildren(...(state.asks || []).map(a => window.askCard(a, choice => act({ op: 'answer', id: a.id, choice }))));
+      }
+      heading.textContent = state.name;
+      sub.textContent = state.go ? `${state.leadName} is leading. Folder: ${state.folder}`
+        : `${state.leadName} is reading and planning. Nothing is written before you press Go.`;
+      doing.textContent = (state.asks?.length ? `${state.leadName} is waiting for your OK above.`
+        : state.running ? `${state.leadName} is working…${state.doing ? ' ' + state.doing : ''}` : `${state.leadName} is waiting for you.`)
+        + (state.usage ? ' ' + state.usage : '');
+      const done = state.tasks.filter(t => t.done).length;
+      tasks.hidden = !state.tasks.length;
+      tasks.firstChild.textContent = `Tasks: ${done} of ${state.tasks.length} done`;
+      tasks.lastChild.replaceChildren(...state.tasks.map(t => el('li', t.done ? 'past' : '', (t.done ? '✓ ' : '○ ') + t.text)));
+      goBox.hidden = state.go;
+      folderName.hidden = state.existing;
+      goText.textContent = `Happy with the plan? Go lets ${state.leadName} work ${state.existing ? 'in this folder' : 'in a new folder with this name'} without asking each time, `
+        + 'with up to 2 helpers. It is told to ask first before publishing, installing, sending or spending.';
+      go.disabled = state.running || !messages.some(m => m.who === 'lead');
+      cont.hidden = !state.go && messages.some(m => m.who === 'lead');
+      cont.textContent = state.go ? 'Continue' : 'Try again';
+      cont.disabled = state.running;
+      sendButton.disabled = state.running;
+      stop.disabled = !state.running;
+      if ((more && (atEnd || first)) || (fresh && state.asks?.length)) requestAnimationFrame(() => { root.scrollTop = root.scrollHeight; });
+    }
+    turn.draw = draw;
 
-  function choices() {
-    const s = draft.spec, looks = data?.designs || [];
-    const name = input(s.name, 'my-project'); name.maxLength = 60; name.spellcheck = false;
-    const type = select((data?.types || [s.type]).map(t => [t, t]), s.type);
-    const look = select([['', MY_LOOK + ' (default)'], ...looks.map(d => [d.name, d.name])], s.look);
-    const about = el('p', 'wz-help');
-    const describe = () => { about.textContent = look.value ? looks.find(d => d.name === look.value)?.about || '' : ''; };
-    look.onchange = describe;
-    const builder = select([['claude', 'Claude'], ['codex', 'Codex']], s.builder);
-    const who = input(s.who, 'For example: my customers'); who.maxLength = 200;
-    const must = area(s.must.join('\n'), 5, 'One per line');
-    const skip = area(s.skip.join('\n'), 5, 'One per line');
-    const test = input(s.test, 'Leave empty if you are not sure'); test.maxLength = 200; test.spellcheck = false;
-    const lookField = field('Look', look, 'How the screens should look.', 'My glass style adds no design file. Any other choice copies that guide into your folder as DESIGN.md.');
-    lookField.append(about); describe();
-    const lines = box => box.value.split('\n').map(x => x.trim()).filter(Boolean);
-    const keep = () => Object.assign(draft.spec, { name: name.value.trim(), type: type.value, look: look.value, builder: builder.value,
-      who: who.value.trim(), must: lines(must), skip: lines(skip), test: test.value.trim() });
-    const made = frame(2, 'Check the choices',
-      draft.source === 'model' ? 'The local model filled these in from your idea. Change anything that is wrong.' : 'These were filled by simple rules from your idea. Change anything that is wrong.',
-      add(el('div', 'wz-fields'),
-        field('Project name', name, 'Also the folder name. No spaces.', 'Letters, numbers, dash and underscore, up to 60. It must not already exist.'),
-        field('Type', type, 'What kind of thing it is.', 'This goes into the plan so your builder picks sensible tools.'),
-        lookField,
-        field('Builder', builder, 'Who writes the first version.', 'Either one uses your own signed-in plan. You can change who does each later task.'),
-        field('Who it is for', who, 'The people who will use it.', 'It helps the builder make the right trade-offs.', true),
-        field('Must have', must, 'What the first version needs. These become your task list.', 'Keep it short: three to five is a good first version.'),
-        field('Not now', skip, 'Things to leave for later.', 'Writing these down stops the builder from doing extra work.'),
-        field('Test command (optional)', test, 'For example: npm test. It is only quoted in prompts.', 'DSM never runs this. Your builder reads it in the prompt and runs it itself.', true)),
-      async () => {
-        keep();
-        draft.preview = await call({ op: 'preview', spec: { ...draft.spec, idea: draft.idea } });
-        review();
-      });
-    made.form.keep = keep;
-    name.focus();
-  }
-
-  function review() {
-    const p = draft.preview, s = p.spec;
-    const facts = el('dl', 'wz-facts');
-    for (const [k, v] of [['Folder', p.folder], ['Type', s.type], ['Look', s.look || MY_LOOK], ['Builder', s.builder],
-      ['Files to be made', p.files.join(', ')], ['Must have', s.must.join(' · ') || 'None yet']]) facts.append(el('dt', '', k), el('dd', '', v));
-    frame(3, 'Ready to create?', 'Nothing has been written yet.', add(el('div'), facts,
-      el('p', 'wz-note', 'Create also makes the first save (commit) in this new folder, then opens a planning chat with the right model in Orca. That chat uses your plan.'),
-      el('h3', 'wz-sub', 'Planning prompt you will use next'), copyBox('Planning prompt', p.prompt, 7)),
-      async () => {
-        const made = await call({ op: 'create', spec: { ...draft.spec, idea: draft.idea } });
-        let warnings = made.warnings;
-        if (!warnings.length) {
-          const chat = await post('wizard', { op: 'open', name: made.project.name, stage: 'plan' });
-          warnings = [chat.said || `The planning chat did not start: ${chat.error}. Use the button under Plan.`];
-        }
-        await load();
-        progress(made.project.name, warnings, true);
-      }, 'Create');
-  }
-
-  // ---------------------------------------------------------------- progress page
-  function progress(name, warnings, focus, tab) {
-    const p = data?.projects.find(x => x.name === name);
-    if (!p) return home(focus);
-    const same = view.page === 'project' && view.name === name;
-    view = { page: 'project', name, tab: tab || (same ? view.tab : null), warnings: warnings || (same ? view.warnings : null), drafts: same ? view.drafts : {} };
-    const current = view.tab || p.now.step;
-    const head = add(el('header', 'wz-head'),
-      add(el('div'), title(p.name), el('p', 'mono', p.folder)),
-      btn('All projects', () => home(true)));
-
-    const bar = el('nav', 'wz-bar'); bar.setAttribute('aria-label', 'Project stages');
-    p.steps.forEach((s, i) => {
-      const b = btn('', () => progress(name, null, false, s.id), [s.done ? 'past' : '', s.id === p.now.step && !p.finished ? 'here' : ''].join(' '));
-      add(b, el('b', '', s.done ? '✓' : String(i + 1)), el('span', '', s.label));
-      b.setAttribute('aria-pressed', String(s.id === current));
-      b.title = s.done ? s.label + ': done' : s.label;
-      bar.append(b);
+    const panel = el('div', 'wz-panel');
+    const tabs = [['chat', 'Chat'], ['preview', 'Preview'], ['log', 'Log'], ['usage', 'Usage']].map(([id, label]) => {
+      const b = btn(label, () => open(id)); b.dataset.tab = id; return b;
     });
-
-    const now = card('wz-now', el('p', 'wz-kicker', 'What now?'), el('h3', '', p.now.title), el('p', '', p.now.text));
-    if (!p.missing && current !== p.now.step) now.append(btn('Take me there', () => progress(name, null, false, p.now.step), 'primary'));
-    const warn = (view.warnings || []).map(w => el('p', 'wz-warning', w));
-    const body = p.missing ? el('div') : card('wz-panel', ...PANELS[current](p));
-    const overall = meter(p.percent, p.name + ' progress');
-    show(add(el('div'), head, overall, p.missing ? el('div') : bar, ...warn, now, body), focus);
-    drawn = JSON.stringify(p);
+    async function open(id) {
+      turn.tab = id;
+      for (const b of tabs) b.setAttribute('aria-pressed', String(b.dataset.tab === id));
+      panel.hidden = id === 'chat'; log.hidden = id !== 'chat';
+      if (id === 'chat') return;
+      panel.replaceChildren(el('p', 'dim', 'Reading…'));
+      try {
+        const d = await get(`project?name=${encodeURIComponent(turn.name)}&tab=${id}`);
+        if (view === turn && turn.tab === id) panel.replaceChildren(btn('Refresh', () => open(id)), ...PANELS[id](d));
+      } catch (err) { if (view === turn) panel.replaceChildren(el('p', 'wz-error', err.message)); }
+    }
+    const bar = add(el('div', 'wz-tabs'), ...tabs);
+    bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show');
+    const reveal = openFolder(() => turn.name);
+    const pinned = [add(el('header', 'wz-head'), add(el('div'), heading, sub), reveal, btn('All projects', () => home(true))), bar];
+    show(add(el('div', 'wz-lead'), panel, log, asks, add(el('div', 'wz-dock'), tasks, doing, goBox, error, form)), focus);
+    $('pinned').replaceChildren(...pinned);  // stays put at the top right while the chat scrolls
+    if (focus) heading.focus({ preventScroll: true });
+    try {
+      const state = known || await get('lead?name=' + encodeURIComponent(name));
+      if (view === turn) { draw(state); open(tab); }
+    } catch (err) {
+      if (view === turn) error.textContent = err.message;
+    }
   }
-
-  const redraw = async () => { await load(); if (view.page === 'project') progress(view.name, null, false); };
-  const change = async (body, error) => {
-    try { await call(body); await redraw(); }
-    catch (err) { error.textContent = err.message; }
-  };
-  const toggle = (label, checked, onchange) => {
-    const box = el('input'); box.type = 'checkbox'; box.checked = checked;
-    box.onchange = () => onchange(box.checked, box);
-    return add(el('label', 'wz-toggle'), box, el('span', '', label));
-  };
-  const heading = (text, guide) => [el('h2', '', text), el('p', 'wz-guide', guide)];
-  const stat = (value, label) => add(el('div', 'wz-stat'), el('b', '', String(value)), el('span', 'dim', label));
-
-  const PANELS = {
-    setup: p => [...heading('Set up', 'Your folder has a plan, a worklog, safety checks and its first save.'),
-      add(el('div', 'wz-stats'), stat(p.saves, 'saves (commits)'), stat(p.spec.type, 'type'), stat(p.spec.look || MY_LOOK, 'look'), stat(p.spec.builder, 'builder')),
-      el('p', 'dim', 'Open this folder in your builder to work on it.'), copyBox('Folder path', p.folder, 1),
-      ...(p.saves ? [] : [el('p', 'wz-warning', 'To make the first save, run these in the folder: git config user.name "Your name", git config user.email "you@example.com", git add -A, git commit -m "Set up project".')])],
-
-    plan: p => {
-      const error = alertLine();
-      return [...heading('Plan', 'Press the button and answer its questions. Agree what gets built before anything is built.'),
-        starter(p, 'plan', 'Start planning chat'), el('p', 'dim', OWN),
-        copyBox('Planning prompt', p.prompts.plan, 8),
-        toggle('I agreed the plan (this starts the build)', p.agreed, async on => {
-          await change({ op: 'agree', name: p.name, agreed: on }, error);
-          if (!on) return;
-          const chat = await post('wizard', { op: 'open', name: p.name, stage: 'build' });
-          view.warnings = [chat.said || `The build did not start: ${chat.error}. Use the button under Build.`];
-          await redraw();
-        }), error];
-    },
-
-    build: p => [...heading('Build', 'Press the button to build the first version. Orca only sees saved work, so it commits at the end.'),
-      starter(p, 'build', 'Start building'), el('p', 'dim', OWN),
-      add(el('div', 'wz-stats'), stat(p.saves, 'saves (commits)'), stat(p.unsaved, 'unsaved changes'), stat(p.has_plan ? 'Yes' : 'No', 'PLAN.md is there')),
-      ...(p.unsaved ? [el('p', 'wz-warning', 'There are unsaved changes. Agents in Orca will not see them until they are saved.'), el('pre', '', p.changes.join('\n'))] : []),
-      copyBox('Build prompt', p.prompts.build, 6)],
-
-    handoff: p => {
-      const open = p.tasks.filter(t => !t.done);
-      const intro = heading('Hand off', 'Give one task to an agent in Orca. Run two at once only if they touch different files.');
-      if (!open.length) return [...intro, el('p', 'dim', 'No open tasks. Add lines like "- [ ] Add a contact page" under "## Tasks" in PLAN.md.')];
-      const chosen = open.find(t => t.text === view.drafts.task) || open[0];
-      view.drafts.task = chosen.text;
-      const task = select(open.map(t => [t.text, t.text]), chosen.text);
-      const agent = select([['claude', 'Claude'], ['codex', 'Codex']], view.drafts.agent || p.spec.builder);
-      const prompt = area(view.drafts[chosen.text] ?? chosen.prompt, 9);
-      prompt.oninput = () => { view.drafts[chosen.text] = prompt.value; };
-      agent.onchange = () => { view.drafts.agent = agent.value; };
-      task.onchange = () => { view.drafts.task = task.value; progress(p.name, null, false, 'handoff'); };
-      const said = el('p', 'wz-said'); said.setAttribute('role', 'status'); said.textContent = view.drafts.said || '';
-      const send = btn('Send to Orca', async e => {
-        await busyWhile(e.target, 'Sending…', async () => {
-          const r = await post('submit', { cap: 'orca.agent', args: { path: p.name, agent: agent.value, prompt: prompt.value.trim() } });
-          view.drafts.said = r.id ? `Job ${r.id} is waiting for your approval.` : '';
-          if (!r.id) { said.textContent = r.error || 'The job was not accepted.'; return; }
-          await load();
-          progress(p.name, null, false, 'approve');
-        });
-      }, 'primary');
-      return [...intro, ...(p.unsaved ? [el('p', 'wz-warning', 'You have unsaved changes. The agent will not see them.')] : []),
-        add(el('div', 'wz-fields'),
-          field('Task', task, 'From the Tasks list in PLAN.md.', 'One task at a time is easiest to check.'),
-          field('Agent', agent, 'Who does it.', 'It runs on your signed-in plan, in its own copy of the project.'),
-          field('Prompt', prompt, 'Edit anything. Narrow "Work only in" if you know the files.', 'This exact text is what you approve on the next step.', true)),
-        add(el('div', 'wz-actions'), send), said];
-    },
-
-    approve: p => {
-      const rows = p.waiting.map(j => {
-        const yes = approveJob(j);
-        yes.addEventListener('click', () => setTimeout(() => redraw().catch(() => {}), 500));
-        const no = btn('Reject', async () => { await post('cancel', { id: j.id }); await redraw(); });
-        return add(el('div', 'wz-job'), el('h3', '', `#${j.id} · ${j.agent}`), el('pre', '', j.prompt), add(el('div', 'wz-actions'), no, yes));
-      });
-      const past = p.jobs.filter(j => j.state !== 'needs-approval').map(j =>
-        add(el('div', 'wz-line'), el('span', 'state ' + j.state, j.state), el('span', '', `#${j.id} · ${j.error || j.prompt.split('\n').find(l => l.startsWith('Task:')) || j.prompt}`)));
-      return [...heading('Approve', 'Nothing starts until you say so. Read the whole prompt, then press Approve.'),
-        ...(rows.length ? rows : [el('p', 'dim', 'Nothing is waiting for your approval.')]),
-        ...(past.length ? [el('h3', 'wz-sub', 'Earlier jobs'), ...past] : [])];
-    },
-
-    review: p => [...heading('Review', 'Each agent works on its own branch. Read what changed, then bring it in yourself. There is no merge button here.'),
-      ...(p.branches.length ? p.branches.map(b => add(el('div', 'wz-job'),
-        add(el('div', 'wz-row'), el('h3', '', b.name), el('span', b.ahead ? 'caution' : 'safe', b.ahead ? `${b.ahead} new save(s)` : 'nothing new')),
-        ...(b.ahead ? [el('pre', '', b.stat), starter(p, 'review', 'Start review chat', b.name), copyBox('Review prompt', b.prompt, 5)] : [])))
-        : [el('p', 'dim', 'No agent branches yet. They appear after an approved hand-off.')])],
-
-    next: p => {
-      const error = alertLine();
-      return [...heading('Next', 'Tick a task once you have checked it. Ticks are kept by DSM, so your folder stays clean.'),
-        ...(p.tasks.length ? p.tasks.map(t => toggle(t.text, t.done, async (on, box) => {
-          box.disabled = true;
-          await change({ op: 'tick', name: p.name, task: t.text, done: on }, error);
-          box.disabled = false; box.checked = on && !error.textContent ? true : box.checked;
-        })) : [el('p', 'dim', 'No tasks in PLAN.md yet. Add "- [ ] " lines under "## Tasks".')]),
-        error];
-    },
-  };
-
-  // ---------------------------------------------------------------- Orca's own screens
-  const screens = $('screensframe');
-  function drawScreens() {
-    const error = alertLine();
-    const status = el('div', 'wz-said'); status.setAttribute('role', 'status');
-    const holder = el('div', 'wz-orca');
-    const show_ = btn('Show Orca here', async e => {
-      error.textContent = ''; status.replaceChildren(); holder.replaceChildren();
-      if (!confirm('This link gives full control of this PC. Pairing may make Orca listen on your local network, and work started inside Orca skips DSM approvals.\n\nShow Orca here?')) return;
-      await busyWhile(e.target, 'Asking Orca…', async () => {
-        try {
-          const r = await call({ op: 'screens', confirm: true });
-          if (r.open.length) status.append(el('p', 'wz-warning', `Orca is listening beyond this PC: ${r.open.join(', ')}. Other devices on your network may be able to reach it. Close Orca, or remove the pairing in Orca, when you are done.`));
-          else status.append(el('p', 'dim', r.listening.length ? `Orca listens only on this PC: ${r.listening.join(', ')}.` : 'Could not check which addresses Orca listens on.'));
-          if (!r.url) { status.append(el('p', 'wz-warning', r.problem)); return; }
-          const frameEl = el('iframe');
-          frameEl.title = 'Orca';
-          frameEl.referrerPolicy = 'no-referrer';
-          frameEl.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads');
-          frameEl.allow = 'clipboard-read; clipboard-write';
-          frameEl.src = r.url;
-          holder.append(frameEl);
-          status.append(el('p', 'dim', 'If the area below stays blank, Orca does not allow being shown inside another page. Use the Orca window.'));
-          e.target.hidden = true;
-          hide.hidden = false;
-        } catch (err) { error.textContent = err.message; }
-      });
-    }, 'primary wz-big');
-    const hide = btn('Hide Orca', () => drawScreens());
-    hide.hidden = true;
-    const risks = el('ul', 'wz-risks');
-    for (const text of ['The link gives full control of this PC. Do not share your screen while it is shown.',
-      'Pairing may make Orca start listening on your local network.',
-      'Work you start inside Orca skips DSM approvals.']) risks.append(el('li', '', text));
-    screens.replaceChildren(card('wz-screens', el('h2', '', "Orca's own screens"), el('p', 'wz-guide', 'Use Orca right here. Read this first:'), risks,
-      add(el('div', 'wz-actions'), show_, hide), error, status), holder);
-  }
-  drawScreens();
 
   // ---------------------------------------------------------------- staying current
-  let refreshing = false;
+  let refreshing = false, ticks = 0;
   async function refreshView() {
-    if (refreshing || document.hidden || document.body.dataset.app !== 'new' || view.page === 'step' || !token) return;
-    // never pull the page out from under someone who is typing or choosing
-    if (root.contains(document.activeElement) && document.activeElement.matches('textarea:not([readonly]), input, select')) return;
+    ticks++;
+    if (refreshing || document.hidden || document.body.dataset.app !== 'new' || !token) return;
+    const turn = view;
+    // the lead's chat is followed closely while it works; everything else every few seconds
+    if (!(turn.page === 'chat' && turn.state?.running) && ticks % 4) return;
+    if (!['home', 'chat'].includes(turn.page)) return;
+    // never pull the front page out from under someone who is typing
+    if (turn.page === 'home' && root.contains(document.activeElement) && document.activeElement.matches('textarea, input')) return;
     refreshing = true;
     try {
-      await load();
-      if (view.page === 'home') {
-        const now = JSON.stringify(data.projects);
-        if (now !== drawn) { drawn = now; home(false); }
-      } else if (view.page === 'project' && JSON.stringify(data.projects.find(p => p.name === view.name)) !== drawn) {
-        progress(view.name, null, false);
+      if (turn.page === 'chat') {
+        const state = await get('lead?name=' + encodeURIComponent(turn.name));
+        if (view === turn) turn.draw(state);
+      } else {
+        await load();
+        const now = JSON.stringify(data);
+        if (view === turn && now !== drawn) { drawn = now; home(false); }
       }
     } catch (err) { $('note').textContent = err.message; }
     refreshing = false;
   }
   document.querySelector('button[data-app="new"]').addEventListener('click', async () => {
-    if (view.page === 'step') return;
-    if (view.page === 'home') home(true);
+    if (view.page !== 'home') return;  // a chat and the questions stay as they were
+    home(true);
     try { await load(); } catch (err) { $('note').textContent = err.message; return; }
-    if (view.page === 'home') { drawn = JSON.stringify(data.projects); home(true); } else if (view.page === 'project') progress(view.name, null, true);
+    if (view.page === 'home') { drawn = JSON.stringify(data); home(true); }
   });
-  setInterval(refreshView, 6000);
+  // Home's menu opens a project here
+  window.openChat = (name, tab) => { showApp('new'); chat(name, true, undefined, tab); };
+  setInterval(refreshView, 1500);
   home(false);
 })();

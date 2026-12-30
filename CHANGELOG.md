@@ -1,5 +1,8 @@
 # Changelog
 
+**Lodestar lead chat (30 Dec 2026)**
+- One chat per project: local questions, lead choice, Go, helpers through TEAM.md, permission cards, usage warnings, project preview, log and usage, open folder, new logo. Pictures and features: `docs/hub/HOW-LODESTAR-WORKS.md`.
+
 **Hub branch (29 Dec 2026)**
 - DSM, ICM Actuator, local models and Orca added under `hub/`; 18 tools merged in. Full list at the top of `README.md`.
 

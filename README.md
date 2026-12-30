@@ -6,6 +6,11 @@ This branch puts the whole setup in one place: the **Project Toolkit** (this rep
 
 ![Before and after](docs/hub/before-after.svg)
 
+## ✨ Lodestar: from idea to finished project
+**[How it all works, with pictures and every feature](docs/hub/HOW-LODESTAR-WORKS.md)**
+
+![From idea to finished](docs/hub/lodestar-journey.svg)
+
 ## 🗺️ How a request travels
 
 ```mermaid
@@ -109,7 +114,7 @@ Anything not needed to get the tools running: private apps and client work, note
 
 ## ✅ What was checked
 - Toolkit checks: tree, budget, network, design and tests pass. The instruction check is waiting for a person to review the changed rule files and accept them.
-- DSM: 151 tests pass in the layout below. ICM Actuator: 74 tests run, 4 skipped.
+- DSM: 301 tests pass in the working copy; in this folder layout 268 pass and 33 expect files that live outside it. ICM Actuator: 74 tests run, 4 skipped.
 - Not tried: a fresh install on a clean computer, or macOS and Linux for the new DSM parts.
 
 ## 🧪 Running the parts

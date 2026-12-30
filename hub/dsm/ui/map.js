@@ -17,27 +17,31 @@
   .mhud .row{display:block;width:100%;text-align:left;margin:0 0 6px;border-radius:10px;padding:8px 10px;font-size:13px}
   .mhud .row small{display:block;color:var(--dim);font-size:12px}
   .mhud input:not([type=checkbox]),.mhud textarea,.mhud select{width:100%;background:#0b0e18;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;margin:2px 0 8px}
-  #mbar input:not([type=checkbox]){width:240px;margin:0}
+  #mbar input:not([type=checkbox]){width:260px;max-width:100%;margin:0}
   .mhud .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
   .mhud p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-  @media (max-width:860px){#mleft{display:none}#mright{left:12px;width:auto;top:auto;height:38%}}`;
+  @media (max-width:860px){#mleft{display:none}#mright{left:12px;width:auto;top:auto;height:38%}}
+  @media (max-width:700px){#mright{bottom:150px;height:34%}}`;
   document.head.append(css);
 
-  const canvas = el('canvas'); canvas.setAttribute('aria-label', 'Project map');
+  const canvas = el('canvas'); canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Project map picture. Arrow keys move it, plus and minus zoom, 0 shows everything. The lists beside it say the same in words.');
   const left = el('div', 'mhud'); left.id = 'mleft';
   const right = el('div', 'mhud'); right.id = 'mright';
   const bar = el('div', 'mhud'); bar.id = 'mbar';
-  const find = el('input'); find.placeholder = 'Find a prompt, task or job, press Enter'; find.setAttribute('aria-label', 'Find on the map');
+  const find = el('input'); find.placeholder = 'Search the map, then press Enter'; find.setAttribute('aria-label', 'Search the map for a request, step or job');
   const btn = (label, fn) => { const b = el('button', '', label); b.type = 'button'; b.onclick = fn; return b; };
   const status = el('span', 'dim', 'Reading your chats…');
-  const hiddenBox = el('button', '', 'Show hidden'); hiddenBox.type = 'button'; hiddenBox.setAttribute('aria-pressed', 'false');
-  add(bar, find, btn('Fit', () => fit()), btn('Undo', () => edit({ op: 'undo' })), hiddenBox, status);
+  const hiddenBox = el('button', '', 'Show hidden dots'); hiddenBox.type = 'button'; hiddenBox.setAttribute('aria-pressed', 'false');
+  add(bar, find, btn('Show everything', () => fit()), btn('Undo', () => edit({ op: 'undo' })), hiddenBox, status);
   root.append(canvas, left, right, bar);
   const g = canvas.getContext('2d');
 
   const PALETTE = ['#6fa8ff', '#ffb04d', '#7df0a0', '#ff8fb4', '#c9a0ff', '#7df0d0', '#ffe066', '#ff9a76'];
   const DOT = { done: '#7df0a0', running: '#6fd0ff', waiting: '#ffc766', failed: '#ff7d8b', completed: '#7df0a0', in_progress: '#6fd0ff', pending: '#59617d', cancelled: '#59617d', 'needs-approval': '#ffc766' };
   const AGENTS = ['None', 'Claude', 'Codex', 'Antigravity', 'Gemini', 'Local model', 'Script'];
+  const KIND = { prompt: 'Something you asked', task: 'Step', subagent: 'Helper AI', job: 'Job', note: 'Your note' };
+  const WORD = { done: 'done', completed: 'done', running: 'working', in_progress: 'working', waiting: 'waiting', pending: 'not started', failed: 'did not work', cancelled: 'stopped', 'needs-approval': 'needs your OK', ready: 'waiting its turn' };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stored = JSON.parse(localStorage.getItem('dsm-map') || '{}');
   let data = null, nodes = [], byId = new Map(), links = [], clusters = [];
@@ -117,7 +121,7 @@
   }
 
   function legend() {
-    left.replaceChildren(el('h3', '', `Projects (${data.projects.length})`));
+    left.replaceChildren(el('h3', '', `Your projects (${data.projects.length})`), el('p', 'dim', 'Tick a project to show it. The number is how many things you asked.'));
     for (const p of data.projects) {
       const box = el('input'); box.type = 'checkbox'; box.checked = visible(p);
       box.setAttribute('aria-label', 'Show ' + p.name);
@@ -143,13 +147,13 @@
     right.replaceChildren();
     const n = sel && byId.get(sel);
     if (!n) {
-      right.append(el('h3', '', 'Newest prompts'));
+      right.append(el('h3', '', 'The newest things you asked'), el('p', 'dim', 'Coloured edge: green is done, blue is working, orange is waiting.'));
       const all = nodes.filter(n => n.kind === 'prompt').sort((a, b) => b.q.at - a.q.at).slice(0, 14);
-      for (const x of all) right.append(row(short(x.q.text, 70), `${x.project.name} · ${x.state} · ${when(x.q.at)}`, x.state, go(x.id)));
-      if (!all.length) right.append(el('p', 'dim', 'Tick a project on the left to see its prompts.'));
+      for (const x of all) right.append(row(short(x.q.text, 70), `${x.project.name} · ${WORD[x.state] || x.state} · ${when(x.q.at)}`, x.state, go(x.id)));
+      if (!all.length) right.append(el('p', 'dim', data.projects.length ? 'Tick a project on the left to see what you asked in it.' : 'No chats found yet. Use an AI chat in a project and it will show up here.'));
       return;
     }
-    right.append(el('h3', '', n.kind === 'project' ? 'Project' : `${n.kind} · ${n.project.name}`));
+    right.append(el('h3', '', n.kind === 'project' ? 'Project' : `${KIND[n.kind] || n.kind} in ${n.project.name}`));
     const field = (label, tag, value, key, options) => {
       const i = el(tag); i.id = 'mf-' + key;
       if (options) for (const o of options) i.append(el('option', '', o));
@@ -158,31 +162,31 @@
       const l = el('label', 'dim', label); l.htmlFor = i.id;
       right.append(l, i);
     };
-    if (n.kind === 'prompt') right.append(el('p', '', n.q.text), el('p', 'dim', `${n.q.chat} · ${when(n.q.at)} · ${n.state}`));
+    if (n.kind === 'prompt') right.append(el('p', '', n.q.text), el('p', 'dim', `Chat: ${n.q.chat} · ${when(n.q.at)} · ${WORD[n.state] || n.state}`));
     else if (n.kind === 'project') right.append(el('p', 'dim', n.project.path || 'Jobs that could not be matched to a chat'));
-    else right.append(el('p', '', n.label), el('p', 'dim', n.state || 'added by you'));
+    else right.append(el('p', '', n.label), el('p', 'dim', WORD[n.state] || n.state || 'You added this note'));
     if (n.q) {
       const group = (title, items) => { if (items.length) right.append(el('h3', '', title), ...items); };
       if (n.kind === 'prompt') {
-        group('Tasks', n.q.tasks.map(t => row(t.name, t.status.replace('_', ' '), t.status, go(`t:${n.q.id}:${t.name}`))));
-        group('Subagents', n.q.agents.map((a, i) => row(a.name, a.type, 'done', go(`a:${n.q.id}:${i}`))));
-        group('Jobs', n.q.jobs.map(j => row(`#${j.id} ${j.text}`, `${j.cap} · ${j.state}`, j.state, go('j:' + j.id))));
+        group('Steps', n.q.tasks.map(t => row(t.name, WORD[t.status] || t.status, t.status, go(`t:${n.q.id}:${t.name}`))));
+        group('Helper AIs', n.q.agents.map((a, i) => row(a.name, a.type, 'done', go(`a:${n.q.id}:${i}`))));
+        group('Jobs', n.q.jobs.map(j => row(`#${j.id} ${j.text}`, `${jobName(j.cap)} · ${WORD[j.state] || j.state}`, j.state, go('j:' + j.id))));
         if (n.q.files.length) right.append(el('h3', '', 'Files changed'), el('p', 'dim', n.q.files.join(', ')));
       }
-      if (n.state === 'waiting' || n.state === 'needs-approval') right.append(btn('Approve on the Desk tab', () => showApp('desk')));
+      if (n.state === 'waiting' || n.state === 'needs-approval') right.append(btn('Go to Home to approve it', () => showApp('home')));
     }
-    if (n.kind === 'project' && n.project.prompts.length > 12) right.append(btn(more.has(n.project.path) ? 'Show newest 12' : `Show ${n.project.prompts.length} prompts`, () => {
+    if (n.kind === 'project' && n.project.prompts.length > 12) right.append(btn(more.has(n.project.path) ? 'Show only the newest 12' : `Show all ${n.project.prompts.length}`, () => {
       more.has(n.project.path) ? more.delete(n.project.path) : more.add(n.project.path); build(); panel(); fit();
     }));
     field('Name', 'input', n.label, 'name');
     field('Note', 'textarea', n.edit.note || '', 'note');
     field('Status', 'select', n.edit.status || 'Active', 'status', ['Active', 'Blocked', 'Done']);
-    field('Assigned to', 'select', n.edit.agent || 'None', 'agent', AGENTS);
+    field('Who is doing it', 'select', n.edit.agent || 'None', 'agent', AGENTS);
     const acts = el('div', 'acts');
-    acts.append(btn('Add child', () => edit({ op: 'add', parent: n.id })),
-      btn(linking ? 'Now click a node' : 'Link to…', () => { linking = !linking; panel(); }),
+    acts.append(btn('Add a note here', () => edit({ op: 'add', parent: n.id })),
+      btn(linking ? 'Now click another dot' : 'Draw a line to…', () => { linking = !linking; panel(); }),
       n.kind === 'note' ? btn('Delete', () => { sel = null; edit({ op: 'delete', id: n.id }); })
-        : btn(n.edit.hidden ? 'Unhide' : 'Hide', () => edit({ op: 'set', id: n.id, hidden: !n.edit.hidden })),
+        : btn(n.edit.hidden ? 'Show again' : 'Hide', () => edit({ op: 'set', id: n.id, hidden: !n.edit.hidden })),
       btn('Close', () => { sel = null; linking = false; panel(); }));
     right.append(acts);
   }
@@ -207,7 +211,7 @@
       }
       const running = nodes.filter(n => n.kind === 'prompt' && n.state === 'running').length;
       const waiting = nodes.filter(n => n.kind === 'prompt' && n.state === 'waiting').length;
-      status.textContent = `${running} running · ${waiting} waiting for you · drag nodes, scroll to zoom`;
+      status.textContent = `${running} working · ${waiting} waiting for you`;
     } catch (e) { status.textContent = 'Could not load the map: ' + e.message; }
   }
 
@@ -334,11 +338,20 @@
   find.onkeydown = e => {
     if (e.key !== 'Enter') return;
     const q = find.value.trim().toLowerCase(), n = q && nodes.find(n => n.label.toLowerCase().includes(q));
-    if (n) { sel = n.id; focus(n, Math.max(view.k, 1.4)); panel(); } else status.textContent = 'Nothing on the map has that name.';
+    if (n) { sel = n.id; focus(n, Math.max(view.k, 1.4)); panel(); } else status.textContent = 'Nothing on the map has those words.';
+  };
+  canvas.onkeydown = e => {  // the map without a mouse
+    const step = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key];
+    if (step) { view.x += step[0]; view.y += step[1]; }
+    else if (e.key === '+' || e.key === '=') view.k = Math.min(3, view.k * 1.2);
+    else if (e.key === '-') view.k = Math.max(.08, view.k / 1.2);
+    else if (e.key === '0') fit();
+    else return;
+    e.preventDefault();
   };
   hiddenBox.onclick = () => {
     showHidden = !showHidden; hiddenBox.setAttribute('aria-pressed', showHidden);
-    hiddenBox.textContent = showHidden ? 'Hide hidden' : 'Show hidden';
+    hiddenBox.textContent = showHidden ? 'Stop showing hidden dots' : 'Show hidden dots';
     build(); panel();
   };
 

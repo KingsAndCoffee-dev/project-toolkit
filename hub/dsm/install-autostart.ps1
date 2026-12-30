@@ -7,6 +7,10 @@ $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
 $shortcut.TargetPath = "$env:LOCALAPPDATA\Programs\Python\Python312\pythonw.exe"
 $shortcut.Arguments = "`"$app`" serve"
 $shortcut.WorkingDirectory = Split-Path $app
+# One fixed copy of the logo for every shortcut, so they keep their icon through updates.
+$icon = Join-Path $env:USERPROFILE '.dsm-orchestrator\logo.ico'
+Copy-Item -LiteralPath (Join-Path (Split-Path $app) 'ui\logo.ico') -Destination $icon -Force
+$shortcut.IconLocation = $icon
 $shortcut.Description = 'DSM Orchestrator on http://127.0.0.1:8770'
 $shortcut.Save()
 "Created: $link"
@@ -17,8 +21,12 @@ $open.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.e
 $open.Arguments = '-NoProfile -WindowStyle Hidden -Command "if (-not (Get-NetTCPConnection -LocalPort 8770 -State Listen -ErrorAction SilentlyContinue)) { Invoke-Item (Join-Path ([Environment]::GetFolderPath(''Startup'')) ''DSM Orchestrator.lnk''); Start-Sleep 4 }; Start-Process msedge ''--app=http://127.0.0.1:8770''"'
 $open.WindowStyle = 7
 $open.Description = 'Open the DSM dashboard'
-$open.IconLocation = "$env:SystemRoot\System32\imageres.dll,109"
+$open.IconLocation = $icon
 $open.Save()
 "Created: $desk"
+# The same entry in the Start menu, so it can be searched and pinned to the taskbar.
+$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Lodestar.lnk'
+Copy-Item -LiteralPath $desk -Destination $menu -Force
+"Created: $menu"
 # Launch through Explorer so it does not belong to the app that ran this script.
 explorer.exe $link

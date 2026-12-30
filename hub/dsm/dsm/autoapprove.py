@@ -1,32 +1,36 @@
 """The person's own switch on the dashboard: let research jobs run without a click, for a limited time.
 
 Only the Codex and Antigravity jobs the research loop writes itself (deep.py) qualify: read-only, plan tokens.
-Drafts, typed requests and everything else still wait for a click. Off unless the person turns it on."""
+Drafts, typed requests and everything else still wait for a click. Off unless the person turns it on.
+
+The switch and the list of jobs the loop wrote live in this process only: a file or an edited queue cannot turn it on
+or slip a job in. A restart turns it off."""
 from __future__ import annotations
 
-import json
 import time
 from pathlib import Path
+
+from .store import content_hash
 
 HOURS, MAX_JOBS = 10, 60
 CAPS = ("llm.codex", "llm.antigravity")
 
 
+_ON: dict = {}  # home -> (until, jobs left)
+_WRITTEN: set = set()  # content hashes of the jobs the research loop wrote itself
+
+
+def vouch(content: str) -> None:
+    _WRITTEN.add(content)
+
+
 def status(home: Path) -> dict:
-    try:
-        data = json.loads((home / "auto-research.json").read_text(encoding="utf-8"))
-        until, left = float(data["until"]), int(data["left"])
-    except (OSError, ValueError, KeyError, TypeError):
-        until, left = 0.0, 0
+    until, left = _ON.get(str(home), (0.0, 0))
     return {"on": until > time.time() and left > 0, "until": until, "left": left, "hours": HOURS, "max": MAX_JOBS}
 
 
-def _save(home: Path, until: float, left: int) -> None:
-    (home / "auto-research.json").write_text(json.dumps({"until": until, "left": left}), encoding="utf-8")
-
-
 def turn(home: Path, on: bool) -> dict:
-    _save(home, time.time() + HOURS * 3600 if on else 0.0, MAX_JOBS if on else 0)
+    _ON[str(home)] = (time.time() + HOURS * 3600, MAX_JOBS) if on else (0.0, 0)
     return status(home)
 
 
@@ -36,8 +40,9 @@ def tick(store, home: Path) -> None:
         return
     left = now["left"]
     for job in reversed(store.recent(200)):
-        if left and job["state"] == "needs-approval" and job["cap"] in CAPS and job["meta"].get("auto") == "research":
+        if left and job["state"] == "needs-approval" and job["cap"] in CAPS and job["meta"].get("auto") == "research" \
+                and content_hash(job, job["args"]) in _WRITTEN:
             if store.approve(job["id"]):
                 left -= 1
     if left != now["left"]:
-        _save(home, now["until"], left)
+        _ON[str(home)] = (now["until"], left)

@@ -6,7 +6,9 @@ Every claim raises the job's fence number; a result carrying an old fence is ref
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
+import secrets
 import sqlite3
 import threading
 import time
@@ -22,7 +24,7 @@ CREATE TABLE IF NOT EXISTS jobs(
   id INTEGER PRIMARY KEY, cap TEXT, args TEXT, state TEXT, priority INTEGER, key TEXT,
   needs TEXT, meta TEXT, fence INTEGER DEFAULT 0, attempts INTEGER DEFAULT 0, max_attempts INTEGER,
   worker TEXT, lease_until REAL, not_before REAL DEFAULT 0, approved INTEGER DEFAULT 0, approved_hash TEXT,
-  output TEXT, error TEXT, usage TEXT, created REAL, started REAL, finished REAL);
+  output TEXT, error TEXT, usage TEXT, created REAL, started REAL, finished REAL, signature TEXT);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, at REAL, job INTEGER, kind TEXT, text TEXT);
 """
 
@@ -42,8 +44,40 @@ def content_hash(job: Dict[str, Any], args: Dict[str, Any]) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+class Signer:
+    """Proof that a yes was given inside this running dashboard. The key is never written anywhere, so an edited queue
+    or another program cannot make one; after a restart, waiting jobs ask again. Each yes is good for one run."""
+
+    def __init__(self) -> None:
+        self.key, self.live, self.lock = secrets.token_bytes(32), {}, threading.Lock()  # live: the one unused yes per job
+
+    def _mac(self, jid: int, content: str, nonce: str) -> str:
+        return nonce + ":" + hmac.new(self.key, f"{jid}:{content}:{nonce}".encode(), hashlib.sha256).hexdigest()
+
+    def sign(self, jid: int, content: str) -> str:
+        """A new yes. Any earlier one for this job stops counting."""
+        signed = self._mac(jid, content, secrets.token_hex(8))
+        with self.lock:
+            self.live[jid] = signed
+        return signed
+
+    def revoke(self, jid: int) -> None:
+        with self.lock:
+            self.live.pop(jid, None)
+
+    def take(self, job: Dict[str, Any], content: str) -> bool:
+        signed = str(job.get("signature") or "")
+        good = hmac.compare_digest(signed.encode(), self._mac(job["id"], content, signed.split(":")[0]).encode())
+        with self.lock:
+            if not good or self.live.get(job["id"]) != signed:
+                return False
+            del self.live[job["id"]]
+            return True
+
+
 class Store:
-    def __init__(self, path: Path, capabilities: Dict[str, Dict[str, Any]]):
+    def __init__(self, path: Path, capabilities: Dict[str, Dict[str, Any]], signer: Optional[Signer] = None):
+        self.signer = signer
         path.parent.mkdir(parents=True, exist_ok=True)
         self.caps = capabilities
         self.lock = threading.RLock()
@@ -51,12 +85,13 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
-        if "approved_hash" not in [c["name"] for c in self.db.execute("PRAGMA table_info(jobs)")]:
-            try:
-                self.db.execute("ALTER TABLE jobs ADD COLUMN approved_hash TEXT")
-            except sqlite3.OperationalError as exc:  # another process opening the queue added it first
-                if "duplicate column" not in str(exc):
-                    raise
+        for column in ("approved_hash", "signature"):
+            if column not in [c["name"] for c in self.db.execute("PRAGMA table_info(jobs)")]:
+                try:
+                    self.db.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT")
+                except sqlite3.OperationalError as exc:  # another process opening the queue added it first
+                    if "duplicate column" not in str(exc):
+                        raise
 
     def close(self) -> None:
         self.db.close()
@@ -67,12 +102,18 @@ class Store:
         class Tx:
             def __enter__(self):
                 store.lock.acquire()
-                store.db.execute("BEGIN IMMEDIATE")
+                try:
+                    store.db.execute("BEGIN IMMEDIATE")
+                except BaseException:
+                    store.lock.release()
+                    raise
                 return store.db
 
             def __exit__(self, kind, *_):
-                store.db.execute("ROLLBACK" if kind else "COMMIT")
-                store.lock.release()
+                try:
+                    store.db.execute("ROLLBACK" if kind else "COMMIT")
+                finally:
+                    store.lock.release()
 
         return Tx()
 
@@ -85,7 +126,8 @@ class Store:
         needs = list(needs)
         key = None
         if spec["cache"] and reuse:
-            raw = json.dumps([cap, args, fingerprint, needs], sort_keys=True)
+            where = [(meta or {}).get("project"), (meta or {}).get("stage")]  # the same words mean other things elsewhere
+            raw = json.dumps([cap, args, fingerprint, needs, *(where if any(where) else [])], sort_keys=True)
             key = hashlib.sha256(raw.encode()).hexdigest()
         with self._tx() as db:
             if key:
@@ -151,7 +193,7 @@ class Store:
             db.execute("UPDATE jobs SET state='running', fence=fence+1, attempts=attempts+1, worker=?, "
                        "lease_until=?, started=? WHERE id=?", (worker, now + lease, now, row["id"]))
             self._event(db, row["id"], "running", worker)
-        return self.get(row["id"])
+            return self.get(row["id"])  # before anyone else can move it, so the fence is the one just taken
 
     def renew(self, jid: int, fence: int, lease: float = 60.0) -> bool:
         with self._tx() as db:
@@ -221,9 +263,20 @@ class Store:
             now = content_hash(job, filled(job))
             if shown is not None and shown != now:
                 raise ValueError("This job is not the one you were shown. Reload the page and look at it again.")
-            db.execute("UPDATE jobs SET state='ready', approved=1, approved_hash=?, not_before=0 WHERE id=?", (now, jid))
+            signed = self.signer.sign(jid, now) if self.signer else None  # without the key the job will not run
+            db.execute("UPDATE jobs SET state='ready', approved=1, approved_hash=?, signature=?, not_before=0 WHERE id=?",
+                       (now, signed, jid))
             self._event(db, jid, "ready")
             return True
+
+    def unapprove(self, jid: int, fence: int, why: str) -> bool:
+        """A claimed job whose yes cannot be proven goes back to asking."""
+        with self._tx() as db:
+            done = db.execute("UPDATE jobs SET state='needs-approval', approved=0, approved_hash=NULL, signature=NULL, "
+                              "attempts=0, error=? WHERE id=? AND fence=? AND state='running'", (why, jid, fence)).rowcount == 1
+            if done:
+                self._event(db, jid, "needs-approval", why)
+            return done
 
     def rate(self, jid: int, good: bool) -> bool:
         """The person kept or discarded a finished model answer."""
@@ -247,14 +300,38 @@ class Store:
             tally[1] += 1
         return out
 
+    def _take_back(self, jid: int) -> None:
+        if self.signer:
+            self.signer.revoke(jid)
+
     def cancel(self, jid: int) -> bool:
-        return self._move(jid, LIVE, "cancelled", ", fence=fence+1")
+        done = self._move(jid, LIVE, "cancelled", ", fence=fence+1, approved=0, approved_hash=NULL, signature=NULL")
+        if done:
+            self._take_back(jid)
+        return done
+
+    def requeue(self, jid: int) -> bool:
+        """Put a running job back in line without counting the try. Its old run can no longer report.
+        Never one that needed a yes."""
+        job = self.get(jid)
+        if not job or self.caps[job["cap"]]["approval"] or self.caps[job["cap"]]["slot"] == "paid":
+            return False
+        return self._move(jid, ("running",), "ready", ", fence=fence+1, attempts=MAX(attempts-1, 0), not_before=0")
+
+    def running(self) -> List[tuple]:
+        with self.lock:
+            return [(r["id"], r["cap"]) for r in self.db.execute("SELECT id, cap FROM jobs WHERE state='running'")]
 
     def pause(self, jid: int) -> bool:
-        return self._move(jid, ("ready",), "paused")
+        done = self._move(jid, ("ready",), "paused", ", approved=0, approved_hash=NULL, signature=NULL")
+        if done:
+            self._take_back(jid)
+        return done
 
     def resume(self, jid: int) -> bool:
-        return self._move(jid, ("paused",), "ready")
+        job = self.get(jid)
+        asks = job and self.caps[job["cap"]]["approval"]  # its yes was taken back by the pause
+        return self._move(jid, ("paused",), "needs-approval" if asks else "ready")
 
     def get(self, jid: int) -> Optional[Dict[str, Any]]:
         with self.lock:

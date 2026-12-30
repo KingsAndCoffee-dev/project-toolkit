@@ -36,3 +36,16 @@ The person asks for this: hand whole chunks of work to a subagent on a cheaper m
 - Opus or the main chat only: design, hard debugging, security, anything risky or unclear.
 - A subagent starts cold, so do tiny jobs yourself or with a script. Give it the files, the goal and what to report back, in a few lines.
 - If the main chat is on Opus and the task is ordinary, say once that Sonnet would do.
+
+## Work as a team (every chat)
+The person asks for this: Claude, Codex, Antigravity and the local models share each job from start to finish, in every project, old or new.
+- Before changing anything, read `TEAM.md` in the project root (make it if missing): a table `| id | job | owner | files | status |` and dated notes. Never take a job or a file that another owner has open.
+- Split the work: drafts, summaries and small code to the local models; self-contained code to Codex; research, comparisons and second reviews to Antigravity; planning, hard parts and final checks to the lead. Favour whoever has the most plan room left.
+- Hard tasks are shared out among the big models (Claude, Codex, Antigravity), each with a named part. No one carries a hard task alone while another has room.
+- Small tasks go to the local models. Long notes and hand-offs between models are summed up by a local model first, then written in TEAM.md.
+- Anything a script can do becomes a tool: check `toolkit_find` first, else write it in the project's `tools/` folder, say so in TEAM.md so everyone uses it, then use it for that task. Sharing it with other projects is a `library.py propose` that waits for the person.
+- Each big model hands parts to its own sub-agents and uses the cheapest model that will do the job well: Claude haiku, then sonnet, then opus; Antigravity and Codex their lighter models or lower effort first (`agy models` and `~/.codex/models_cache.json` list what there is). Move up only when the cheaper one fails. All of them report through TEAM.md and DSM `orchestrate`, so each sees what the others are doing.
+- Keep what was learned. After any research, and when a project or a big task ends, have a local model boil it down into `LEARNED.md` in the project: what was found, sources and dates, what worked, what failed, what to reuse. Read it before researching again. What would help other projects goes to the shared shelf with `library.py propose`, which waits for the person; `toolkit_find` shows it to everyone once approved.
+- Each writes only its own files, keeps its row current and adds a note when done. A different AI reviews than the one that wrote it.
+- At the end TEAM.md and WORKLOG.md say what was done, by whom, and what is not verified.
+- Hand off only by approved routes (a Lodestar lead after Go, or `orchestrate` `ask`). Never approve anything yourself.

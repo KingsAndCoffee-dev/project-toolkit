@@ -55,8 +55,8 @@ def stamp(app: Path) -> str:
     return digest.hexdigest()
 
 
-def update(root: Path, home: Path) -> None:
-    """Install the code in the setup folder, only if its tests pass."""
+def update(root: Path, home: Path, before=None) -> None:
+    """Install the code in the setup folder, only if its tests pass. before() runs between the two."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=str(root / "icm-actuator"))
     python = Path(sys.executable).with_name("python.exe")
     done = subprocess.run([str(python if python.exists() else sys.executable), "-m", "unittest", "discover", "-s",
@@ -64,6 +64,8 @@ def update(root: Path, home: Path) -> None:
                           timeout=600, creationflags=_NO_WINDOW)
     if done.returncode:
         raise ValueError("Not updated: the tests failed. " + done.stderr[-600:])
+    if before:
+        before()
     stage(root, home / "app")
 
 
@@ -100,41 +102,56 @@ def check(root: Path, home: Path, user: Path, others: List[dict] = ()) -> List[D
     hooks = json.dumps(claude.get("hooks", {}))
     server = _json(user / ".claude.json").get("mcpServers", {}).get("royal-roast-toolkit", {})
     startup = user / "AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup"
-    connect = "Press Connect this PC."
+    connect = "Press “Connect this computer”."
     seen = max((o.get("seen", 0) for o in others), default=0)
 
+    # The name stays as the program's own id; the title is what the page shows.
+    titles = {"App is up to date": "DSM is the newest version",
+              "Chats know DSM is here": "AI chats know about DSM",
+              "Toolkit server": "AI chats can use your tools",
+              "Prompt hooks": "Simple requests skip the paid AI",
+              "Usage and notes hooks": "Notes and AI use are saved",
+              "No permission prompt for the toolkit": "Your tools run without asking each time",
+              "Local model bridge": "Link to the free AI",
+              "Ollama": "Free AI program (Ollama)",
+              "Starts at sign-in": "DSM starts when you sign in",
+              "Codex": "Codex (a paid AI)",
+              "Antigravity (Gemini)": "Antigravity (Google’s AI)",
+              "Graphify": "Code maps (Graphify)",
+              "Other PC has reported in": "Your other computer has checked in"}
+
     def item(name, ok, what, fix, button="", optional=False):
-        return {"name": name, "ok": bool(ok), "what": what, "fix": "" if ok else fix, "button": "" if ok else button,
-                "optional": optional}
+        return {"name": name, "title": titles.get(name, name), "ok": bool(ok), "what": what, "fix": "" if ok else fix,
+                "button": "" if ok else button, "optional": optional}
 
     return [
         item("App is up to date", not waiting_update(root, home / "app"),
-             "The installed app matches the code in your setup folder.", "Press Update. No new download is needed.", "update"),
+             "The DSM you are using is the newest one in your shared folder.", "Press Update. Nothing is downloaded.", "update"),
         item("Chats know DSM is here", MARK in _text(user / ".claude" / "CLAUDE.md"),
-             "A short rule every new Claude chat reads.", connect, "connect"),
+             "A short note that every new Claude chat reads.", connect, "connect"),
         item("Toolkit server", server.get("alwaysLoad"),
-             "Gives each chat the actuator, toolkit and delegation tools from the start.", connect, "connect"),
+             "Every new chat gets your saved tools and can pass work to the free AI.", connect, "connect"),
         item("Prompt hooks", all(n in hooks for n in ("icm_route.py", "prompt_hook.py", "agent_hooks.py")),
-             "Send simple commands to the actuator and match your tools to each prompt.", connect, "connect"),
+             "Easy jobs, like listing files, are done by normal code. Matching tools are suggested.", connect, "connect"),
         item("Usage and notes hooks", "usage.py" in hooks,
-             "Keeps project notes through long chats and records usage.", connect, "connect"),
+             "Keeps your project notes during long chats and records how much AI you use.", connect, "connect"),
         item("No permission prompt for the toolkit", "mcp__royal-roast-toolkit" in claude.get("permissions", {}).get("allow", []),
-             "Lets chats use the toolkit without asking each time.",
-             "Only you can add this: in a Claude chat type /permissions and allow mcp__royal-roast-toolkit.", optional=True),
-        item("Local model bridge", _open(9931), "Runs the small free model the actuator asks.",
-             "Press Connect this PC, then sign out and in.", "connect"),
+             "Lets chats use your tools without a permission question every time.",
+             "Only you can add this. In a Claude chat type /permissions and allow mcp__royal-roast-toolkit.", optional=True),
+        item("Local model bridge", _open(9931), "Lets quick jobs use a small free AI.",
+             "Press “Connect this computer”, then sign out of Windows and back in.", "connect"),
         item("Ollama", shutil.which("ollama") or (user / "AppData/Local/Programs/Ollama/ollama.exe").exists(),
-             "Runs the open-weight models.", "Install it from ollama.com, then open this page again."),
-        item("Starts at sign-in", (startup / "DSM Orchestrator.lnk").exists(), "The app is running after you sign in.",
+             "The free program that runs AI on your own computer.", "Install it from ollama.com, then open this page again."),
+        item("Starts at sign-in", (startup / "DSM Orchestrator.lnk").exists(), "DSM is already running when you sign in.",
              connect, "connect"),
-        item("Codex", caps.find_codex() or shutil.which("codex"), "Second paid model for code drafts.", "Install the Codex app and sign in.",
+        item("Codex", caps.find_codex() or shutil.which("codex"), "A second paid AI that writes code drafts.", "Install the Codex app and sign in.",
              optional=True),
-        item("Antigravity (Gemini)", shutil.which("agy"), "Research and mid-level drafts.",
+        item("Antigravity (Gemini)", shutil.which("agy"), "Used for web research and longer drafts.",
              "Install Antigravity's agy command and sign in.", optional=True),
-        item("Graphify", shutil.which("graphify"), "Maps each project's code.",
+        item("Graphify", shutil.which("graphify"), "Draws a map of the code in each project.",
              "Run in PowerShell: python -m pip install graphifyy", optional=True),
-        item("Other PC has reported in", time.time() - seen < 7 * 86400, "Shows its models here through folder sync.",
-             "On the other PC, open this app's Setup tab once. If it has no Setup tab, run connect there.", optional=True),
+        item("Other PC has reported in", time.time() - seen < 7 * 86400, "Shows the free AI on your other computer here.",
+             "On the other computer, open the Setup page once. If it has no Setup page, run connect there.", optional=True),
     ]
 
 
@@ -154,6 +171,19 @@ def add_rules(user: Path, rules: str) -> List[str]:
     return [part.splitlines()[0][3:] for part in missing]
 
 
+def add_team_rule(user: Path, rules: str) -> List[str]:
+    """Codex and Antigravity read their own global file: give each the team section, once."""
+    section = next(("## " + p.strip() for p in rules.split("\n## ") if p.startswith("Work as a team")), "")
+    added = []
+    for path in (user / ".codex" / "AGENTS.md", user / ".gemini" / "GEMINI.md"):
+        old = _text(path)
+        if section and section.splitlines()[0] not in old:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text((old.rstrip() + "\n\n" if old else "") + section + "\n", encoding="utf-8")
+            added.append(path.name)
+    return added
+
+
 def connect(root: Path, home: Path, user: Path) -> List[str]:
     """Hook this computer up. Never adds a permission: that stays with the person."""
     update(root, home)
@@ -163,6 +193,7 @@ def connect(root: Path, home: Path, user: Path) -> List[str]:
     said.append("toolkit and hooks connected" if not done.returncode else
                 "local-ai/setup_machine.py did not finish: " + done.stderr.strip()[-300:])
     said += [f"rule added: {name}" for name in add_rules(user, (root / "orchestrator/dsm/rules.md").read_text(encoding="utf-8"))]
+    said += [f"team rule added: {name}" for name in add_team_rule(user, (root / "orchestrator/dsm/rules.md").read_text(encoding="utf-8"))]
     claude_json, settings = user / ".claude.json", user / ".claude" / "settings.json"
     data = _json(claude_json)
     server = data.get("mcpServers", {}).get("royal-roast-toolkit")

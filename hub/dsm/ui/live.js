@@ -2,14 +2,15 @@
 // Job text is drawn as canvas text or textContent only: it is untrusted. No made-up progress numbers.
 (() => {
   const root = $('liveframe');
-  const canvas = el('canvas'); canvas.setAttribute('aria-label', 'Jobs in flight, drawn as orbits around DSM. The same list is beside it.');
+  const canvas = el('canvas'); canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'A picture of the jobs moving between DSM, the helpers and your computers. The same jobs are listed in words beside it.');
   const side = el('div', 'flight'), title = el('h2', '', 'Nothing is running'), list = el('div');
-  const pause = el('button', '', 'Pause motion'); pause.type = 'button';
-  side.append(title, pause, list);
+  const pause = el('button', '', 'Pause the movement'); pause.type = 'button';
+  const legend = el('p', 'dim', 'Middle: DSM. Circles: the helpers. Diamonds: your computers. A moving dot is a job being done. An orange dot needs your OK.');
+  side.append(title, legend, pause, list);
   root.append(canvas, side);
   const g = canvas.getContext('2d');
 
-  const AGENTS = [['Claude', '#c9a0ff'], ['Local model', '#7df0d0'], ['Codex', '#6fa8ff'], ['Antigravity', '#ffb04d'], ['Plain code', '#9ea7c2'], ['Actuator', '#ff8fb1']];
+  const AGENTS = [['Claude', '#c9a0ff'], ['Free AI', '#7df0d0'], ['Codex', '#6fa8ff'], ['Antigravity', '#ffb04d'], ['No AI', '#9ea7c2'], ['Quick commands', '#ff8fb1']];
   const CAPS = { 'llm.claude': 0, 'llm.local': 1, 'llm.coder': 1, 'llm.draft': 1, 'llm.vision': 1, 'llm.codex': 2, 'llm.antigravity': 3, actuator: 5 };
   const ACTIVE = ['running', 'ready', 'waiting', 'needs-approval'];
   let still = matchMedia('(prefers-reduced-motion: reduce)').matches, turn = 0, clock = 0, last = 0, follow = null, drawnList = '', drag = null, frame = 0;
@@ -31,9 +32,9 @@
     if (key === drawnList) return;
     drawnList = key;
     const flying = now.filter(j => j.state === 'running' || j.state === 'ready').length;  // waiting is not in flight
-    title.textContent = flying ? `In flight (${flying})` : 'Nothing is running';
-    list.replaceChildren(...now.map(j => {
-      const b = add(el('button', 'row'), el('span', '', label(j).slice(0, 70)), el('small', j.state, `${j.state} · ${AGENTS[CAPS[j.cap] ?? 4][0]}`));
+    title.textContent = flying ? `Working now: ${flying}` : 'Nothing is running';
+    list.replaceChildren(...(now.length ? [] : [el('p', 'dim', 'No jobs yet. Ask for something in the box at the top and watch it here.')]), ...now.map(j => {
+      const b = add(el('button', 'row'), el('span', '', label(j).slice(0, 70)), el('small', j.state, `${stateWord(j.state)} · done by: ${AGENTS[CAPS[j.cap] ?? 4][0]}`));
       b.type = 'button'; b.setAttribute('aria-pressed', follow === j.id);
       b.onclick = () => { follow = follow === j.id ? null : j.id; draw(); };
       return b;
@@ -108,7 +109,7 @@
   canvas.onpointerdown = e => { drag = { x: e.clientX, turn }; canvas.setPointerCapture(e.pointerId); };
   canvas.onpointermove = e => { if (drag) turn = drag.turn + (e.clientX - drag.x) / 200; };
   canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
-  const words = () => { pause.textContent = still ? 'Start motion' : 'Pause motion'; };
+  const words = () => { pause.textContent = still ? 'Start the movement' : 'Pause the movement'; };
   pause.onclick = () => { still = !still; words(); };
   words();
 

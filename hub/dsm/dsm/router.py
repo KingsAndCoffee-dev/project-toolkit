@@ -48,6 +48,9 @@ def kind_of(why: str) -> str:
     return "code" if why.startswith("coding") else "general" if why.startswith(("mid-level", "advanced")) else ""
 
 
+EDIT_RE = re.compile(r'^edit\s+(codex|antigravity)\s*:\s*(?:"([^"]+)"|(\S+))\s+files=(\S+)\s+(.+)$', re.I)
+
+
 def route(text: str, sort=None, scores=None) -> Tuple[str, Dict[str, str], str]:
     from icm_actuator.cartridges import load_cartridges
     from icm_actuator.fastpath import match_tier0_fastpath
@@ -68,6 +71,11 @@ def route(text: str, sort=None, scores=None) -> Tuple[str, Dict[str, str], str]:
     if hit and hit["tool"] in TOOL_NAMES:
         args = hit["args"]
         return TOOL_NAMES[hit["tool"]], {"path": args.get("path") or args.get("repo_path") or "."}, "actuator tier 0"
+    edit = EDIT_RE.match(text)
+    if edit:
+        program, quoted, plain, files, job = edit.groups()
+        return ("team.edit", {"path": quoted or plain, "program": program.lower(), "files": files, "job": job.strip()},
+                "team edit (needs approval)")
     handoff = ORCA_RE.match(text)
     if handoff:
         agent, quoted, plain, task = handoff.groups()

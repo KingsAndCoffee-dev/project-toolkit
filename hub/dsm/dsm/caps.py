@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List
 
-from . import local, orca
+from . import codexmodel, local, orca, procs
 
 BRIDGE = "http://127.0.0.1:9931/v1/chat/completions"
 OLLAMA = "http://127.0.0.1:11500/api/chat"  # the private server the local bridge already runs
@@ -73,6 +73,9 @@ CAPS: Dict[str, Dict[str, Any]] = {
                              approval=True, cache=True, source="google"),
     "orca.agent": _spec("external", "paid", ["main-pc"], {"path": "path", "agent": "str", "prompt": "str"},
                         "Starts an agent on your project inside Orca, in a separate worktree", approval=True, source="orca", once=True),
+    "team.edit": _spec("external", "paid", ["main-pc"], {"path": "path", "program": "str", "files": "str", "job": "str"},
+                       "Codex or Antigravity edits the named files in one project, with no network", approval=True,
+                       source="team", once=True),
 }
 
 
@@ -109,17 +112,23 @@ PAID_KEY_PREFIXES = ("CLAUDE", "ANTHROPIC", "OPENAI", "AZURE_OPENAI", "CODEX_API
                      "GOOGLE_GENAI", "GOOGLE_APPLICATION", "OPENROUTER", "XAI_")
 
 
+def plan_env(extra: Dict[str, str] | None = None) -> Dict[str, str]:
+    """This computer's settings minus every key that bills per use."""
+    free = {name.strip().upper() for name in os.environ.get("DSM_FREE_KEYS", "").split(",")}
+    env = {k: v for k, v in os.environ.items() if k.upper() in free or not k.upper().startswith(PAID_KEY_PREFIXES)}
+    env["PYTHONIOENCODING"] = "utf-8"
+    env.update(extra or {})
+    return env
+
+
 def _exec(cmd: List[str], cwd: str, stdin: str = "", timeout: int = 600,
           env_extra: Dict[str, str] | None = None) -> subprocess.CompletedProcess:
     # No helper may ever bill per use: without keys, Codex and Antigravity can only use the signed-in plan.
     # A key the person knows is free (no billing on it) goes through when named in DSM_FREE_KEYS, comma separated.
-    free = {name.strip().upper() for name in os.environ.get("DSM_FREE_KEYS", "").split(",")}
-    env = {k: v for k, v in os.environ.items() if k.upper() in free or not k.upper().startswith(PAID_KEY_PREFIXES)}
-    env["PYTHONIOENCODING"] = "utf-8"
-    env.update(env_extra or {})
-    return subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", timeout=timeout, env=env,
-                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    env = plan_env(env_extra)
+    return procs.run(cmd, cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8",
+                     errors="replace", timeout=timeout, env=env,
+                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def _done(ok: bool, output: str = "", error: str = "", usage: Dict[str, Any] | None = None) -> Dict[str, Any]:
@@ -204,7 +213,7 @@ def _llm_antigravity(args, root) -> Dict[str, Any]:
     if len(prompt) > 24000:  # it goes on the command line, which Windows limits
         return _done(False, error="Too long for Antigravity: send a shorter request")
     with tempfile.TemporaryDirectory() as empty:
-        done = _exec([exe, "--mode", "plan", "--sandbox", "--disable-slash-commands", "--print-timeout", "9m",
+        done = _exec([exe, "--no-server", "--mode", "plan", "--sandbox", "--disable-slash-commands", "--print-timeout", "9m",
                       "--output-format", "json", "-p", prompt], empty)
     try:
         answer = json.loads(done.stdout)
@@ -228,10 +237,7 @@ def _ollama(model: str, prompt: str, images: List[str] | None = None) -> str:
     ask["messages"] = [{"role": "user", "content": prompt}]
     if images:
         ask["messages"][0]["images"] = images
-    body = json.dumps(ask).encode()
-    request = urllib.request.Request(OLLAMA, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=600) as response:
-        data = json.load(response)
+    data = procs.post_json(OLLAMA, json.dumps(ask).encode(), 600)
     return data.get("message", {}).get("content", "")
 
 
@@ -337,7 +343,7 @@ def _run_code(code: str, tests: str) -> str:
         log = Path(folder, "output.txt")
         with log.open("wb") as out:
             try:
-                done = subprocess.run([sys.executable, "-I", "-X", "utf8", "harness.py"], cwd=folder, env=env,
+                done = procs.run([sys.executable, "-I", "-X", "utf8", "harness.py"], cwd=folder, env=env,
                                       stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                       timeout=DRAFT_TIMEOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except subprocess.TimeoutExpired:
@@ -374,6 +380,7 @@ def _llm_draft(args, root) -> Dict[str, Any]:
         prompt = ask
         if failure:
             prompt += f"\n\nYour previous code:\n```python\n{code[:6000]}\n```\nIt failed:\n{failure}\nFix it."
+        procs.check()  # Stop ends the whole loop, not just the attempt it lands in
         started = time.time()
         try:
             code = _code_of(_ollama(model, prompt))
@@ -417,8 +424,10 @@ def _llm_codex(args, root) -> Dict[str, Any]:
     signed = _exec([exe, "login", "status"], str(Path.home()), timeout=60)
     if "ChatGPT" not in f"{signed.stdout}{signed.stderr}":
         return _done(False, error="Codex is not signed in with the ChatGPT plan, so it was not run (no paid API use)")
+    model = codexmodel.pick(Path.home())  # the person's configured model may not be one their sign-in allows
     with tempfile.TemporaryDirectory() as empty:
-        done = _exec([exe, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--json", "-"],
+        done = _exec([exe, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--json",
+                      *(["-m", model] if model else []), "-"],
                      empty, stdin=f"{ABOUT}\n\nRequest:\n{args['prompt']}")
     text, usage = "", {}
     for line in done.stdout.splitlines():
@@ -438,7 +447,21 @@ def _orca_agent(args, root) -> Dict[str, Any]:
     return _done(True, orca.send(args, root))
 
 
+def _team_edit(args, root) -> Dict[str, Any]:
+    from . import helpers, lead, spend  # here: the lead engine itself is built on this module
+
+    folder = inside(root, args["path"])
+    if not folder.is_dir() or folder == root.resolve():
+        return _done(False, error="name one project folder inside the workspace")
+    home, program = _home(), args["program"]
+    parser = lead.Parser(program)
+    out = helpers.edit(args, folder, lambda who, brief: lead.helper_command(home, who, brief), procs.run, parser, plan_env())
+    spend.record(home, folder.name, program, parser.tokens)
+    return out
+
+
 RUNNERS: Dict[str, Callable] = {
+    "team.edit": _team_edit,
     "orca.agent": _orca_agent,
     "sys.info": _sys_info, "file.list": _file_list, "file.read": _file_read, "git.status": _git_status,
     "gate.fast": _gate_fast, "research.search": _research, "research.follow": _research_follow, "library.list": _library_list,
@@ -460,6 +483,10 @@ def check_args(cap: str, args: Dict[str, Any]) -> str:
         return "to look at a picture: look: <png or jpg inside the project> <question>"
     if cap == "orca.agent":
         return orca.check(args)
+    if cap == "team.edit":
+        from . import helpers
+
+        return helpers.edit_problem(args)
     if cap == "llm.draft":
         parts = _split_draft(args["prompt"])
         if len(parts) != 2 or not all(p.strip() for p in parts):

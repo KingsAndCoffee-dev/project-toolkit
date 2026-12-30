@@ -2,141 +2,198 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DSM Orchestrator</title>
+<title>Lodestar</title>
+<link rel="icon" type="image/png" sizes="256x256" href="/logo.png">
+<link rel="icon" href="/logo.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/logo-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/wizard.css">
-<nav class="rail" aria-label="Screens">
-  <div class="brand">DSM<small id="pill">Reading…</small></div>
-  <button data-app="home" aria-selected="true">Home</button>
-  <button data-app="new" aria-selected="false">New project</button>
-  <button data-app="chat" aria-selected="false">Chat</button>
-  <button data-app="live" aria-selected="false">Live</button>
-  <button data-app="map" aria-selected="false">Project map</button>
-  <button data-app="jobs" aria-selected="false">Jobs &amp; research</button>
-  <button data-app="orca" aria-selected="false">Agents</button>
-  <button data-app="screens" aria-selected="false">Orca screens</button>
-  <button data-app="toolkit" aria-selected="false">Toolkit</button>
-  <button data-app="tools" aria-selected="false">Tools</button>
-  <button data-app="pcs" aria-selected="false">PCs</button>
-  <button data-app="setup" aria-selected="false">Setup</button>
-  <button data-app="settings" aria-selected="false">Settings</button>
-  <button id="helpopen" type="button">How it works</button>
-  <div class="foot"><span class="live" id="live">connecting</span></div>
+<link rel="stylesheet" href="/menu.css">
+<a class="skip" href="#content">Skip to the page</a>
+<nav class="rail" aria-label="Pages">
+  <div class="brand"><img src="/logo.png" alt="" width="24" height="24">Lodestar<small id="pill">Reading…</small></div>
+  <button data-page="home" aria-selected="true" aria-current="page" data-tip="Your starting page: ask for something, approve it, and see what is working."><span class="nl">Home<small>What needs you</small></span></button>
+  <button data-page="projects" aria-selected="false" data-tip="Your projects, starting a new one, checking one for problems, and the map of past chats."><span class="nl">Projects<small>Make and check</small></span></button>
+  <button data-page="chat" aria-selected="false" data-tip="Talk to any connected AI, or give a job to an agent that edits files."><span class="nl">Chat<small>Talk to any AI</small></span></button>
+  <button data-page="library" aria-selected="false" data-tip="Saved tools, how-tos and things found on the web."><span class="nl">Library<small>Saved things</small></span></button>
+  <button data-page="settings" aria-selected="false" data-tip="Your two computers, setup, options and help."><span class="nl">Settings<small>Computers, options</small></span></button>
+  <div class="foot"><span class="live" id="live">Connecting…</span></div>
 </nav>
-<main>
+<main id="content">
   <header class="top">
     <form id="ask">
-      <textarea id="text" rows="1" placeholder="Ask for something: what changed in icm-actuator" aria-label="Request (Shift+Enter for a new line)" autocomplete="off" spellcheck="false"></textarea>
-      <button class="primary">Run</button>
+      <textarea id="text" data-tip="Say what you want in your own words. DSM picks the cheapest helper. Anything paid waits for your OK." rows="1" placeholder="What do you want done? Example: what changed in my project" aria-label="What do you want done? Press Enter to run it, Shift and Enter for a new line." autocomplete="off"></textarea>
+      <button class="primary" data-tip="Sends your words. Paid jobs wait for your OK first.">Run</button>
     </form>
-    <button id="palopen" type="button">Actions <kbd>Ctrl K</kbd></button>
+    <button id="palopen" type="button" data-tip="Search every page and button. Shortcut: Ctrl and K.">Find a page <kbd>Ctrl K</kbd></button>
     <p id="note" role="status"></p>
   </header>
 
+  <nav id="subnav" aria-label="Parts of this page">
+    <button data-app="home" data-of="home" aria-selected="true" aria-current="page" data-tip="What needs your OK, what is working now and your latest jobs.">Overview</button>
+    <button data-app="jobs" data-of="home" aria-selected="false" data-tip="Every job you asked for, newest first, with its answer.">All jobs</button>
+    <button data-app="live" data-of="home" aria-selected="false" data-tip="A moving picture of jobs travelling to the helpers and computers.">Live picture</button>
+    <button data-app="new" data-of="projects" aria-selected="false" data-tip="Open a project, or start a new one by answering a few questions.">Your projects</button>
+    <button data-app="toolkit" data-of="projects" aria-selected="false" data-tip="Free checks for mistakes and private information before you share.">Check a project</button>
+    <button data-app="map" data-of="projects" aria-selected="false" data-tip="A picture of your past AI chats, grouped by project.">Project map</button>
+    <button data-app="chat" data-of="chat" aria-selected="false" data-tip="Pick an AI and type to it.">Talk to an AI</button>
+    <button data-app="orca" data-of="chat" aria-selected="false" data-tip="Give an AI a task in a project and watch its window.">Agents that edit files</button>
+    <button data-app="tools" data-of="library" aria-selected="false" data-tip="Small programs that each do one job without AI.">Saved tools</button>
+    <button data-app="howtos" data-of="library" aria-selected="false" data-tip="Written ways of doing things that AI chats can reuse.">How-tos</button>
+    <button data-app="finds" data-of="library" aria-selected="false" data-tip="Things found on the web, kept or thrown out, with why.">Web finds</button>
+    <button data-app="pcs" data-of="settings" aria-selected="false" data-tip="How busy your two computers are, free space and backups.">Computers</button>
+    <button data-app="setup" data-of="settings" aria-selected="false" data-tip="What still needs connecting on this computer.">Setup checklist</button>
+    <button data-app="settings" data-of="settings" aria-selected="false" data-tip="How much the AI remembers and how hard the graphics card works.">Options</button>
+    <button data-app="help" data-of="settings" aria-selected="false" data-tip="What Lodestar is, who does the work and what the words mean.">Help</button>
+  </nav>
+
+  <div id="pagehead">
+    <h1 id="pagetitle">Home</h1>
+    <p id="pagewhat"></p>
+    <p id="pagenext" aria-live="polite"></p>
+    <p id="pagewords"></p>
+    <div id="pinned" class="wz still wz-pin"></div>
+  </div>
+
   <section class="screen" id="homeframe">
-    <section class="card" id="approvalbox"><h2>Waiting for you <span id="waitcount"></span></h2><div class="scroll" id="approvals"></div><button class="primary" id="allsearch" hidden>Approve all searches</button></section>
-    <section class="card pcsbox"><h2>Computers <button id="gpulimit" type="button" hidden></button></h2><div class="scroll" id="pcsmini"></div></section>
-    <section class="card recentbox"><h2>Jobs</h2><div class="scroll" id="recent"></div></section>
-    <section class="card usebox"><h2>Who did the work</h2><p class="dim" id="week"></p><div class="tiers" id="tiers"></div></section>
-    <nav class="quick" aria-label="Quick actions">
-      <button data-run="sys.info">Check this PC</button>
-      <button data-run="git.status" data-path="icm-actuator">Changes in icm-actuator</button>
-      <button data-run="file.list" data-path=".">List my folder</button>
-      <button data-run="library.list">Toolkit shelf</button>
-      <button data-fill="summarize ">Summarize…</button>
-      <button data-fill="research ">Research…</button>
-      <button data-fill="fix the bug: ">Code help…</button>
-      <button data-fill="">Ask anything…</button>
+    <section class="card pcsfront"><h2>Your computers <button id="gpulimit" type="button" hidden></button></h2><div id="pcsmini"></div></section>
+    <section class="card" id="approvalbox"><h2>Waiting for your OK <span id="waitcount"></span></h2><div class="scroll" id="approvals"></div><button class="primary" id="allsearch" hidden data-tip="Says yes to every waiting web search at once. They only send a few general words.">Approve all web searches</button></section>
+    <section class="card workbox"><h2>Working now <span id="workcount"></span></h2><p class="dim">Each project, which AI or plain code is on it, and what it was asked to do. Press a project to open or close it.</p><div class="scroll" id="working"></div></section>
+    <section class="card recentbox"><h2>Latest jobs</h2><div class="scroll" id="recent"></div></section>
+    <section class="card planbox"><h2>Plan use</h2><p class="dim">How much of each plan is used. Each number says whether it was measured, is an estimate, or is unknown.</p><div class="scroll" id="planrows"></div></section>
+    <details class="card morebox" id="homemore"><summary data-tip="Who did the work, and buttons for common jobs.">More: who did the work, quick buttons</summary>
+      <div class="moregrid">
+        <section class="usebox"><h2>Who did the work</h2><p class="dim">Finished jobs, by who did them. “No AI” and “Free AI” cost you nothing.</p><div class="tiers" id="tiers"></div><p class="dim" id="week"></p></section>
+      </div>
+    <nav class="quick" aria-label="Quick buttons">
+      <span class="quicklabel">Quick buttons:</span>
+      <button data-run="sys.info" data-tip="Looks at the processor and free disk space. No AI.">Check this computer</button>
+      <button data-run="git.status" data-tip="Lists files changed since the last save point. No AI." data-path="icm-actuator">What changed in icm-actuator</button>
+      <button data-run="file.list" data-tip="Shows the files in your project folder. No AI." data-path=".">Show my files</button>
+      <button data-run="library.list" data-tip="Lists saved how-tos and what waits for review.">Show saved how-tos</button>
+      <button data-fill="summarize " data-tip="Puts a word in the ask box; the free AI shortens what you add after it.">Make something shorter…</button>
+      <button data-fill="research " data-tip="Puts a word in the ask box; DSM searches the web for your words.">Search the web…</button>
+      <button data-fill="fix the bug: " data-tip="Puts words in the ask box; describe the problem after them. May use a paid plan, after your OK.">Fix a code problem…</button>
+      <button data-fill="" data-tip="Jumps to the ask box.">Ask anything…</button>
       <button id="gpuoff" type="button" hidden></button>
       <button id="autores" type="button" hidden></button>
     </nav>
+    </details>
   </section>
 
   <section class="screen" id="jobsframe">
     <section class="card fill"><h2>Jobs</h2><div class="scroll" id="jobs"></div></section>
     <section class="card fill">
       <div class="tabs" role="tablist">
-        <button data-pane="activity" aria-selected="true">Activity</button>
-        <button data-pane="usage" aria-selected="false">Usage</button>
-        <button data-pane="report" aria-selected="false">Night report</button>
-        <button data-pane="shelf" aria-selected="false">Toolkit shelf</button>
-        <button data-pane="cartridges" aria-selected="false">ICM cartridges</button>
-        <button data-pane="gaps" aria-selected="false">Wishlist</button>
-        <button data-pane="finds" aria-selected="false">Finds</button>
+        <button role="tab" data-pane="activity" aria-selected="true" data-tip="What DSM and its tools did, newest first.">What happened</button>
+        <button role="tab" data-pane="usage" aria-selected="false" data-tip="How much of your paid plan each chat used.">AI use</button>
+        <button role="tab" data-pane="report" aria-selected="false" data-tip="The checks DSM runs by itself at night.">Night report</button>
       </div>
-      <p class="dim" id="libsub"></p>
+      <p class="dim panesub" id="panesub"></p>
       <div class="scroll">
         <div class="pane on" id="activity"></div>
         <div class="pane" id="usage"></div>
         <div class="pane" id="report"></div>
-        <div class="pane" id="finds"></div>
-        <div class="pane" id="shelf"></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="screen" id="howtosframe">
+    <details class="find card" id="tidybox"><summary data-tip="Press Enter to read the summaries."><button class="primary" id="tidy" data-tip="Groups everything you saved and writes a short summary of each group. Nothing is deleted or approved.">Sort my saved stuff</button> <span id="tidystate" class="dim">Groups everything you saved and writes a short summary of each group. Nothing is deleted or approved.</span></summary><div id="organized" class="scroll" style="max-height:45vh"></div></details>
+    <section class="card fill">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-pane="shelf" aria-selected="true" data-tip="Written ways of doing things. Approve one so AI chats can use it.">Saved how-tos</button>
+        <button role="tab" data-pane="cartridges" aria-selected="false" data-tip="Simple jobs a small program does with no AI at all.">No-AI skills</button>
+        <button role="tab" data-pane="gaps" aria-selected="false" data-tip="Things someone asked for that no tool can do yet.">Missing tools</button>
+      </div>
+      <p class="dim panesub">Ways of doing things that are saved so AI chats can reuse them.</p>
+      <p class="dim" id="libsub"></p>
+      <div class="scroll">
+        <div class="pane on" id="shelf"></div>
         <div class="pane" id="cartridges"></div>
         <div class="pane" id="gaps"></div>
       </div>
-      <form id="research" style="flex:none;margin-top:8px">
-        <input id="topic" placeholder="Research a topic (generic keywords)" aria-label="Research topic" autocomplete="off">
-        <button>Research</button>
-      </form>
+    </section>
+  </section>
+
+  <section class="screen" id="findsframe">
+    <section class="card fill"><h2>Web finds</h2><p class="dim">Things found on the web, with why each was kept or thrown out. Nothing here is installed. To use one, open it, check its licence, then ask an AI about it in Chat.</p>
+      <form id="research"><input id="topic" placeholder="Search the web, e.g. calendar library" aria-label="Words to search the web for. Do not type private things." autocomplete="off" data-tip="A few general words. Never type private things: these words go to the internet."><button>Search</button></form>
+      <div class="scroll" id="finds"></div>
     </section>
   </section>
 
   <section class="screen" id="orcaframe" aria-label="Orca agents"></section>
   <section class="screen" id="newframe" aria-label="New project"></section>
-  <section class="screen" id="screensframe" aria-label="Orca screens"></section>
   <section class="screen" id="toolkitframe">
-    <details class="find card" id="tidybox"><summary><button class="primary" id="tidy">Clean up</button> <span id="tidystate" class="dim">Sorts everything stored into category summaries. Nothing is deleted or approved.</span></summary><div id="organized" class="scroll" style="max-height:45vh"></div></details>
     <div id="toolkitbody"></div>
   </section>
-  <section class="screen" id="pcsframe"><div id="nodes"></div><div class="card frame" id="deckframe"><iframe title="Two-PC control deck"></iframe></div></section>
+  <section class="screen" id="pcsframe"><div id="nodes"></div><button id="deckopen" type="button" aria-expanded="false" data-tip="A technical view of both computers, for when something is wrong.">Show the detailed (technical) view</button><div class="card frame" id="deckframe" hidden><iframe title="Detailed view of both computers"></iframe></div></section>
   <section class="screen" id="liveframe" aria-label="Live view"></section>
   <section class="screen" id="mapframe"></section>
   <section class="screen" id="toolsframe"></section>
   <section class="screen" id="chatframe"></section>
   <section class="screen" id="setupframe"></section>
   <section class="screen" id="settingsframe"></section>
-</main>
-<dialog id="palette" aria-label="Actions"><input id="q" placeholder="Type a screen or an action" aria-label="Search actions" autocomplete="off"><div id="list"></div></dialog>
-<dialog id="help" aria-label="How it works">
-  <div class="actions"><button id="helpclose">Close</button></div>
-  <h2>What this is</h2>
-  <p>One desk for your two computers. It takes a request and sends it to the cheapest thing that can do it.</p>
-  <h2>How a request travels</h2>
+  <section class="screen" id="helpframe"><article class="card">
+  <h2>What is Lodestar?</h2>
+  <p>Lodestar (run by the DSM program) is one control desk for your two computers. You ask for something. DSM gives it to the cheapest helper that can do it well.</p>
+  <h2>Who does the work</h2>
   <ol>
-    <li><strong>Plain code</strong> (free, instant): read or list files, check for changes, check the PC.</li>
-    <li><strong>Local model</strong> (free): requests starting with <code>summarize</code>, <code>rewrite</code>, <code>classify</code> and similar. The MSI helps when this PC is busy.</li>
-    <li><strong>Screenshot check</strong> (free): <code>look: picture.png what is wrong here?</code> for a PNG or JPG inside your project folder.</li>
-    <li><strong>Codex</strong> (your plan): requests about code, bugs or scripts.</li>
-    <li><strong>Claude</strong> (your plan): everything else.</li>
+    <li><strong>No AI</strong> (free, instant): normal code. It lists files, reads files, shows what changed and checks the computer.</li>
+    <li><strong>Free AI</strong> (free): an AI that runs on your own computers. Good for making text shorter, rewording and sorting. To use it, start with a word like <code>summarize</code>, <code>rewrite</code> or <code>classify</code>.</li>
+    <li><strong>Picture check</strong> (free): type <code>look: picture.png what is wrong here?</code> for a picture in your project folder.</li>
+    <li><strong>Codex</strong> (uses your paid plan): questions about code and errors.</li>
+    <li><strong>Claude</strong> (uses your paid plan): everything else.</li>
   </ol>
-  <h2>How to use it</h2>
+  <h2>The five pages</h2>
   <ul>
-    <li>Click a button, or type in the top box and press Run.</li>
-    <li>Each request stands alone: the models do not remember the one before.</li>
-    <li>New Claude Code chats hand suitable work here on their own, mainly file summaries to the free local model. The chat itself is still answered by Claude.</li>
-    <li>Buttons ending in … start the sentence for you. Finish it and press Enter.</li>
-    <li>Press <strong>Ctrl K</strong> to jump to any screen or action.</li>
-    <li>Paid models wait under <strong>Waiting for you</strong>. Nothing is spent until you press Approve. Web searches for tools start by themselves and send generic keywords only.</li>
-    <li>Click a job to read its answer. <strong>Copy</strong> takes the answer, <strong>Again</strong> asks for it once more, <strong>Audit</strong> has a different model check it.</li>
-    <li>In Claude or Codex, say <code>orchestrate this</code> to send a task here.</li>
+    <li><strong>Home</strong>: ask for something, approve it, and see what is working now.</li>
+    <li><strong>Projects</strong>: your projects, starting one, checking one, and the map of past chats.</li>
+    <li><strong>Chat</strong>: talk to an AI, or give an agent a job that changes files.</li>
+    <li><strong>Library</strong>: saved tools, how-tos and web finds.</li>
+    <li><strong>Settings</strong>: your computers, setup, options and this help.</li>
   </ul>
-  <h2>Big tasks</h2>
-  <p>In a new Claude Code chat, a large request is split into parts. Searches for missing tools start by themselves. You choose which finds it uses.</p>
-  <h2>The three parts</h2>
+  <h2>What costs money</h2>
+  <p>The free AI runs on your computers and costs nothing. Claude, Codex and Antigravity count against the limit of the monthly plan you already pay for: each job asked for here waits for your OK. DSM removes pay-per-message keys before it starts any AI, so nothing is billed per message.</p>
+  <h2>How to use it</h2>
+  <ol>
+    <li>Type what you want in the box at the top and press <strong>Run</strong>, or open “More” on Home for quick buttons.</li>
+    <li>If it needs a paid AI, it waits under <strong>Waiting for your OK</strong>. Read it, then press <strong>Approve</strong> or <strong>Reject</strong>. Nothing paid starts before you press Approve.</li>
+    <li>When the job is done, open <strong>Home</strong>, then <strong>All jobs</strong>, and press it to read the answer.</li>
+  </ol>
+  <h2>Words you will see</h2>
   <ul>
-    <li><strong>DSM</strong>: the queue and your two computers.</li>
-    <li><strong>ICM</strong>: recognizes simple tasks and does them without a model. Its tools are listed under ICM cartridges.</li>
-    <li><strong>Toolkit</strong>: your shelf of approved methods and links. New items appear under <strong>Waiting for you</strong>; press Approve or Approve all.</li>
+    <li><strong>Job</strong>: one thing you asked for.</li>
+    <li><strong>Agent</strong>: an AI that can change files in a project. It works on its own copy.</li>
+    <li><strong>Save point</strong> (also called a commit): a saved version of your project that you can go back to.</li>
+    <li><strong>Plan</strong>: the paid subscription for Claude, Codex or Antigravity. It has a limit.</li>
+    <li><strong>Graphics card</strong> (GPU): the part of a computer that runs the free AI quickly.</li>
+  </ul>
+  <h2>Keyboard</h2>
+  <ul>
+    <li><kbd>Ctrl K</kbd> finds any page or button.</li>
+    <li><kbd>Tab</kbd> moves to the next button. <kbd>Enter</kbd> presses it.</li>
+    <li><kbd>Ctrl</kbd> and <kbd>+</kbd> make all text bigger. <kbd>Ctrl</kbd> and <kbd>-</kbd> make it smaller.</li>
   </ul>
   <h2>Good to know</h2>
   <ul>
-    <li>The models answer questions. They do not edit your files yet.</li>
-    <li>Cancelling a job that is already running throws away its result but does not stop the process.</li>
-    <li>It starts when you sign in and is reachable only from this PC.</li>
-    <li>Each night it runs the read-only jobs listed in <code>nightly.json</code> in its data folder and writes the <strong>Night report</strong>.</li>
+    <li>Each request stands alone. The AI does not remember your last one.</li>
+    <li>In Claude or Codex, say <code>orchestrate this</code> to send a task here.</li>
+    <li>Web searches for tools start by themselves. They only send a few general words, never your files.</li>
+    <li>Answers from the top box do not change your files. To change files, use <strong>Chat</strong>, then <strong>Agents that edit files</strong>.</li>
+    <li>Stopping a job that is already running throws away the answer, but the work may still finish in the background.</li>
+    <li>DSM starts when you sign in. Only this computer can open it.</li>
+    <li>Each night it runs a few read-only checks and writes the <strong>Night report</strong>.</li>
   </ul>
-</dialog>
+  </article></section>
+</main>
+<dialog id="palette" aria-label="Find a page"><input id="q" data-tip="Type part of a name, then press Enter." placeholder="Type the name of a page or button, then press Enter" aria-label="Search pages and buttons" autocomplete="off"><div id="list"></div></dialog>
 <script src="/app.js"></script>
+<script src="/guide.js"></script>
+<script src="/menu.js"></script>
+<script src="/working.js"></script>
 <script src="/live.js"></script>
 <script src="/map.js"></script>
 <script src="/panels.js"></script>
@@ -144,4 +201,5 @@
 <script src="/toolkit.js"></script>
 <script src="/orca.js"></script>
 <script src="/wizard.js"></script>
+<script src="/talk.js"></script>
 </html>

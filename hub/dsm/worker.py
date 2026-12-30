@@ -14,7 +14,11 @@ from dsm import caps  # noqa: E402
 def main() -> None:
     root = Path(os.environ.get("DSM_ROOT") or Path.home() / "Documents" / "DSM Agentic Code")
     job = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-    result = caps.run(str(job.get("cap")), job.get("args") or {}, root)
+    cap = str(job.get("cap"))
+    if caps.CAPS.get(cap, {}).get("approval"):  # those need the person's yes, which only the dashboard can check
+        result = caps._done(False, error="This kind of job runs only on the first computer, after your OK.")
+    else:
+        result = caps.run(cap, job.get("args") or {}, root)
     sys.stdout.write("\n" + json.dumps(result) + "\n")  # ascii-only, so no code page can damage it
 
 

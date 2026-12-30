@@ -1,6 +1,6 @@
 """Command line for the orchestrator.
 
-python run.py serve | ask "request" | status | approve ID | cancel ID | audit ID | local "request" [FILE] | research TOPIC... | show ID... | wait ID... | wait-shelf | plan FILE PROJECT | release | connect
+python run.py serve | ask "request" | status | cancel ID | audit ID | local "request" [FILE] | research TOPIC... | show ID... | wait ID... | wait-shelf | plan FILE PROJECT | release | connect
 """
 import json
 import os
@@ -187,8 +187,11 @@ def main(argv: list) -> int:
         print(json.dumps(controller.submit_plan(store, plan, Path(argv[2]).resolve())))
     elif command == "audit":
         print(json.dumps(controller.submit_audit(store, int(argv[1]))))
-    elif command in ("approve", "cancel"):
-        print(getattr(store, command)(int(argv[1])))
+    elif command == "approve":
+        print("Jobs are approved on the dashboard only: http://127.0.0.1:8770")
+        return 1
+    elif command == "cancel":
+        print(store.cancel(int(argv[1])))
     elif command == "status":
         for job in reversed(store.recent(20)):
             tail = (job["error"] or job["output"] or "").strip().replace("\n", " ")[:80]

@@ -14,10 +14,10 @@ from typing import Any, Dict, List
 from urllib.parse import parse_qs, urlparse
 
 from . import caps, models, nightly, notify, panels, router, workflow
-from . import apps, autoapprove, gpu, orca, share, tools, wizard
-from . import local, setup
+from . import apps, autoapprove, gpu, orca, providers, share, tools, wizard
+from . import lead, local, procs, project, setup, spend, working
 from .projectmap import ProjectMap
-from .store import Store, content_hash, filled
+from .store import Signer, Store, content_hash, filled
 
 HOME = Path(os.environ.get("DSM_HOME") or Path.home() / ".dsm-orchestrator")
 ROOT = Path(os.environ.get("DSM_ROOT") or Path.home() / "Documents" / "DSM Agentic Code")
@@ -40,6 +40,37 @@ SSH = ["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "C
        "-o", "ServerAliveInterval=10", "-o", "ServerAliveCountMax=3", PEER]
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STATUS_PS = '"%LOCALAPPDATA%\\StudioDashboard\\Get-NodeStatus.ps1"'
+
+
+def cannot_stop(job: Dict[str, Any]) -> str:
+    """Why a live job cannot really be ended from here, or "" when Stop will do it."""
+    if job["state"] != "running":
+        return ""  # nothing has started, so taking it off the list is a real stop
+    if job.get("worker") != "main-pc":
+        return "It runs on your other computer, so it cannot be stopped from here. It finishes on its own."
+    if job["cap"] == "llm.local":
+        return "The free AI cannot be stopped once it starts. It finishes within a few minutes."
+    if job["cap"] == "orca.agent":
+        return "It is only opening the agent. Stop its window once it shows here."
+    return ""
+
+
+def home_view(state: Dict[str, Any], store: Store, user: Path) -> Dict[str, Any]:
+    """Home: what is working, each project's lead with its suggestion, and plan and token use."""
+    leads = lead.live(HOME, ROOT)
+    out = working.view(store.recent(500), state["activity"], user, leads=leads, cant=cannot_stop)
+    have, found = spend.readings(HOME), lead.found()
+    free_ai = not gpu.settings(HOME)["off"]
+    chats = {c["name"]: c for c in leads}
+    for project in out["projects"]:
+        chat = chats.get(project["name"])
+        if chat:
+            project["chat"] = {**{k: chat[k] for k in ("lead", "leadName", "running", "go", "finished", "tasks")},
+                               "rooms": spend.rooms(have, found), "suggest": spend.suggest(have, chat, chat["tasks"], found, free_ai)}
+    out["asks"] = [{**a, "name": c["name"]} for c in leads for a in c["asks"]]
+    out["usage"] = spend.view(HOME, store, have)
+    out["warnings"] = spend.warnings(have)
+    return out
 
 
 def finds(folder: Path) -> Dict[str, list]:
@@ -85,8 +116,8 @@ def start_tidy(root: Path, shared: Path) -> Dict[str, Any]:
     return {"ok": True}
 
 
-def open_store() -> Store:
-    return Store(HOME / "queue.db", caps.CAPS)
+def open_store(signer: Signer | None = None) -> Store:
+    return Store(HOME / "queue.db", caps.CAPS, signer)
 
 
 def submit_request(store: Store, body: Dict[str, Any]) -> Dict[str, Any]:
@@ -136,18 +167,77 @@ def submit_plan(store: Store, plan: Dict[str, Any], project: Path) -> Dict[str, 
 
 
 class Controller:
+    holding = False  # an update is waiting to install: no new job is claimed
+
     def __init__(self) -> None:
-        self.store = open_store()
+        self.store = open_store(Signer())
         self.busy = {w: {slot: 0 for slot in slots} for w, slots in SLOTS.items()}
         self.guard = gpu.Guard(HOME)
         self.offline_until = 0.0
         self.lock = threading.Lock()
+        self.stoppers: Dict[int, procs.Stopper] = {}
         self.nodes: Dict[str, Any] = {}
         self.watched_at = 0.0
+        self.update: Dict[str, Any] = {"stage": "", "error": "", "waiting": []}
         token_file = HOME / "token"
         if not token_file.exists():
             token_file.write_text(secrets.token_hex(24), encoding="utf-8")
         self.token = token_file.read_text(encoding="utf-8").strip()
+
+    def stop_job(self, jid: int) -> bool:
+        """Take the job off the list and end whatever it is running. Refused, with the reason, when that is not possible."""
+        job = self.store.get(jid)
+        why = cannot_stop(job) if job else ""
+        if why:
+            raise ValueError(why)
+        done = self.store.cancel(jid)
+        if done and jid in self.stoppers:
+            self.stoppers[jid].stop()
+        return done
+
+    # --- updating -----------------------------------------------------------
+    def begin_update(self, shutdown) -> None:
+        if self.update["stage"]:
+            raise ValueError("The update is already under way.")
+        self.update = {"stage": "Testing the new version. Leads keep working.", "error": "", "waiting": []}
+        threading.Thread(target=self.update_now, args=(shutdown,), daemon=True).start()
+
+    def update_now(self, shutdown) -> None:
+        """Test, then pause the leads and wait for jobs, install and restart. The new program resumes the leads."""
+        def quiet() -> None:
+            self.holding = True
+            self.update["stage"] = "Pausing leads at a safe point. Stop still works."
+            lead.pause_all(HOME)
+            self.update["stage"] = "Waiting for running jobs to finish."
+            self.drain()
+            self.update["stage"] = "Installing and restarting."
+
+        try:
+            setup.update(ROOT, HOME, before=quiet)
+            setup.restart(HOME)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            was_held, self.holding = self.holding, False
+            self.update = {"stage": "", "error": str(exc), "waiting": []}
+            lead.release()
+            if was_held:
+                lead.resume_all(HOME, ROOT)
+            return
+        shutdown()
+
+    def drain(self, free_wait: float = 60.0) -> None:
+        """Wait for what is running. A free job that takes long goes back in line; a paid one is always waited for."""
+        since = time.time()
+        while running := self.store.running():
+            names = []
+            for jid, cap in running:
+                spec = caps.CAPS[cap]
+                if not (spec["approval"] or spec["slot"] == "paid") and time.time() - since >= free_wait:
+                    if self.store.requeue(jid) and jid in self.stoppers:
+                        self.stoppers[jid].stop()
+                else:
+                    names.append(f"#{jid} {cap}")
+            self.update["waiting"] = names
+            time.sleep(0.3)
 
     # --- dispatch -----------------------------------------------------------
     def _free(self, worker: str, slot: str) -> bool:
@@ -176,6 +266,8 @@ class Controller:
 
     def dispatch_once(self) -> bool:
         self.store.expire()
+        if self.holding:
+            return False
         for worker in SLOTS:
             with self.lock:
                 job = None
@@ -193,30 +285,45 @@ class Controller:
 
     def _work(self, worker: str, job: Dict[str, Any]) -> None:
         stop, lost = threading.Event(), threading.Event()
+        stopper = self.stoppers[job["id"]] = procs.Stopper()
 
         def heartbeat() -> None:
             while not stop.wait(5):
                 if not self.store.renew(job["id"], job["fence"]):
                     lost.set()
+                    stopper.stop()  # cancelled from another program, such as the command line
                     return
 
         threading.Thread(target=heartbeat, daemon=True).start()
+        released = [False]
         try:
             meta = job["meta"]
             project = Path(meta["project"]) if meta.get("project") else None
             args = filled(job)
-            if caps.CAPS[job["cap"]]["approval"] and content_hash(job, args) != job["approved_hash"]:
-                raise ValueError("not run: this is not the content that was approved. Submit it again.")
-            result = self._remote(job["cap"], args, lost) if worker == "msi" else caps.run(job["cap"], args, ROOT)
+            # The one place a claimed job is run, so the one place the person's yes is proven.
+            if caps.CAPS[job["cap"]]["approval"] and not self.store.signer.take(job, content_hash(job, args)):
+                stop.set()
+                with self.lock:
+                    self.busy[worker][caps.CAPS[job["cap"]]["slot"]] -= 1
+                released[0] = True
+                self.store.unapprove(job["id"], job["fence"], "Not run: this yes did not come from the dashboard, or the job "
+                                     "changed, or DSM restarted. Approve it on the dashboard again.")
+                return
+            with procs.using(stopper):
+                result = self._remote(job["cap"], args, lost) if worker == "msi" else caps.run(job["cap"], args, ROOT)
             if project and not lost.is_set():
                 if not workflow.record(project, meta["stage"], result["ok"], result["output"]) and result["ok"]:
                     result = {**result, "ok": False, "error": "stage check failed"}
+        except procs.Stopped:
+            result = {"ok": False, "output": "", "error": "stopped", "usage": {}}
         except Exception as exc:
             result = {"ok": False, "output": "", "error": f"{type(exc).__name__}: {exc}", "usage": {}}
         finally:
             stop.set()
-            with self.lock:
-                self.busy[worker][caps.CAPS[job["cap"]]["slot"]] -= 1
+            self.stoppers.pop(job["id"], None)
+            if not released[0]:
+                with self.lock:
+                    self.busy[worker][caps.CAPS[job["cap"]]["slot"]] -= 1
         self.store.finish(job["id"], job["fence"], result["ok"], result["output"], result["error"], result["usage"])
 
     def _remote(self, cap: str, args: Dict[str, str], lost: threading.Event) -> Dict[str, Any]:
@@ -340,7 +447,11 @@ def activity(home: Path, limit: int = 20) -> List[Dict[str, Any]]:
 
 ASSETS = {"app.css": "text/css", "app.js": "text/javascript", "live.js": "text/javascript", "tools.js": "text/javascript", "toolkit.js": "text/javascript",
           "map.js": "text/javascript", "panels.js": "text/javascript", "orca.js": "text/javascript",
-          "wizard.js": "text/javascript", "wizard.css": "text/css"}
+          "wizard.js": "text/javascript", "wizard.css": "text/css",
+          "guide.js": "text/javascript", "talk.js": "text/javascript",
+          "working.js": "text/javascript", "menu.js": "text/javascript", "menu.css": "text/css",
+          "logo.png": "image/png", "logo-512.png": "image/png", "logo.ico": "image/x-icon",
+          "manifest.webmanifest": "application/manifest+json"}
 
 
 def make_handler(controller: Controller):
@@ -394,6 +505,14 @@ def make_handler(controller: Controller):
                 return self._send(200, page.with_name(name).read_bytes(), ASSETS[name])
             if url.path == "/api/models":
                 return self._send(200, local.view(pcs, user))
+            if url.path == "/api/providers":
+                return self._send(200, providers.view(pcs, user, wizard.KIT))
+            if url.path == "/api/working":
+                if not self._own_page():
+                    return self._send(403, {"error": "forbidden"})
+                view = home_view(controller.state(), controller.store, user)
+                view["update"] = {**controller.update, "paused": lead.paused(HOME), "report": lead.report(HOME)}
+                return self._send(200, view)
             if url.path == "/api/setup":
                 mine = local.inventory(user)
                 local.publish(pcs, mine)
@@ -411,7 +530,23 @@ def make_handler(controller: Controller):
             if url.path == "/api/wizard":
                 if not self._own_page():
                     return self._send(403, {"error": "forbidden"})
-                return self._send(200, wizard.view(ROOT, HOME, controller.store, url.query == "fresh=1"))
+                return self._send(200, wizard.view(ROOT, HOME, url.query == "fresh=1"))
+            if url.path == "/api/lead":
+                if not self._own_page():
+                    return self._send(403, {"error": "forbidden"})
+                try:
+                    return self._send(200, lead.state(parse_qs(url.query).get("name", [""])[0], ROOT, HOME))
+                except ValueError as exc:
+                    return self._send(400, {"error": str(exc)})
+            if url.path == "/api/project":
+                if not self._own_page():
+                    return self._send(403, {"error": "forbidden"})
+                asked = parse_qs(url.query)
+                project.DASHBOARD[0] = PORT
+                try:
+                    return self._send(200, project.view(asked.get("name", [""])[0], asked.get("tab", [""])[0], ROOT, HOME))
+                except ValueError as exc:
+                    return self._send(400, {"error": str(exc)})
             if url.path == "/api/map":
                 return self._send(200, chats.latest())
             if url.path == "/api/session":
@@ -425,6 +560,7 @@ def make_handler(controller: Controller):
                 data["scores"] = panels.scoreboard(controller.store.finished_models())
                 flags = apps.shelf_flags(ROOT)
                 data["report"] = nightly.latest(HOME)
+                data["leads"] = spend.turns(HOME)[:12]
                 data["finds"] = finds(HOME / "shared")
                 data["organized"] = organized(ROOT, HOME / "shared")
                 for entry in data["toolkit"]["shelf"]:
@@ -480,14 +616,16 @@ def make_handler(controller: Controller):
                     return self._send(200, local.save_prefs(HOME, body))
                 if action == "claude-cap":
                     return self._send(200, {"claude_cap": local.set_claude_cap(user, body.get("value"))})
-                if action in ("update", "connect"):
+                if action == "update":  # leads are paused and carry on afterwards
+                    controller.begin_update(self.server.shutdown)
+                    return self._send(200, {"said": ["Testing the new version, then installing it. Home shows how far it is"],
+                                            "updating": True})
+                if action == "connect":
                     if controller.store.db.execute("SELECT 1 FROM jobs WHERE state='running'").fetchone():
                         raise ValueError("A job is running. Try again when it has finished.")
-                    if action == "update":
-                        setup.update(ROOT, HOME)
-                        said = ["updated"]
-                    else:
-                        said = setup.connect(ROOT, HOME, user)
+                    if lead.busy():
+                        raise ValueError("A lead is working. Stop it, or try again when it has finished.")
+                    said = setup.connect(ROOT, HOME, user)
                     self._send(200, {"said": said, "restarting": True})
                     setup.restart(HOME)
                     threading.Thread(target=self.server.shutdown, daemon=True).start()
@@ -495,7 +633,15 @@ def make_handler(controller: Controller):
                 if action == "map-edit":
                     return self._send(200, chats.edit(body))
                 if action == "wizard":
-                    return self._send(200, wizard.act(body, ROOT, HOME, controller.store, self._own_page()))
+                    return self._send(200, wizard.act(body, ROOT, HOME))
+                if action == "lead":  # starts or stops a program on this PC: only the person's own page may ask
+                    if not self._own_page():
+                        return self._send(403, {"error": "forbidden"})
+                    return self._send(200, lead.act(body, ROOT, HOME, controller.store))
+                if action == "orca-act":
+                    if not self._own_page():
+                        return self._send(403, {"error": "forbidden"})
+                    return self._send(200, orca.act(body))
                 if action == "orca-open":
                     return self._send(200, orca.start())
                 if action == "submit":
@@ -520,7 +666,11 @@ def make_handler(controller: Controller):
                     if not body.get("shown"):
                         raise ValueError("Reload the page, then approve again.")
                     return self._send(200, {"ok": controller.store.approve(int(body["id"]), str(body["shown"]))})
-                if action in ("cancel", "pause", "resume"):
+                if action == "cancel":  # Stop: no extra step, but only from the person's own page
+                    if not self._own_page():
+                        return self._send(403, {"error": "forbidden"})
+                    return self._send(200, {"ok": controller.stop_job(int(body["id"]))})
+                if action in ("pause", "resume"):
                     return self._send(200, {"ok": getattr(controller.store, action)(int(body["id"]))})
                 self._send(404, {"error": "not found"})
             except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
@@ -558,6 +708,8 @@ def serve() -> None:
     quiet_children()
     controller = Controller()
     server = Server(("127.0.0.1", PORT), make_handler(controller))
+    # only once the port is ours, so a second copy can never resume the same leads
+    threading.Thread(target=lead.resume_all, args=(HOME, ROOT), daemon=True).start()
     threading.Thread(target=controller.dispatch_forever, daemon=True).start()
     threading.Thread(target=controller.guard.forever, daemon=True).start()
     threading.Thread(target=controller.telemetry_forever, daemon=True).start()

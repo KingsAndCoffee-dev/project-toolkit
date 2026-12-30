@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 
+from . import autoapprove
+from .store import content_hash
+
 TARGET = 25
 THIN = 8  # only under this do paid models get asked: every ask is a job the person has to approve
 ROUNDS = 3
@@ -130,7 +133,12 @@ def research(topic: str, root: Path, round_no: int = 1, lead_ids: list = (), sto
     models = installed() if have < THIN and round_no < ROUNDS else ()
     if models:
         meta = {"route": f"thin research on: {topic[:80]}"}
-        ids = [store.submit(cap, {"prompt": _ask(topic, have, state["tried"])}, meta={"auto": "research", **meta}) for cap in models]
+        ids = []
+        for cap in models:
+            args = {"prompt": _ask(topic, have, state["tried"])}
+            ids.append(store.submit(cap, args, meta={"auto": "research", **meta}))
+            # what the loop itself wrote, so the person's auto switch may say yes to exactly this and nothing else
+            autoapprove.vouch(content_hash({"id": ids[-1], "cap": cap, "meta": {}}, args))
         store.submit("research.follow", {"query": topic, "round": str(round_no + 1), "leads": ",".join(map(str, ids))},
                      needs=ids, meta={"any": True, **meta})
         asked = " and ".join(cap.split(".")[1].title() for cap in models)

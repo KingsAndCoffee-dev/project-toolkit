@@ -1,6 +1,6 @@
 # DSM Orchestrator
 
-Page: http://127.0.0.1:8770 (MAIN-PC only).
+Design: `PHASE-0.md`. Page: http://127.0.0.1:8770 (MAIN-PC only).
 
 It starts at sign-in through the "DSM Orchestrator" shortcut (`shell:startup`; delete it to stop that).
 To start it by hand:

@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dsm import autoapprove, caps
-from dsm.store import Store
+from dsm.store import Store, content_hash
 
 
 class AutoApproveTests(unittest.TestCase):
@@ -16,6 +16,8 @@ class AutoApproveTests(unittest.TestCase):
             store = Store(home / "q.db", caps.CAPS)
             try:
                 research = store.submit("llm.codex", {"prompt": "a"}, meta={"auto": "research"})
+                job = store.get(research)
+                autoapprove.vouch(content_hash(job, job["args"]))  # as deep.py does for its own
                 typed = store.submit("llm.codex", {"prompt": "b"})
                 autoapprove.tick(store, home)
                 self.assertEqual(store.get(research)["state"], "needs-approval")  # off by default
