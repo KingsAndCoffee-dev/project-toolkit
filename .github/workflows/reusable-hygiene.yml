@@ -1,0 +1,32 @@
+name: Reusable Repo Hygiene Check
+
+on:
+  workflow_call:
+    inputs:
+      require_icm:
+        description: "Fail if AGENTS.md or CONTEXT.md is missing"
+        type: boolean
+        default: false
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required repo docs
+        run: |
+          set -e
+          if [ "${{ inputs.require_icm }}" = "true" ]; then
+            test -f AGENTS.md || (echo "Missing AGENTS.md" && exit 1)
+            test -f CONTEXT.md || (echo "Missing CONTEXT.md" && exit 1)
+          fi
+          echo "Repo docs check passed."
+
+      - name: Check for accidental secrets or backup files
+        run: |
+          if git ls-files | grep -E '(CREDENTIALS\.txt|\.env$|\.bak$| 2\.)'; then
+            echo "Found forbidden backup or secret file in git tree."
+            exit 1
+          fi
+          echo "Tree hygiene check passed."
