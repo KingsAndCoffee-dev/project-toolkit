@@ -122,6 +122,25 @@ CLAUDE_AUTO_TOOLS = (
 )
 
 
+# Included Grok Build model id, confirmed in the app's cached model list (id "grok-4.7").
+GROK_BUILD_DEFAULT_MODEL = "grok-4.7"
+
+
+def _grok_cli_ready() -> tuple[bool, str]:
+    """True when cursor-agent is installed and logged in. Never calls the grok-build launcher."""
+    exe = shutil.which("cursor-agent")
+    if not exe:
+        return False, "cursor-agent is not installed"
+    try:
+        r = subprocess.run([exe, "status"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return False, "cursor-agent status did not respond"
+    out = f"{r.stdout}\n{r.stderr}".lower()
+    if r.returncode != 0 or "not logged in" in out or "authentication required" in out:
+        return False, "cursor-agent is not logged in (run: cursor-agent login)"
+    return True, "ready"
+
+
 def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
     if ai == "claude":
         mode = "plan" if readonly else "acceptEdits"
@@ -139,7 +158,9 @@ def _build_worker_cmd(ai: str, prompt: str, readonly: bool) -> list[str]:
         mode = "plan" if readonly else "auto_edit"
         return ["gemini", "-p", prompt, "--approval-mode", mode]
     if ai == "grok":
-        return ["grok", "-p", prompt]
+        exe = shutil.which("cursor-agent") or "cursor-agent"
+        model = os.environ.get("GROK_BUILD_MODEL", GROK_BUILD_DEFAULT_MODEL)
+        return [exe, "-p", prompt, "--model", model, "--output-format", "text"]
     if ai == "local":
         return [str(Path.home() / "bin" / "icm-actuator"), "run", prompt]
     raise ValueError(f"Unsupported AI '{ai}'")
@@ -221,15 +242,13 @@ def cmd_run(args: argparse.Namespace) -> int:
         return 1
     if args.ai == "local":
         candidates = ["local"]
-    elif args.ai == "grok":
-        if shutil.which("grok"):
+    elif args.ai == "grok" or route["tier"] == "grok-manual":
+        ready, why = _grok_cli_ready()
+        if ready:
             candidates = ["grok"]
         else:
-            print("Manual Grok handoff required (no headless grok CLI installed). Verify allowance and approval.")
+            print(f"Manual Grok handoff required ({why}). Verify allowance and approval.")
             return 1
-    elif route["tier"] == "grok-manual":
-        print("Manual Grok handoff required. Verify allowance and approval.")
-        return 1
     else:
         candidates = workers(prompt, route, snap, role, allowed)[:3]
     if not candidates:

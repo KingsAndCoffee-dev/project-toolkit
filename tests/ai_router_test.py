@@ -108,7 +108,29 @@ class AiRouterAndHandoffTests(unittest.TestCase):
         g_cmd = orchestrator._build_worker_cmd("gemini", "hello", True)
         self.assertTrue(g_cmd[0].endswith("gemini-ask") or g_cmd[0] == "gemini")
         grok_cmd = orchestrator._build_worker_cmd("grok", "hello", True)
-        self.assertTrue("-p" in grok_cmd or "--glass" in grok_cmd)
+        self.assertEqual(grok_cmd[1:], ["-p", "hello", "--model", "grok-4.7", "--output-format", "text"])
+        self.assertTrue(grok_cmd[0] == "cursor-agent" or grok_cmd[0].endswith("/cursor-agent"))
+        self.assertNotIn("grok-build", grok_cmd[0])
+
+    def test_grok_model_env_override(self) -> None:
+        import os
+        import orchestrator
+        from unittest.mock import patch
+        with patch.dict(os.environ, {"GROK_BUILD_MODEL": "custom-model"}):
+            self.assertEqual(orchestrator._build_worker_cmd("grok", "hello", True)[4], "custom-model")
+
+    def test_grok_cli_ready_detects_logged_out_and_missing(self) -> None:
+        import orchestrator
+        from unittest.mock import MagicMock, patch
+        with patch.object(orchestrator.shutil, "which", return_value=None):
+            self.assertFalse(orchestrator._grok_cli_ready()[0])
+        logged_out = MagicMock(returncode=0, stdout="Not logged in\n", stderr="")
+        with patch.object(orchestrator.shutil, "which", return_value="/x/cursor-agent"),                 patch.object(orchestrator.subprocess, "run", return_value=logged_out) as run:
+            self.assertFalse(orchestrator._grok_cli_ready()[0])
+            self.assertEqual(run.call_args[0][0], ["/x/cursor-agent", "status"])
+        logged_in = MagicMock(returncode=0, stdout="Logged in\n", stderr="")
+        with patch.object(orchestrator.shutil, "which", return_value="/x/cursor-agent"),                 patch.object(orchestrator.subprocess, "run", return_value=logged_in):
+            self.assertTrue(orchestrator._grok_cli_ready()[0])
 
 
 class BalanceTests(unittest.TestCase):

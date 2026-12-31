@@ -22,6 +22,7 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 
 - Workers always run as CLIs with no window: `~/bin/ai-dispatch run --lane <name> --ai <ai> -- "<task>"`.
 - It calls `claude -p`, `codex exec`, `agy -p`, or `gemini -p`. Add `--readonly` for audits and reviews.
+- Grok Build headless runs use `cursor-agent -p`; Grok Bot stays manual.
 - Never open or drive the Claude, Codex/ChatGPT, Antigravity, or Gemini desktop apps to run a worker.
 - Use a desktop app only when a person is working in it, or the job needs the screen and no CLI can do it.
 
@@ -35,7 +36,7 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
    Reserve workers at 70% five-hour or 85% weekly usage.
    Unmetered workers start halfway through the routing budget.
    Gemini public research uses Antigravity with `--role research --readonly`.
-   Grok handles public monitoring manually. Check quota before handing off.
+   Grok Build runs headless via `cursor-agent -p`. Check quota before handing off.
    Retry read-only jobs twice at most. Inspect writes before retrying.
    Only dispatched jobs count toward local load. Verify outputs with project tests.
 3. **Map before reading:** Query `graphify-out/graph.json` (`~/bin/graphify-all --hook` if stale).
@@ -64,7 +65,7 @@ Multiple AIs and `icm-actuator` are **optional**. If you only use one AI (or run
 | **UI / Design Director** | Tier 2 Claude + `~/Developer/design/profiles/` | Visual polish, no-pills compliance, design profile updates |
 | **CMO / Marketing Head** | Tier 1 Gemini + Tier 3 ChatGPT | Commercial storyboards, positioning, 12-month distribution |
 | **QA & Security Warden** | Tier 0 Local (`gate.py`, `secret_scan`, `ui_check`) | Pre-commit gates, Cross-Model Review |
-| **Public / X Monitoring** | **Grok (manual handoff)** | Public monitoring, background jobs, and X research (confirm quota first) |
+| **Public / X Monitoring** | **Grok Build (headless via `cursor-agent`)** | Public monitoring, background jobs, and X research (confirm quota first) |
 
 ## 4. Shepherd Protocol (Guided Autonomy & Unattended Safety — PC & Mac)
 
