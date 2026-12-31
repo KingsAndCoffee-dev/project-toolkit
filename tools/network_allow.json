@@ -20,5 +20,6 @@
   "usage_radar.py": "local agy/codex-usage CLIs and 127.0.0.1:9931 icm-actuator",
   "screenshot.cjs": "opens only the page you give it, in a local browser",
   "do_first.py": "the DSM dashboard and local model on 127.0.0.1 only; a research job it queues waits for your approval",
-  "video_frames.py": "YouTube (or the site in the URL) via yt-dlp, only when given a URL"
+  "video_frames.py": "YouTube (or the site in the URL) via yt-dlp, only when given a URL",
+  "idle_convo_audit.py": "local Antigravity ConversationService on localhost only (optional); falls back to offline transcript scan"
 }
