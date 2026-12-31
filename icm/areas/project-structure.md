@@ -7,6 +7,8 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T05` | **First Light** | *Setup new project* | `tools/init.py` | [guide](../../docs/tools/init.md) |
 | `T08` | **Atlas Sync** | *Update folder map* | `tools/folder_map_sync.py` | [guide](../../docs/tools/folder_map_sync.md) |
 | `T09` | **Star Chart** | *Layer ICM folders* | `tools/icm_layers.py` | [guide](../../docs/tools/icm_layers.md) |
+| `T109` | **Repo Audit** | *Audit local git repositories and optionally refresh the folder map* | `tools/repo_audit.py` | [guide](../../docs/tools/repo_audit.md) |
+| `T110` | **Tidy Up** | *Sort toolkit items into category Markdown files using a local model* | `tools/tidy.py` | [guide](../../docs/tools/tidy.md) |
 | `T17` | **Live Progress** | *Track plan phases* | `tools/activity.py` | [guide](../../docs/tools/activity.md) |
 | `T37` | **Tool Registry** | *Manage toolkit registry* | `tools/registry.py` | [guide](../../docs/tools/registry.md) |
 | `T42` | **Toolkit Stats** | *Show usage statistics* | `tools/stats.py` | [guide](../../docs/tools/stats.md) |

@@ -4,6 +4,8 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 
 | ID | Tool | Describer | File | Guide |
 | --- | --- | --- | --- | --- |
+| `T106` | **Design Pick** | *List, find and copy a design guide from a local collection* | `tools/design_pick.py` | [guide](../../docs/tools/design_pick.md) |
+| `T108` | **Fit Check** | *Find covered, clipped, spilling or undersized elements on a web page* | `tools/fit_check.js` | [guide](../../docs/tools/fit_check.md) |
 | `T13` | **Fuel Gauge** | *Check page weight* | `tools/site_budget.py` | [guide](../../docs/tools/site_budget.md) |
 | `T14` | **Hull Inspector** | *Audit 3D models* | `tools/glb_audit.py` | [guide](../../docs/tools/glb_audit.md) |
 | `T20` | **Button Map** | *Map clickable buttons* | `tools/button_map.cjs` | [guide](../../docs/tools/button_map.md) |

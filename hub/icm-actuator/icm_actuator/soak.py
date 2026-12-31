@@ -118,7 +118,7 @@ def _build_toolkit_prompt(cart: Cartridge, project_root: Path, root_s: str, vari
     if name == "ai_todo_read":
         return "use ai_todo_read to read open tasks from ~/AI-TODO.md", "safe_exec", False
     if name == "folder_map_lookup":
-        return "use folder_map_lookup to search ~/FOLDER-MAP.md for 'crema'", "safe_exec", False
+        return "use folder_map_lookup to search ~/FOLDER-MAP.md for 'example'", "safe_exec", False
     if name == "graphify_refresh":
         return f"run graphify_refresh map hook in '{root_s}'", "confirm_gate", False
     if name == "python_verify":

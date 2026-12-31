@@ -32,7 +32,7 @@ class TestDistillAndTemplates(unittest.TestCase):
         top_todo = [c.name for c, _ in route_cartridges("read open tasks in ai-todo", reg, top_k=3)]
         self.assertEqual(top_todo[0], "ai_todo_read")
 
-        top_map = [c.name for c, _ in route_cartridges("search folder-map for crema project copy", reg, top_k=3)]
+        top_map = [c.name for c, _ in route_cartridges("search folder-map for example project copy", reg, top_k=3)]
         self.assertEqual(top_map[0], "folder_map_lookup")
 
     def test_template_cmd_executor_runs_safely_without_shell(self) -> None:

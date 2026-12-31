@@ -31,7 +31,7 @@ class TestRealUsagePhrases(unittest.TestCase):
             ("read file './AGENTS.md'", "file_read"),
             ("run fast gate", "gate_fast"),
             ("my todos", "ai_todo_read"),
-            ("where is project crema-clip", "folder_map_lookup"),
+            ("where is project example-project", "folder_map_lookup"),
         ]
         for phrase, expected_tool in cases:
             with self.subTest(phrase=phrase):

@@ -3,7 +3,7 @@
   "summary": "Search ~/FOLDER-MAP.md to find the real project path.",
   "executor": "template_cmd",
   "risk": "safe",
-  "keywords": ["folder", "map", "folder-map", "where", "locate", "copy", "worktree", "crema", "project"],
+  "keywords": ["folder", "map", "folder-map", "where", "locate", "copy", "worktree", "project"],
   "command_template": ["grep", "-i", "-n", "{query}", "~/FOLDER-MAP.md"],
   "args": {
     "query": {
