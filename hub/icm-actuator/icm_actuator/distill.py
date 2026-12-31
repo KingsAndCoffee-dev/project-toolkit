@@ -46,7 +46,7 @@ def _sample_args_for_cartridge(cart: Cartridge) -> Dict[str, Any]:
         elif "command" in arg_name:
             sample[arg_name] = "git status"
         elif "query" in arg_name:
-            sample[arg_name] = "crema-clip"
+            sample[arg_name] = "example-project"
         elif "name" in arg_name:
             sample[arg_name] = "Morning Brief"
         elif "content" in arg_name:

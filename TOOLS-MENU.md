@@ -15,6 +15,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | --- | --- | --- | --- | --- |
 | `T02` | **Rule Inspector** | *Check agent instructions* | `instruction_check.py` | [guide](docs/tools/instruction_check.md) |
 | `T06` | **Star Archive** | *Offline tool shelf* | `library.py` | [guide](docs/tools/library.md) |
+| `T107` | **Do First** | *Run read-only checks for a prompt before the assistant sees it* | `do_first.py` | [guide](docs/tools/do_first.md) |
 | `T15` | **Roast Master** | *Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI* | `house_blend.py` | [guide](docs/tools/house_blend.md) |
 | `T16` | **High Court** | *Vet new rules* | `rules_court.py` | [guide](docs/tools/rules_court.md) |
 | `T18` | **Agent Hooks** | *Guard agent actions* | `agent_hooks.py` | [guide](docs/tools/agent_hooks.md) |
@@ -48,6 +49,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | `T05` | **First Light** | *Setup new project* | `init.py` | [guide](docs/tools/init.md) |
 | `T08` | **Atlas Sync** | *Update folder map* | `folder_map_sync.py` | [guide](docs/tools/folder_map_sync.md) |
 | `T09` | **Star Chart** | *Layer ICM folders* | `icm_layers.py` | [guide](docs/tools/icm_layers.md) |
+| `T109` | **Repo Audit** | *Audit local git repositories and optionally refresh the folder map* | `repo_audit.py` | [guide](docs/tools/repo_audit.md) |
+| `T110` | **Tidy Up** | *Sort toolkit items into category Markdown files using a local model* | `tidy.py` | [guide](docs/tools/tidy.md) |
 | `T17` | **Live Progress** | *Track plan phases* | `activity.py` | [guide](docs/tools/activity.md) |
 | `T37` | **Tool Registry** | *Manage toolkit registry* | `registry.py` | [guide](docs/tools/registry.md) |
 | `T42` | **Toolkit Stats** | *Show usage statistics* | `stats.py` | [guide](docs/tools/stats.md) |
@@ -106,6 +109,7 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 | ID | Title | Describer | File | Guide |
 | --- | --- | --- | --- | --- |
 | `T10` | **Orbit Matrix** | *Test across settings* | `ocr_matrix_template.py` | [guide](docs/tools/ocr_matrix_template.md) |
+| `T105` | **Deep Reader** | *Search and read public web pages to learn a topic and find open-source versions* | `deep_reader.py` | [guide](docs/tools/deep_reader.md) |
 | `T28` | **First Pour** | *Run toolkit test suite* | `first_pour.py` | [guide](docs/tools/first_pour.md) |
 | `T61` | **Flaky Watch** | *Re-run tests for flakes* | `flaky_watch.py` | [guide](docs/tools/flaky_watch.md) |
 | `T62` | **Coverage Gate** | *Enforce min coverage* | `coverage_gate.py` | [guide](docs/tools/coverage_gate.md) |
@@ -116,6 +120,8 @@ Generated from `tools/registry.json`. Run `python3 tools/registry.py menu --add`
 
 | ID | Title | Describer | File | Guide |
 | --- | --- | --- | --- | --- |
+| `T106` | **Design Pick** | *List, find and copy a design guide from a local collection* | `design_pick.py` | [guide](docs/tools/design_pick.md) |
+| `T108` | **Fit Check** | *Find covered, clipped, spilling or undersized elements on a web page* | `fit_check.js` | [guide](docs/tools/fit_check.md) |
 | `T13` | **Fuel Gauge** | *Check page weight* | `site_budget.py` | [guide](docs/tools/site_budget.md) |
 | `T14` | **Hull Inspector** | *Audit 3D models* | `glb_audit.py` | [guide](docs/tools/glb_audit.md) |
 | `T20` | **Button Map** | *Map clickable buttons* | `button_map.cjs` | [guide](docs/tools/button_map.md) |

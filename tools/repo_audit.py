@@ -26,16 +26,21 @@ HOME = pathlib.Path.home()
 IS_WIN = platform.system() == "Windows"
 IS_MAC = platform.system() == "Darwin"
 
-SKIP_PREFIXES = (
-    "crema-clip-app-backups", "crema-merge-backup", "crema-clip-archive",
-    "crema-arrow-diag", "crema-clip-reviews", "crema-models-work",
-    "local-ai-app-backups", "local-ai-build-venv", "local-ai-shots",
-    "starside-app-claude", "starside-ops-claude", "crema-shots",
-    "pogdex-weekly-refresh",
-)
+SKIP_PREFIXES = ()  # Extra folder prefixes to skip; add yours in tools/repo_audit.local.json
 SKIP_SUFFIXES = ("-shots", ".patch")
 DEFAULT_SHARED_ORGS = ("Snooji/", "akujibuilds-hub/")
 UPSTREAM_TOOLS = ("llama.cpp", "f-ck_data_brokers")
+LOCAL_CONFIG = pathlib.Path(__file__).resolve().parent / "repo_audit.local.json"
+
+
+def local_skip_prefixes() -> tuple[str, ...]:
+    """Optional uncommitted list of folder prefixes to skip (kept out of the public repo)."""
+    try:
+        data = json.loads(LOCAL_CONFIG.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ()
+    items = data.get("skip_prefixes", []) if isinstance(data, dict) else []
+    return tuple(str(x) for x in items if isinstance(x, str) and x)
 
 
 def default_root() -> pathlib.Path:
@@ -70,7 +75,7 @@ def audit_repos(root: pathlib.Path, shared_orgs: tuple[str, ...]) -> list[dict]:
     for p in sorted(root.iterdir()):
         if not p.is_dir() or p.name.startswith("."):
             continue
-        if any(p.name.startswith(s) for s in SKIP_PREFIXES) or any(p.name.endswith(s) for s in SKIP_SUFFIXES):
+        if any(p.name.startswith(s) for s in SKIP_PREFIXES + local_skip_prefixes()) or any(p.name.endswith(s) for s in SKIP_SUFFIXES):
             continue
         if not (p / ".git").exists():
             continue
@@ -122,10 +127,7 @@ def sync_folder_map(root: pathlib.Path, map_file: pathlib.Path) -> None:
             sys.executable, str(sync_script),
             "--map", str(map_file),
             "--root", str(root),
-            "--skip", "crema-clip-archive-2026-12-19",
-            "--skip", "starside-app-claude",
-            "--skip", "starside-ops-claude",
-            "--skip", "pogdex-weekly-refresh",
+            *[arg for name in SKIP_PREFIXES + local_skip_prefixes() for arg in ("--skip", name)],
             "--write",
         ], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

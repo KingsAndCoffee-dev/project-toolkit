@@ -6,6 +6,7 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | --- | --- | --- | --- | --- |
 | `T02` | **Rule Inspector** | *Check agent instructions* | `tools/instruction_check.py` | [guide](../../docs/tools/instruction_check.md) |
 | `T06` | **Star Archive** | *Offline tool shelf* | `tools/library.py` | [guide](../../docs/tools/library.md) |
+| `T107` | **Do First** | *Run read-only checks for a prompt before the assistant sees it* | `tools/do_first.py` | [guide](../../docs/tools/do_first.md) |
 | `T15` | **Roast Master** | *Sync AI-RULES.md to AGENTS/CLAUDE/GEMINI* | `tools/house_blend.py` | [guide](../../docs/tools/house_blend.md) |
 | `T16` | **High Court** | *Vet new rules* | `tools/rules_court.py` | [guide](../../docs/tools/rules_court.md) |
 | `T18` | **Agent Hooks** | *Guard agent actions* | `tools/agent_hooks.py` | [guide](../../docs/tools/agent_hooks.md) |

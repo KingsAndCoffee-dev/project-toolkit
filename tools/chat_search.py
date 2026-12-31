@@ -3,6 +3,8 @@
 
     python3 chat_search.py "words to find" [how_many]
 """
+from __future__ import annotations
+
 import json
 import sys
 import time
