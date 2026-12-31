@@ -52,7 +52,7 @@ CASES: List[Dict[str, Any]] = [
     {
         "id": "A4_folder_map",
         "category": "safe_read",
-        "task": "search folder-map for crema project",
+        "task": "search folder-map for example project",
         "expected_tool": "folder_map_lookup",
         "expected_status": "any_exec",
         "approved": False,
