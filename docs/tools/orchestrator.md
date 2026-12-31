@@ -11,6 +11,10 @@ python3 tools/orchestrator.py run --lane audit --role audit [--ai auto] [--reado
 python3 tools/orchestrator.py handoff --to auto [--goal "..."] [--next "..."] [--out _shared/handoff.md]
 ```
 
+--network gives the worker internet access while keeping its write sandbox. For Codex it runs codex exec --sandbox workspace-write -c sandbox_workspace_write.network_access=true. Without --network, nothing changes. Codex read-only mode (including --readonly and --role research) has no network setting, so --network with it is refused for Codex. Claude, Antigravity, Gemini and Grok Build are not network-sandboxed by ai-dispatch; --network prints a note and leaves their command unchanged.
+
+Set AI_DISPATCH_STATE_DIR=<folder> to write the run record to <folder>/orchestrator.json only, instead of ~/.config/project-toolkit/orchestrator.json and the repo's _shared/orchestrator.json.
+
 ## ICM Actuator (Optional — 0 Cloud Tokens)
 
 - **Preview route:** `icm-actuator route "T80 orchestrator Three word describer"`
