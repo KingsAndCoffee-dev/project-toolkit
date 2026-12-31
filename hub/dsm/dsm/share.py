@@ -7,6 +7,8 @@ On the same call the second computer may hand back a waiting draft (RELAY kinds 
 first computer runs it through its own queue and sends the answer on a later call. The second one holds a
 lease on it meanwhile, so if the link drops the draft simply runs there instead. Nothing new listens anywhere.
 """
+from __future__ import annotations
+
 import json
 import os
 import sys

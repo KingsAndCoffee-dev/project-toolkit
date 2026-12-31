@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "a52487345918a0af",
+  "id_hash": "389dea8377b07b3c",
   "packs": {
     "python-app": [
       "T01",
@@ -1724,6 +1724,72 @@
       "category": "Quality gates",
       "title": "Idle Convo Audit",
       "describer": "Three word describer",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T105": {
+      "id": "T105",
+      "file": "deep_reader.py",
+      "category": "Testing",
+      "title": "Deep Reader",
+      "describer": "Search and read public web pages to learn a topic and find open-source versions",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T106": {
+      "id": "T106",
+      "file": "design_pick.py",
+      "category": "Web & design",
+      "title": "Design Pick",
+      "describer": "List, find and copy a design guide from a local collection",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T107": {
+      "id": "T107",
+      "file": "do_first.py",
+      "category": "Agents & rules",
+      "title": "Do First",
+      "describer": "Run read-only checks for a prompt before the assistant sees it",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T108": {
+      "id": "T108",
+      "file": "fit_check.js",
+      "category": "Web & design",
+      "title": "Fit Check",
+      "describer": "Find covered, clipped, spilling or undersized elements on a web page",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T109": {
+      "id": "T109",
+      "file": "repo_audit.py",
+      "category": "Project structure",
+      "title": "Repo Audit",
+      "describer": "Audit local git repositories and optionally refresh the folder map",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
+    },
+    "T110": {
+      "id": "T110",
+      "file": "tidy.py",
+      "category": "Project structure",
+      "title": "Tidy Up",
+      "describer": "Sort toolkit items into category Markdown files using a local model",
       "version": "1.0.0",
       "status": "active",
       "detect": [],
