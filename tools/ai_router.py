@@ -98,9 +98,9 @@ TIERS = {
         "fallback": "tier2-claude",
     },
     "grok-manual": {
-        "name": "Grok (manual public monitoring & X research)",
-        "cli": "# Manual Grok handoff for public monitoring or X research (confirm quota first)",
-        "cost": "Grok subscription (manual handoff)",
+        "name": "Grok Build (headless via cursor-agent)",
+        "cli": "cursor-agent -p \"<task>\" --model grok-4.7 --output-format text",
+        "cost": "Grok Build included usage (manual handoff if cursor-agent is missing or logged out)",
         "fallback": "tier0-local",
     },
 }
@@ -222,7 +222,7 @@ def route_task(
 
     if BACKGROUND.search(task) and not is_sensitive:
         tier = "grok-manual"
-        reasons.append("Hand off public monitoring / X research to Grok manually (confirm quota first).")
+        reasons.append("Grok Build runs headless via cursor-agent -p (confirm quota first).")
     elif SHELL_GIT_RE.search(task) and not is_sensitive:
         tier = "tier0-local"
         reasons.append("Shell/git/push runs locally via safe_push.py or the active coordinator (with OK).")
@@ -417,9 +417,9 @@ def main(argv: list[str] | None = None) -> int:
             allowed = [result["tier"].split("-")[-1]]
         choices = workers(args.task, result, snap, allowed=allowed)
         if result["tier"] == "grok-manual":
-            result["worker"] = "manual-grok"
+            result["worker"] = "grok"
             detail = snap["providers"]["grok"]["status"]
-            result["cli"] = "Manual Grok handoff. Confirm quota and approval first."
+            result["cli"] = "cursor-agent -p \"<task>\" --model grok-4.7 --output-format text (manual handoff if missing or logged out)"
             result["reasons"].append("Grok meter: " + detail)
         else:
             result["eligible_workers"] = choices
