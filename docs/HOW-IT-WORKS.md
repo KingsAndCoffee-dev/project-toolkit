@@ -63,7 +63,7 @@ talk to a service (see "What leaves your computer").
 | **Team tools** (`called_it.py`, `house_rules.py`, `todo_batch.py`, `folder_map_sync.py`, `gemini_cli.py`) | A shared to-do list on GitHub, who may do what, batch tasks, a project map, a Gemini helper. | People and AIs stepping on each other. |
 | **Honesty checks** (`network_audit.py`, `first_pour.py`) | Prove that only the declared tools go online, and that the toolkit itself works here. | The toolkit not being what it says it is. |
 | **Toolbox** (`toolbox.py`) | Finds and runs any toolkit tool, and keeps a script an assistant wrote as a new tool when it looks reusable; the rest are listed with the reason. Tools that can write, send or delete ask first. | Work already solved is not paid for twice. |
-| **Chores** (`worklog_add.py`, `chat_search.py`, `queue_jobs.py`, `msi_run.py`, `contact_sheet.py`) | Add a worklog line, search old chats, read the job queue, run a command on the other computer over SSH, put a folder of pictures on one sheet. | Small repeat jobs done by a script instead of a model. |
+| **Chores** (`worklog_add.py`, `chat_search.py`, `idle_convo_audit.py`, `queue_jobs.py`, `msi_run.py`, `contact_sheet.py`) | Add a worklog line, search old chats, find idle chats missing a final reply, read the job queue, run a command on the other computer over SSH, put a folder of pictures on one sheet. | Small repeat jobs done by a script instead of a model. |
 
 ## What happens when you press "Check my work"
 
