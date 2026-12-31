@@ -8,6 +8,7 @@ Back to [icm/INDEX.md](../INDEX.md). Read only the L3 guide you need.
 | `T03` | **Ratchet Wrench** | *Stop lint regressions* | `tools/lint_ratchet.py` | [guide](../../docs/tools/lint_ratchet.md) |
 | `T04` | **Airlock Gate** | *Run project checks* | `tools/gate.py` | [guide](../../docs/tools/gate.md) |
 | `T07` | **Sidewalk Warden** | *Stop yard shortcuts* | `tools/owner_gate.py` | [guide](../../docs/tools/owner_gate.md) |
+| `T104` | **Idle Convo Audit** | *Three word describer* | `tools/idle_convo_audit.py` | [guide](../../docs/tools/idle_convo_audit.md) |
 | `T21` | **Called It** | *Claim and hand off work* | `tools/called_it.py` | [guide](../../docs/tools/called_it.md) |
 | `T35` | **Merge Check** | *Verify branch before merge* | `tools/merge_check.py` | [guide](../../docs/tools/merge_check.md) |
 | `T39` | **Review Trigger** | *Flag high-risk diffs* | `tools/review_trigger.py` | [guide](../../docs/tools/review_trigger.md) |

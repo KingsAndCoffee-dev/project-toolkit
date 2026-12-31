@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "max_lines": 300,
-  "id_hash": "5b6a402a2f51c9af",
+  "id_hash": "a52487345918a0af",
   "packs": {
     "python-app": [
       "T01",
@@ -1717,6 +1717,17 @@
         "cartridge": "tk_code_check",
         "risk": "safe"
       }
+    },
+    "T104": {
+      "id": "T104",
+      "file": "idle_convo_audit.py",
+      "category": "Quality gates",
+      "title": "Idle Convo Audit",
+      "describer": "Three word describer",
+      "version": "1.0.0",
+      "status": "active",
+      "detect": [],
+      "children": []
     }
   }
 }
