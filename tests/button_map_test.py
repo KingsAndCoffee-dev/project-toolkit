@@ -14,6 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from support import TOOLS, write  # noqa: E402
 
 ELECTRON = os.environ.get("ELECTRON") or shutil.which("electron")
+# npm's .cmd launcher on Windows fails to find node when Python starts it, so use the program behind it
+if ELECTRON and ELECTRON.lower().endswith(".cmd"):
+    real = Path(ELECTRON).parent / "node_modules" / "electron" / "dist" / "electron.exe"
+    ELECTRON = str(real) if real.is_file() else ELECTRON
 
 # A closed <details> menu over a button, a fixed bottom bar over content below the fold, one tiny link,
 # and four pages on the same local server, so link checks run over real HTTP.
