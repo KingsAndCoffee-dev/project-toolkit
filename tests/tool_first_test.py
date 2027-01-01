@@ -139,6 +139,37 @@ class Asks(Base):
         asks, _ = tool_first.split_asks("1. Fix the login\n2. Add dark mode\n- rename the file and run the tests. The sky is blue.")
         self.assertEqual(len(asks), 4)
 
+    def test_the_lead_sentence_is_the_goal(self) -> None:
+        asks, background = tool_first.split_asks("do a thorough audit on lodestar, make sue every item is used")
+        self.assertEqual(asks, ["do a thorough audit on lodestar", "make sue every item is used"])
+        self.assertEqual(background, [])
+
+    def test_a_quality_only_fragment_joins_the_ask_before_it(self) -> None:
+        asks, _ = tool_first.split_asks("check the protocols are active. make sure its all runnning 1000000% efficiency")
+        self.assertEqual(asks, ["check the protocols are active; make sure its all runnning 1000000% efficiency"])
+        asks, _ = tool_first.split_asks("fix the login. make sure the tests pass properly")
+        self.assertEqual(len(asks), 2)
+
+    def test_pasted_terminal_output_is_not_a_list_of_asks(self) -> None:
+        shown = ('<pasted_content id="e1">\nNow run this script again.\nWARNING  remove the keys you do not use.\n'
+                 'OK       Python\nMISSING  rea\nPS C:\\Users\\x>\n</pasted_content id="e1">')
+        self.assertEqual(tool_first.split_asks(shown), ([], []))
+        self.assertEqual(tool_first.split_asks("fix this error\n" + shown)[0], ["fix this error"])
+        self.assertEqual(tool_first.split_asks("$ make build\nrename the file")[0], ["rename the file"])
+        listed = '<pasted_content id="e2">\nfix the login\nadd dark mode\n</pasted_content id="e2">'
+        self.assertEqual(len(tool_first.split_asks(listed)[0]), 2)
+
+    def test_checking_work_is_not_sent_to_a_local_model(self) -> None:
+        for ask in ("do a thorough audit on lodestar", "review the login change", "make sure every protocol is active",
+                    "makle sure the notes are kept", "check the dashboard"):
+            self.assertEqual(tool_first.handler(ask, [], [])[0], "chat", ask)
+        self.assertEqual(tool_first.handler("make the menu blue", [], [])[0], "code")
+        hit = [{"where": "tool", "name": "perm_audit.py", "what": "Flag world-writable files", "score": 6.0}]
+        self.assertEqual(tool_first.handler("do a thorough audit on lodestar", hit, [])[0], "chat")
+
+    def test_a_shared_action_word_alone_does_not_pick_a_tool(self) -> None:
+        self.assertEqual(tool_first.match("remove the ones you do not use", tool_first.index(self.root)), [])
+
     def test_one_stray_word_does_not_suggest_a_tool(self) -> None:
         rows = tool_first.index(self.root)
         for ask in ("how do we make this extremely efficient across everything while keeping how i want it set up",

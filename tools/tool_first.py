@@ -43,9 +43,18 @@ SAME = [{"screenshot", "capture", "screen", "shot", "snapshot"}, {"menu", "butto
         {"accessibility", "a11y", "wcag"}, {"license", "licence"}, {"duplicate", "dead", "unused"}, {"speed", "performance", "lighthouse"}, {"video", "transcript", "youtube"}]
 TOO_COMMON = {"tool", "project", "file", "code", "run", "make", "use", "take", "check", "look", "new", "local", "model", "ai", "page", "game", "work", "game's",
               "write", "note", "fix", "compare", "show", "list", "set", "get", "read", "need", "want", "thing", "good", "find", "search", "name", "log", "long", "folder", "web", "lookup", "clean",
-              "across", "update", "make", "sure", "everything", "keep", "set", "way", "step", "add"}
+              "across", "update", "make", "sure", "everything", "keep", "set", "way", "step", "add", "lodestar"}
+# Action words that say nothing about the subject: "remove" alone must not pick a tool that happens to remove something.
+ANY_VERB = {"remove", "delete", "open", "start", "stop", "move", "change", "create", "build", "send", "save", "give"}
 LEAD = re.compile(r"^(?:(?:please|also|and|then|now|next|finally|ok|so|just|can you|could you|i want you to|i need you to|go ahead and|try to|help me)\b[\s,]*)+", re.I)
 USING = re.compile(r"^(?:using|with|via)\s+(?:the\s+)?[\w -]{2,30},\s*", re.I)
+GOAL = re.compile(r"^do (?:a|an|another|the)\b", re.I)  # "do a thorough audit" is a request; "do" alone is not a verb here
+PASTED = re.compile(r"<pasted_content\b[^>]*>(.*?)</pasted_content\b[^>]*>", re.S | re.I)
+PROMPT_LINE = re.compile(r"^\s*(?:PS [A-Z]:\\[^>\n]*>|[A-Z]:\\[^>\n]*>|\$ )", re.M)
+OUTPUT_LINE = re.compile(r"^\s*(?:(?:OK|WARNING|MISSING|PASS|FAIL|ERROR|INFO)(?:\s{2,}|:).*|Traceback \(.*|File \".*\", line \d+.*|---.*---\s*)$")
+# Words that only say how well: a fragment made of nothing else belongs to the ask before it.
+QUALITY = set("efficient efficiency efficiently properly proper perfect perfectly smooth smoothly seamless seamlessly optimal optimally correct correctly well good great flawless flawlessly".split())
+FILLER = QUALITY | set("make sure ensure keep all everything its it's it run running runs work working works done right quality like oiled ship much very super totally percent".split())
 
 
 def is_prompt(text: str) -> str:
@@ -56,14 +65,30 @@ def is_prompt(text: str) -> str:
 
 
 def _verb(text: str) -> bool:
-    m = re.match(r"[a-z]+", LEAD.sub("", USING.sub("", text.strip())), re.I)
-    return bool(m) and m.group().lower() in VERBS
+    bare = LEAD.sub("", USING.sub("", text.strip()))
+    m = re.match(r"[a-z]+", bare, re.I)
+    return bool(GOAL.match(bare)) or (bool(m) and m.group().lower() in VERBS)
+
+
+def without_output(text: str) -> str:
+    """Pasted terminal output is something to read, not a list of requests. Other pasted text stays."""
+    def body(m: re.Match) -> str:
+        inner = m.group(1)
+        shown = sum(bool(OUTPUT_LINE.match(line)) for line in inner.splitlines())
+        return " " if PROMPT_LINE.search(inner) or shown >= 3 else f"\n{inner}\n"
+
+    return "\n".join(line for line in PASTED.sub(body, text).splitlines() if not PROMPT_LINE.match(line) and not OUTPUT_LINE.match(line))
+
+
+def _vague(words: list[str]) -> bool:
+    words = [re.sub(r"(.)\1{2,}", r"\1\1", w).removesuffix("'s") for w in words]  # "runnning" is "running"
+    return bool(QUALITY & set(words)) and all(w in FILLER or w in STOP for w in words)
 
 
 def split_asks(text: str) -> tuple[list[str], list[str]]:
     """(asks, background). Lines, list items and sentences first; a comma or 'and' starts a new ask only when a verb follows it."""
     asks, rest = [], []
-    for line in text.splitlines():
+    for line in without_output(text).splitlines():
         line = re.sub(r"^\s*(?:[-*\u2022]|\d{1,2}[.)]|#+|>)\s+", "", line).strip()
         for sentence in re.split(r"(?<=[.?!;])\s+", line):
             parts: list[str] = []
@@ -79,7 +104,9 @@ def _file(text: str, asks: list[str], rest: list[str]) -> list[str]:
     text = text.strip(" ,;")
     bare = LEAD.sub("", USING.sub("", text)).strip()
     words = re.findall(r"[a-z']+", bare.lower())
-    if len(words) >= 2 and (_verb(text) or bare.endswith("?") or re.search(r"\b(?:i want|i need|should|must|needs? to|have to|make sure)\b", text, re.I)):
+    if asks and _vague(words):
+        asks[-1] += f"; {bare.rstrip('.')}"
+    elif len(words) >= 2 and (_verb(text) or bare.endswith("?") or re.search(r"\b(?:i want|i need|should|must|needs? to|have to|make sure)\b", text, re.I)):
         if bare not in asks:
             asks.append(bare.rstrip("."))
     elif words:
@@ -147,7 +174,7 @@ def match(ask: str, rows: list[dict], limit: int = 3) -> list[dict]:
             rare = weight * math.log(1 + len(bags) / (1 + seen[t]))
             if t in strong:
                 score += (0.5 if t in TOO_COMMON else 2.0) * rare
-                telling += t not in TOO_COMMON and weight == 1.0
+                telling += t not in TOO_COMMON and t not in ANY_VERB and weight == 1.0
             elif t in weak:
                 score += 0.4 * rare
         if row["where"] == "actuator" and set(terms(row["name"])) <= {t for t, weight in wanted.items() if weight == 1.0}:
@@ -182,7 +209,9 @@ CLEAR = 12.0
 OWNER = re.compile(r"^(?:install|buy|purchase|pay|publish|deploy|push|send|email|submit|post|delete|download|upload)\b", re.I)
 WEB = re.compile(r"\b(?:online|internet|on the web|github|websites?)\b", re.I)
 HAND_OFF = re.compile(r"\b(?:delegate|hand (?:off|out|over)|both (?:pcs|computers)|across (?:the |both )?(?:pcs|computers|models))\b", re.I)
-LOCAL = re.compile(r"^(?:compare|make notes|take notes|note|write up|write|summari[sz]e|draft|describe|classify|critique|review|rate|score|translate|rewrite|shorten|suggest|explain|report)\b", re.I)
+LOCAL = re.compile(r"^(?:compare|make notes|take notes|note|write up|write|summari[sz]e|draft|describe|classify|critique|rate|score|translate|rewrite|shorten|suggest|explain|report)\b", re.I)
+# Checking work is judgement or a script's job, never a small model's draft. "mak\w su\w e" also takes the typos of "make sure".
+CHECKING = re.compile(r"^(?:do (?:a|an|another|the) (?:[\w-]+ ){0,2}(?:audit|review|check)|audit|review|check|verify|inspect|investigate|ensure|mak\w{0,2} su\w{0,2}e)\b", re.I)
 CODE = re.compile(r"^(?:build|implement|create|develop|add|fix|refactor|debug|convert|automate|animate|integrate|update|change|make)\b", re.I)
 
 
@@ -197,13 +226,15 @@ def handler(ask: str, hits: list[dict], extra: list[dict]) -> tuple[str, str]:
         return "tool", "TOOL orchestrate: local models on both PCs first (action 'local' with requests), then the others"
     if WEB.search(ask) and re.match(r"(?:find|search|look|research|get|gather|collect|locate|explore)", ask, re.I):
         return "search", "TOOL researcher.py: internet search, runs by itself"
-    if LOCAL.search(ask) and not any(h["score"] >= CLEAR for h in hits):
-        hits = []  # writing and comparing is model work unless a tool plainly does it
+    if (LOCAL.search(ask) or (GOAL.match(ask) and CHECKING.match(ask))) and not any(h["score"] >= CLEAR for h in hits):
+        hits = []  # writing, comparing and a whole audit are model work unless a tool plainly does it
     tools = hits + [e for e in extra if e["where"] == "shelf"]
     if tools:
         return "tool", "TOOL " + ", ".join(f"{h['name']} ({'actuator action' if h['where'] == 'actuator' else h['what'].rstrip('.')[:44]})" for h in tools[:2])
     if any(e["where"] == "answer" for e in extra):
         return "tool", "SAVED ANSWER: call toolkit_find"
+    if CHECKING.search(ask):
+        return "chat", "this chat or a script checks it (no local model)"
     if LOCAL.search(ask):
         return "local", "local models, both PCs (orchestrate 'local'); this chat checks"
     if CODE.search(ask):
