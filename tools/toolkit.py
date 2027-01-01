@@ -884,6 +884,7 @@ FEATURES = [
     ("Design and look", "Find AI-looking UI", "Flags the generic look AI tools fall into.", "python3 toolkit/tools/ui_check.py src", None),
     ("Design and look", "Check the drawn page", "Opens the page in a browser; checks contrast, tap size, focus.", "node toolkit/tools/ui_render.cjs index.html --shots shots", None),
     ("Design and look", "Scan a page against the library", "Colour, font and size use against a project profile.", "python3 toolkit/tools/design_scan.py PAGE.html --project PROJECT", None),
+    ("Design and look", "Find boxes inside boxes", "Lists every rectangle on a screen.", "node toolkit/tools/box_map.cjs out https://example.com --keep .btn", None),
     ("Design and look", "Audit a website's buttons", "Walks every button and link.", "electron toolkit/tools/button_map.cjs out https://example.com", None),
     ("Websites", "Site kit", "Live 3D, scroll animation, word band, float hero, lead form, Wix hand-off.", "toolkit/site-kit/README.md", None),
     ("Websites", "Find secrets before shipping", "Scans a build folder for passwords and keys.", "node toolkit/tools/secret_scan.mjs dist", None),

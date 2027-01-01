@@ -9,6 +9,7 @@ Nothing should look generic or machine made. Check every screen before it ships.
 - Emoji used as icons. **(checked)**
 - Filler marketing copy ("Supercharge your workflow"). Say what the control does. **(checked)**
 - A card around every section. Use space and a hairline instead.
+- A box inside a box. Keep filled rectangles for buttons people must notice. **(checked by `tools/box_map.cjs`)**
 - Status labels nobody needs, such as a permanent "Online".
 - Accidental text wraps and single orphaned words.
 

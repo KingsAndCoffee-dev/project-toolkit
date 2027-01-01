@@ -60,6 +60,25 @@ class InstructionCheckTests(unittest.TestCase):
         git(self.repo, "add", "-A")
         self.assertEqual(self.check(), 1)
 
+    def test_an_untracked_instruction_file_is_seen(self) -> None:
+        self.baseline()
+        write(self.repo, "CLAUDE.md", "# new\n")
+        self.assertEqual(self.check(), 1)
+
+    def test_a_folder_without_git_is_walked(self) -> None:
+        plain = Path(self._tmp.name) / "plain"
+        write(plain, "sub/AGENTS.md", "be nice\u200b\n")
+        done = run("instruction_check.py", "--root", str(plain), cwd=self.repo)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("sub/AGENTS.md:1: hidden characters", done.stdout)
+
+    def test_nothing_to_check_is_not_a_pass(self) -> None:
+        plain = Path(self._tmp.name) / "empty"
+        plain.mkdir()
+        done = run("instruction_check.py", "--root", str(plain), cwd=self.repo)
+        self.assertIn("nothing checked", done.stdout)
+        self.assertNotIn("pass", done.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

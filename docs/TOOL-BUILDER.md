@@ -10,3 +10,4 @@ Keep every toolkit tool small, cross-platform, and registered.
 6. **Tests**: add one pytest file covering pass, fail, and missing config.
 7. **Register**: run `python3 tools/registry.py add <file>` (never pick an ID by hand).
 8. **Log**: add one row to `~/my-tools/INDEX.md`.
+9. **Guides**: run `python3 tools/tool_guides.py generate` so `docs/tools/<name>.md` and `TOOLS-MENU.md` stay current.

@@ -42,7 +42,7 @@ def store_dir(root: Path, override: str | None = None) -> Path:
 
 
 def tokens(text: str) -> list[str]:
-    return [t.rstrip(".-_+") for t in TOKEN.findall(text.lower()) if t not in STOP and len(t) > 1]
+    return [t.rstrip(".-_+") for t in TOKEN.findall(text.lower()) if t not in STOP and (len(t) > 1 or t.isdigit())]
 
 
 def entry_id(kind: str, question: str) -> str:
@@ -50,7 +50,7 @@ def entry_id(kind: str, question: str) -> str:
 
 
 # Same families gemini_cli.py refuses to send. Over-cautious on purpose: not saving a good answer costs one re-ask, saving a private one costs more.
-PRIVATE_EXTRA = re.compile(r"\b(ssn|social security|medicare|ssdi|bank|routing|card number|password|passcode|invoice|customer list|salary|diagnosis)\b", re.IGNORECASE)
+PRIVATE_EXTRA = re.compile(r"\b(ssn|social security|medicare|ssdi|bank|routing|card number|password|passcode|invoice|customer list|salary|diagnosis|payroll|benefits?|customer|email|gmail|money|payment|billing|tax)\b", re.IGNORECASE)
 
 
 def sensitive(*texts: str) -> bool:
@@ -92,6 +92,9 @@ def describe(entry: dict) -> str:
 def similar(a: str, b: str) -> bool:
     """Reworded questions match; a different number or version never does ("python 3.12" is not "python 3.9")."""
     sa, sb = tokens(a), tokens(b)
+    critical = {"not", "never", "without", "no", "from", "to", "into", "before", "after"}
+    if [w for w in sa if w in critical] != [w for w in sb if w in critical]:
+        return False
     ta, tb = set(sa), set(sb)
     if difflib.SequenceMatcher(None, sa, sb).ratio() < SIMILAR:
         return False  # same words in a different order are a different question
@@ -103,11 +106,15 @@ def similar(a: str, b: str) -> bool:
 def find(store: Path, question: str, kind: str | None = None) -> tuple[dict | None, str]:
     rows = [r for r in load_all(store) if kind in (None, r["kind"])]
     for r in rows:
-        if r["id"] == entry_id(r["kind"], question):
+        if r["id"] == entry_id(r["kind"], question) and tokens(question) == tokens(r["question"]):
             return r, "exact"
-    for r in rows:
-        if similar(question, r["question"]):
-            return r, "similar"
+    matches = [r for r in rows if similar(question, r["question"])]
+    if matches:
+        query = tokens(question)
+        def rank(row):
+            score = difflib.SequenceMatcher(None, query, tokens(row["question"])).ratio()
+            return (not is_stale(row), score, row.get("verified", False), row["saved_at"])
+        return max(matches, key=rank), "similar"
     return None, ""
 
 
@@ -181,8 +188,8 @@ def find_tools(root: Path, question: str, min_words: int = 1) -> list[dict]:
         hay = " ".join([entry["name"].replace("-", " "), entry["summary"], *entry["tags"]]).lower()
         hit = words & {_one(w) for w in re.findall(r"[a-z0-9]+", hay)}  # whole words: "off" is not "offline"
         if len(hit) >= min_words:
-            found.append((len(hit), entry))
-    return [e for _, e in sorted(found, key=lambda t: -t[0])]
+            found.append(((len(hit), entry["name"].lower() in question.lower().split()), entry))
+    return [e for _, e in sorted(found, key=lambda t: t[0], reverse=True)]
 
 
 def main(argv: list[str] | None = None) -> int:

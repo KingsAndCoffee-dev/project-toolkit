@@ -32,6 +32,10 @@ HINT_EVERY = 6 * 3600  # one nudge per session (or per six hours when the AI too
 TASK_VERBS = re.compile(r"\b(build|make|create|write|add|fix|convert|generate|parse|extract|analy[sz]e|scan|compare|install|deploy|migrate|refactor|"
                         r"test|check|download|resize|compress|validate|format|rename|merge|split|summari[sz]e|scrape|plot|draw|design|export|import|"
                         r"automate|schedule|monitor|clean|transform|encode|decode|render|translate|optimi[sz]e|set up|setup|integrate|connect|sync)\b", re.IGNORECASE)
+NOISE_TAGS = re.compile(
+    r"<\s*/?\s*(?:bash-input|bash-stdout|bash-stderr|system-reminder|task-notification|agent-message|command-message|command-name|local-command-stdout|local-command-caveat)\b",
+    re.IGNORECASE,
+)
 
 
 def path_of(root: Path, name: str) -> Path:
@@ -65,6 +69,8 @@ def words_of(prompt: str) -> list[str]:
 
 
 def task_like(prompt: str) -> bool:
+    if NOISE_TAGS.search(prompt):
+        return False
     return len(answer_cache.tokens(prompt)) >= MIN_TOKENS and bool(TASK_VERBS.search(prompt))
 
 
@@ -74,6 +80,8 @@ def key_of(words: list[str]) -> str:
 
 def record(root: Path, prompt: str) -> int:
     """Count one more ask for this kind of task. Returns how many times it has been asked."""
+    if NOISE_TAGS.search(prompt):
+        return 0
     words = words_of(prompt)
     if len(words) < 3:
         return 0

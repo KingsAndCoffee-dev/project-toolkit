@@ -5,11 +5,25 @@
 **Search, draft check and five skills (25 Dec 2026)**
 - LOG SEARCH (`log_search.py`, T92), CODE CHECK (`code_check.py`, T93), and starter-shelf skills handoff, grilling, gate-integrity, second-look, silent-failures. `msi_run.py --help` no longer tries to connect.
 
+**Glow, not boxes (Stephen, 25 Dec 2026)**
+- New tool BOX MAP (`box_map.cjs`): lists every visible rectangle, flags a box inside a box, and takes a picture. Uses the Chrome already installed.
+- New starters: `site-kit/patterns/glow-not-boxes.html` and `site-kit/template/compare-looks.html`.
+- The rule and lessons are in the generic profile, UI rules, design lessons and testing notes.
+
+**Agent hooks cover every shell tool**
+- AGENT HOOKS now guards PowerShell and Monitor commands as well as Bash; before, both were allowed to read secret files and force-push.
+- Windows spellings are caught: backslash paths, `git.exe`, PowerShell writes to rule files, `irm ... | iex`.
+- Already have the hooks on? Run `python3 toolkit/tools/enable_hooks.py --write` again to update the matcher.
+
 **Design toolkit additions (Stephen OK, 23 Dec 2026)**
 - New wrappers, not installers: EQUAL ACCESS (`equal_access.py`, T71), RENDERLINT (`renderlint.py`, T72), LIGHTHOUSE CI (`lighthouse_ci.py`, T73), LINKINATOR (`linkinator_check.py`, T74), OPENSEO (`openseo_check.py`, T75).
 - Each wrapper looks for a CLI already on the computer and exits if it is missing. slop-guard, stylelint, jest-image-snapshot, the fluid type calculator, and Tabler Icons were not added.
 - `static-site` pack includes the five new checks.
 - SAFE PUSH exits 1 when stdin is closed or hits end-of-file, including Windows `DEVNULL`. A missing terminal no longer looks like a quiet "not pushed".
+
+**Guard fits newer Claude Code**
+- AGENT HOOKS no longer asks about code in `.claude/worktrees/`, plan files or Claude's own memory. Rule and settings files there still ask.
+- AGENT HOOKS now checks commands sent to the Claude app's Terminal panel. Run `enable_hooks.py --write` again to add it.
 
 **Fixes from the toolkit audit**
 - `--help` now prints help and exits on every tool. Before, `first_pour.py --help` ran the whole test suite, and a few others ran their checks.

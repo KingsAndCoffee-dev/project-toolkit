@@ -49,6 +49,12 @@ class CacheCoreTests(unittest.TestCase):
         self.assertEqual(ac.get(self.root, self.store, "How do I create a Python 3.9 virtual environment?", "research")[1], "miss")
         self.assertEqual(ac.get(self.root, self.store, "What is the capital of France?", "research")[1], "miss")
 
+    def test_cache_preserves_numbers_and_negation(self):
+        q = "deploy version 2 using local project defaults safely today"
+        self.put(q)
+        for other in (q.replace("2", "3"), "do not " + q):
+            self.assertEqual(ac.get(self.root, self.store, other, "research")[1], "miss")
+
     def test_kinds_do_not_mix(self) -> None:
         self.put("what is a virtual environment in python", kind="ask")
         self.assertEqual(ac.get(self.root, self.store, "what is a virtual environment in python", "research")[1], "miss")

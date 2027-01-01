@@ -32,7 +32,7 @@ SEVERITY = {"FOCUS": "HIGH", "MOTION": "HIGH", "PILL": "MED", "RADIUS": "MED", "
             "GRADIENT": "LOW", "EMOJI": "LOW", "FILLER_COPY": "LOW"}
 IGNORE_COMMENT = re.compile(r"roast-ignore(?::\s*([A-Z_,\s]+))?")
 SUFFIXES = {".css", ".scss", ".js", ".jsx", ".ts", ".tsx", ".html", ".vue", ".svelte", ".json"}
-SKIP = {"node_modules", ".git", "dist", "build", "out", ".next", "coverage", ".toolkit"}
+SKIP = {"node_modules", ".git", "dist", "build", "out", ".next", "coverage", ".toolkit", "graphify-out"}
 FIXES = {
     "PILL": "use a small radius; keep full round for dots and avatars",
     "RADIUS": "move to a value on your radius scale",

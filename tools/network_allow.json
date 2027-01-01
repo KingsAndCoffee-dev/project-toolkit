@@ -1,4 +1,5 @@
 {
+  "box_map.cjs": "loads the page you name in a local headless browser",
   "button_map.cjs": "loads the site you audit and GET-checks its links",
   "element_map.cjs": "loads the page you name in a local headless browser",
   "researcher.py": "keyword searches of GitHub, arXiv and Hacker News: generic words from search_words.txt only",
@@ -14,6 +15,11 @@
   "toolkit_ui.py": "listens on 127.0.0.1 only (random port, secret link); contacts nothing",
   "library.py": "fetches a tool only when you run `add --url` (https, size-capped); everything else is offline",
   "nano_actuator.py": "the local ICM actuator on 127.0.0.1:9931 only; nothing off this Mac",
+  "orchestrator.py": "local claude/codex/agy/gemini CLIs and 127.0.0.1:9931 icm-actuator when run",
+  "ai_router.py": "Quota probes via usage_radar and existing orchestrator subcommands",
+  "usage_radar.py": "local agy/codex-usage CLIs and 127.0.0.1:9931 icm-actuator",
+  "screenshot.cjs": "opens only the page you give it, in a local browser",
   "do_first.py": "the DSM dashboard and local model on 127.0.0.1 only; a research job it queues waits for your approval",
-  "video_frames.py": "YouTube (or the site in the URL) via yt-dlp, only when given a URL"
+  "video_frames.py": "YouTube (or the site in the URL) via yt-dlp, only when given a URL",
+  "web_checks.py": "serves your site folder on 127.0.0.1 and runs the web checkers, which open its links"
 }

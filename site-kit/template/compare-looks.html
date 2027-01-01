@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>[Project]: pick a look</title><style>
+/* COMPARE LOOKS: flip between design directions on the SAME real screens, one tap at a time, instead of reading about them.
+   1. Take each picture at the same size and scroll position; name it SCREEN-LOOK.jpg, next to this file.
+   2. Fill LOOKS and SCREENS below. Always include "now". Two or three new looks is enough.
+   3. Say one plain line per look: what changes, and what it costs. Left and right arrow keys flip looks. */
+:root{--page:#131418;--ink:#eceae6;--muted:#a3a19c;--accent:#7fb4ff}
+body{margin:0;padding:20px clamp(12px,3vw,40px);background:var(--page);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:0 26px}button{all:unset;cursor:pointer;padding:11px 0;color:var(--muted);border-bottom:2px solid transparent}
+#look button{font-size:20px;font-weight:600}button[aria-pressed=true]{color:var(--ink);border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+p{margin:10px 0 14px}img{display:block;width:100%}</style></head><body>
+<nav id="look" aria-label="Look"></nav><nav id="screen" aria-label="Screen"></nav><p id="note" aria-live="polite"></p><img id="shot" alt="">
+<script>
+const LOOKS=[['now','Today','[What bothers people now.]'],['a','A. [Name]','[What changes, and what it costs.]'],['b','B. [Name]','[What changes, and what it costs.]']];
+const SCREENS=[['home','[Home]'],['settings','[Settings]']];
+const at={look:LOOKS[0][0],screen:SCREENS[0][0]},$=id=>document.getElementById(id);
+for(const [group,list] of [['look',LOOKS],['screen',SCREENS]])for(const [id,name] of list){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{at[group]=id;draw()};b.dataset.id=id;$(group).append(b)}
+function draw(){const look=LOOKS.find(l=>l[0]===at.look);$('shot').src=`${at.screen}-${at.look}.jpg`;$('shot').alt=`${look[1]}, ${at.screen} screen`;$('note').textContent=look[2];
+  for(const g of ['look','screen'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.id===at[g])}
+onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const i=LOOKS.findIndex(l=>l[0]===at.look);at.look=LOOKS[(i+d+LOOKS.length)%LOOKS.length][0];draw()}};
+draw();
+</script></body></html>

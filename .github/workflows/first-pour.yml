@@ -31,6 +31,8 @@ jobs:
           node-version: 20
       - run: python tools/first_pour.py
       - run: python tools/network_audit.py
+      - run: python tools/registry.py doctor
+      - run: python tools/tool_guides.py check
   roast-render:
     runs-on: ubuntu-latest
     timeout-minutes: 15

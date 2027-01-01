@@ -1,0 +1,39 @@
+{
+  "active_chair": "codex",
+  "lanes": {},
+  "decisions": [],
+  "policy": {
+    "sensitive_blocks_free_gemini": true
+  },
+  "set_at": 1798315469,
+  "usage_snapshot": {
+    "agy": {
+      "status": "throttled",
+      "5h": 73.7,
+      "wk": 65.8
+    },
+    "codex": {
+      "status": "ok",
+      "5h": 0.0,
+      "wk": 1.0
+    },
+    "claude": {
+      "status": "ok",
+      "5h": null,
+      "wk": null
+    },
+    "gemini": {
+      "status": "ok",
+      "5h": null,
+      "wk": null
+    },
+    "local": {
+      "status": "ok",
+      "5h": 0.0,
+      "wk": null
+    }
+  },
+  "previous_chair": "codex",
+  "handoff_at": 1798315473,
+  "goal": "Verify hot-seat handoff"
+}

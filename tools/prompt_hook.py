@@ -14,6 +14,7 @@ It fails open: any problem means "say nothing". Turn it off with .toolkit/lookup
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import activity
 import answer_cache
 import design_library
+import design_pick
 import gaps
 import library
 import lookup_hook
@@ -131,6 +133,7 @@ def decide(event: dict) -> dict | None:
             notes.append(gap_note(prompt, root, conf, str(event.get("session_id") or "") or None))
         if conf.get("design_hook") is not False and not prompt.strip().startswith(("/", "!", "#")):
             notes.append(design_note(prompt, root))
+            notes.append(design_pick.note(prompt, root))
         note = "\n\n".join(n for n in notes if n) or None
         if note:
             name = "BeforeAgent" if event.get("hook_event_name") == "BeforeAgent" else "UserPromptSubmit"  # Gemini CLI vs Claude Code and Codex
@@ -141,6 +144,8 @@ def decide(event: dict) -> dict | None:
 
 
 def main() -> int:
+    if os.environ.get("DSM_LEAD"):  # Lodestar wrote this brief; advice added to it is only paid for
+        return 0
     try:
         event = json.load(sys.stdin)
     except ValueError:

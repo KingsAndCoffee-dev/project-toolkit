@@ -30,7 +30,8 @@ talk to a service (see "What leaves your computer").
 | **Lint ratchet** (`lint_ratchet.py`) | Lets code-style problems go down, never up. | A slow slide in quality. |
 | **Log search** (`log_search.py`) | Finds one line in work logs, reports and DSM job results (SQLite FTS5, built in memory). | Rereading whole files to find one line. |
 | **Code check** (`code_check.py`) | Flags risky lines in a model's draft, file or diff: eval, shell, TLS off, keys, deletes, raw HTML. Rules in `code_rules.json`. | Unsafe drafts slipping in. |
-| **Design checks** (`ui_check.py`, `ui_render.cjs`, `design_scan.py`, `button_map.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, `openseo_check.py`, `_design_cli.py`) | Read the code, and look at the real page for contrast, tap size, overflow, focus, WCAG 2.2, lab scores, live links, and SEO tags. The five new wrappers call a CLI already on the computer and do not install it. | Pages that look generic or cannot be used. |
+| **Web checks** (`web_checks.py`) | Runs the web checkers on a site folder or URL; as a Stop hook it checks a site right after it changes. | Finding broken links or faint text after publishing. |
+| **Design checks** (`ui_check.py`, `ui_render.cjs`, `design_scan.py`, `box_map.cjs`, `button_map.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, `openseo_check.py`, `_design_cli.py`) | Read the code, and look at the real page for contrast, tap size, overflow, focus, WCAG 2.2, lab scores, live links, and SEO tags. The five new wrappers call a CLI already on the computer and do not install it. | Pages that look generic or cannot be used. |
 | **Push control** (`round_table.py`, `safe_push.py`, `merge_check.py`) | Decides whether work may go out, asks you to type `yes`, never force-pushes. | Pushing something large or sensitive by accident. |
 | **Second opinion** (`review_trigger.py`, `rules_court.py`) | A script decides when another AI must look, and logs whether that ever helps. Rule suggestions are advice; a person picks. | Costly mistakes that one AI misses, without paying for reviews that find nothing. |
 | **Tool library** (`library.py`) | A shelf of tools you fetched once, read, approved and pinned by fingerprint. They run offline, and `find` answers "do I already have a tool for this?" before you spend tokens asking an AI. | Re-asking an AI for something a script already does; a stored tool quietly changing; an AI installing code on its own. |
@@ -38,6 +39,7 @@ talk to a service (see "What leaves your computer").
 | **Automatic lookup** (`lookup_hook.py`) | A Claude Code hook around every web search. Before: it looks in your approved tools and saved answers and hands Claude what it finds instead of searching (once; repeating the search lets it through). After: it saves the result as an unverified answer for 14 days. It fails open, so it can never block anyone. | Paying for a search you already did, without anyone having to remember to look first. |
 | **Do first** (`do_first.py`) | The prompt hook runs the clear, read-only asks itself (git status, file lists, disk space, folder map, toolkit search; tests and the gate in a toolkit folder), drafts from a named file when a local model is loaded, and queues one Antigravity research job that still waits for approval. 10 second limit. Off: `"do_first": false` in `.toolkit/lookup.json`. | Claude spending tokens on checks a script can do. |
 | **Design library** (`design_library.py`, the `design-library/` folder) | Your taste rules plus one design profile per project, and wireframes of approved pages. `brief PROJECT` prints only the taste rules and that one profile, `layout PROJECT` the placement rules and wireframes, `outline PAGE.html` a wireframe of any page, `similar PAGE.html` the closest project layout, `check` finds dead paths, outside web addresses, unverified claims and one project's colours leaking into another. A person approves every change to it; the prompt hook points the AI at the right profile when a prompt is about UI. | Designs that match each project instead of a generic look, at a few thousand tokens instead of the whole folder. |
+| **Design picker** (`design_pick.py`) | Points an AI at one matching DESIGN.md guide when a prompt is about screens or looks, and `init.py --design NAME` puts the chosen one in a new project. The guides are a folder on your own computer (`$DSM_DESIGNS`, or `designs/awesome-design-md/design-md` above the project), not part of this repo. |
 | **The window** (`toolkit_ui.py`) | Side navigation, results under the section you pressed, a searchable index of every feature, and read-only design, material and design-rule views. Only a fixed list of actions can run; it never runs commands you type or an AI sends. | Everything in one place without a terminal. |
 | **Element maps** (`element_map.cjs`, `design_spec.py`) | Records a page's real elements, each one's position, size, text and key styles, from the HTML and CSS instead of a picture. `compare` checks your build against a saved map and lists what is missing, moved, resized or restyled. Maps of the supplied mockups live in `design-library/profiles/*/specs/`. | Build to exact placement and styling, and prove it, instead of matching a screenshot by eye. |
 | **Wishlist** (`gaps.py`, the window's Wishlist) | When you send a task and nothing stored fits, it notes the keywords (never your words) as a wish and, once per chat, tells the AI to propose what it learns. The Wishlist shows the wishes, most asked first, and every proposal waiting for your OK. A wish disappears once the library can answer it. | The library grows toward what you really ask for, and every addition has been read by a person. |
@@ -77,7 +79,7 @@ talk to a service (see "What leaves your computer").
 
 Nothing, unless you use one of these: `called_it.py` and `house_rules.py` (GitHub), `gemini_cli.py` (Google),
 `library.py add --url` (one https download, only when you run it), `rules_court.py` (your own `claude` and `agy`), `safe_push.py` (your git remote, after you type `yes`),
-`button_map.cjs`, `ui_render.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, and `openseo_check.py` (the page you point them at). The window listens only on your own computer,
+`box_map.cjs`, `button_map.cjs`, `ui_render.cjs`, `equal_access.py`, `renderlint.py`, `lighthouse_ci.py`, `linkinator_check.py`, and `openseo_check.py` (the page you point them at). The window listens only on your own computer,
 behind a secret link, and can run only its fixed actions. `network_audit.py` fails if any other tool starts
 reaching the network.
 
@@ -109,12 +111,14 @@ reaching the network.
 ### Expansion tools
 
 - `token_budget.py` — Estimate context tokens (Agents & rules).
+- `context_index.py` — Build and search local SQLite FTS5 cross-repo index (Agents & rules).
 - `context_pack.py` — Bundle files for AI (Agents & rules).
 - `handoff_note.py` — Draft AI handoff note (Agents & rules).
 - `dep_audit.py` — Flag unpinned deps (Project structure).
 - `changelog_gen.py` — Draft changelog entries (Project structure).
 - `dead_files.py` — Find empty files/dirs (Project structure).
 - `complexity_check.py` — Flag oversized functions (Quality gates).
+- `sweep_all.py` — Tier-0 cross-repo audit sweep across all active ICM repos (Quality gates).
 - `env_check.py` — Match .env.example vars (Quality gates).
 - `commit_msg_check.py` — Validate commit style (Quality gates).
 - `license_check.py` — Verify repo license (Security & secrets).
@@ -136,3 +140,10 @@ reaching the network.
 - `linkinator_check.py` — crawl live http(s) links through the installed linkinator CLI (Web & design).
 - `openseo_check.py` — title, canonical, social tags, and structured data through the OpenSEO CLI (Web & design).
 - `_design_cli.py` — find optional design CLIs already on this computer. Does not install them.
+- `ai_router.py` — route coding, media, and review tasks across Local, Gemini, Claude, and ChatGPT/Codex (Agents & rules; multi-AI optional via `--single-ai`).
+- `usage_radar.py` — zero-token live quota & cooldown aggregator across `agy`, `codex`, `claude`, `gemini`, `grok`, and `local` (Agents & rules).
+- `orchestrator.py` — Hot-Seat Orchestrator chair manager (`chair`), headless worker runner (`run`), and `<350`-token chair handoff (`handoff`) (Agents & rules).
+- `lessons.py` — persistent failure/fix memory (`.toolkit/lessons.jsonl`) and 3x-repeated workflow script-candidate detector (Agents & rules).
+- `scoreboard.py` — local SQLite multi-AI performance scoreboard (`.toolkit/scoreboard.db`) feeding pass-rate and cost-tier signals back to `ai_router.py` (Agents & rules).
+- `tool_guides.py` — generate, view, and verify Markdown ICM-actuator guides (`docs/tools/*.md`) and direct-run fallbacks for all active tools (Agents & rules).
+- `skydive_metrics.py` — local paired baseline tracker (`notes_on` vs `notes_off`) for Skydive Markdown task-note efficiency (Agents & rules).

@@ -35,6 +35,7 @@ Copy this folder into your project as `toolkit/` and run the tools from the proj
 | **REVIEW TRIGGER** | `tools/review_trigger.py` | A script decides when a second AI must review, and measures whether reviews ever find anything |
 | **NETWORK AUDIT** | `tools/network_audit.py` | Fails if a tool reaches the network without being declared in `tools/network_allow.json` |
 | **LATTE ART** | `site-kit/` | Site mockup kit: live 3D models with picture fallbacks, auto-finish scroll, lead-first form, Wix hand-off (needs `npm install` in `site-kit/live3d`) |
+| **BOX MAP** | `tools/box_map.cjs` | Lists every visible rectangle on a screen, flags a box inside a box, takes a picture (needs Chrome) |
 | **BUTTON MAP** | `tools/button_map.cjs` | Read-only Electron site audit: checks every link/button for broken URLs, size under 44px, off-screen or overlaps (needs Electron) |
 | **FOLDER MAP** | `tools/folder_map_sync.py` | Auto-syncs an ICM projects table (git status + stage pass counts) in a Markdown folder map |
 | **SAFE PUSH** | `tools/safe_push.py` | Runs `gate.py`, shows unpushed commits, requires typed `yes`, then pushes the current branch (never force-pushes) |

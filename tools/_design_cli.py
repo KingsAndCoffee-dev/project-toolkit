@@ -19,6 +19,17 @@ def which_chrome() -> str | None:
     return str(mac) if mac.exists() else None
 
 
+# One stray quote in the Windows PATH hides node from every .cmd launcher.
+os.environ["PATH"] = os.environ.get("PATH", "").replace('"', "")
+
+
+for _root in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+    _chrome = Path(os.environ.get(_root, "")) / "Google/Chrome/Application/chrome.exe"
+    if os.environ.get(_root) and _chrome.is_file():
+        os.environ.setdefault("PUPPETEER_EXECUTABLE_PATH", str(_chrome))  # the accessibility checker's browser
+        break
+
+
 def find_bin(names: list[str], extra: list[Path] | None = None) -> Path | None:
     for name in names:
         found = shutil.which(name)

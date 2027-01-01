@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """INIT: set the toolkit up for a project in one command.
 
-    python3 toolkit/tools/init.py [--root .] [--hooks] [--yes] [--force]
+    python3 toolkit/tools/init.py [--root .] [--hooks] [--yes] [--force] [--design NAME]
     python3 path/to/tools/init.py --install DEST [--profile core|agents|site|all]   (copy the toolkit into DEST/toolkit)
 
 Detects what the project uses (npm test, ESLint, a build folder, Python tests, front-end source) and writes a
@@ -20,12 +20,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import design_pick  # noqa: E402
+import instruction_check  # noqa: E402
+
 TOOLKIT = Path(__file__).resolve().parent.parent
 PROFILES = {
     "core": ["tools/gate.py", "tools/tree_check.py", "tools/instruction_check.py", "tools/secret_scan.mjs",
              "tools/lint_ratchet.py", "tools/ui_check.py", "tools/ui_render.cjs", "tools/design_scan.py", "tools/design_library.py", "tools/material_map.py",
              "tools/round_table.py", "tools/safe_push.py", "tools/merge_check.py", "tools/agent_hooks.py",
-             "tools/init.py", "tools/first_pour.py", "tools/toolkit.py", "tools/toolkit_ui.py", "tools/toolkit_ui.html",
+             "tools/init.py", "tools/design_pick.py", "tools/first_pour.py", "tools/toolkit.py", "tools/toolkit_ui.py", "tools/toolkit_ui.html",
              "Start-Toolkit.bat", "Start-Toolkit.command", "start-toolkit.sh", "tools/network_audit.py", "tools/network_allow.json",
              "docs", "templates/hooks", "templates/ci", "templates/ROUND-TABLE.md", "tests", "gate.example.json",
              "LICENSE", "README.md", "START-HERE.md", "CHANGELOG.md", "VERSION"],
@@ -123,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="overwrite an existing gate.json")
     parser.add_argument("--install", type=Path, metavar="DEST", help="copy the toolkit into DEST/toolkit and stop")
     parser.add_argument("--profile", choices=sorted(PROFILES), default="all")
+    parser.add_argument("--design", metavar="NAME", help="copy that guide into the project as DESIGN.md (see design_pick.py list)")
     args = parser.parse_args(argv)
     if args.install:
         return install(args.install, args.profile)
@@ -139,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         print("Status: fail: run this from the project root (no .git here)")
         return 1
 
+    if args.design:
+        design_pick.main(["use", args.design, "--root", str(root)])
     gate = root / "gate.json"
     if gate.exists() and not args.force:
         print("gate.json already exists; kept (use --force to rewrite)")
@@ -147,8 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         gate.write_text(json.dumps({"steps": steps}, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote gate.json with {len(steps)} step(s): {', '.join(s['name'] for s in steps)}")
 
-    baseline = [s for s in subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True).stdout.splitlines()
-                if Path(s).name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md"} or s.startswith(".claude/")]
+    baseline = instruction_check.watched_files(root)  # the very files the baseline will record
     if baseline:
         print("Instruction files to review before the baseline is recorded:\n  " + "\n  ".join(baseline))
         confirmed = args.yes
