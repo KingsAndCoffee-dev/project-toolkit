@@ -190,6 +190,32 @@ class BalanceTests(unittest.TestCase):
         self.p["codex"]["five_hour_used_pct"] = 79
         self.assertEqual(radar.pick_chair(snap)["chair"], "claude")
 
+    def test_busy_workers_still_rotate(self):
+        self.p["codex"]["recent_jobs"] = 12
+        self.p["claude"]["recent_jobs"] = 4
+        self.assertEqual(self.choices("unit test", sensitive=True)[0], "claude")
+
+    def test_google_reserve(self):
+        self.p["agy"].update(provider="agy", weekly_used_pct=55)
+        self.p["claude"]["weekly_used_pct"] = 55
+        self.p["codex"]["weekly_used_pct"] = 55
+        self.assertEqual(self.choices("research public libraries")[0], "claude")
+
+    def test_grok_gate(self):
+        import orchestrator as orch
+        from argparse import Namespace
+        from unittest.mock import patch
+        args = Namespace(prompt=["monitor public updates"], role="research",
+                         ai="auto", sensitive=False)
+        self.p["grok"] = dict(installed=True, status="stale")
+        with (
+            patch.object(orch.usage_radar, "collect_snapshot", return_value={"providers": self.p}),
+            patch.object(orch, "_inject_lessons", return_value="monitor public updates"),
+            patch.object(orch, "_grok_cli_ready") as ready,
+        ):
+            self.assertEqual(orch.cmd_run(args), 1)
+            ready.assert_not_called()
+
     def test_research_command(self):
         import orchestrator as orch
         from argparse import Namespace
@@ -218,6 +244,33 @@ class BalanceTests(unittest.TestCase):
             worker.return_value.returncode = 1
             self.assertEqual(orch.cmd_run(args), 1)
             self.assertEqual(worker.call_count, 3)
+
+    def test_audit_routing_guards_and_effort(self) -> None:
+        import orchestrator as orch
+        # Codex terminal/WebDev routing under 200K vs >=200K cliff redirect to Gemini
+        codex_route = ai_router.route_task("fix terminal cli execution and webdev button")
+        self.assertEqual(codex_route["tier"], "tier3-codex")
+        self.assertEqual(codex_route["effort"], "medium")
+        long_route = ai_router.route_task("terminal benchmark across 280k tokens context", context_k=280)
+        self.assertEqual(long_route["tier"], "tier1-gemini")
+        self.assertNotIn("codex", ai_router.workers("terminal benchmark", long_route, {"providers": self.p}))
+
+        # Opus effort: High by default on refactor, Max only on high risk
+        med_claude = ai_router.route_task("refactor auth module")
+        self.assertEqual(med_claude["tier"], "tier2-claude")
+        self.assertEqual(med_claude["effort"], "high")
+        max_claude = ai_router.route_task("refactor auth module", risk="high")
+        self.assertEqual(max_claude["effort"], "max")
+
+        # Grok blocks >=200K and coding/auth/high-risk
+        self.assertNotEqual(ai_router.route_task("monitor public repo 250k context")["tier"], "grok-manual")
+        self.assertNotEqual(ai_router.route_task("grok refactor auth credential flow")["tier"], "grok-manual")
+
+        # Claude worker command defaults to sonnet/medium or opus/high without forcing max
+        cmd_med = orch._build_worker_cmd("claude", "hello", True, effort="medium", model="sonnet")
+        self.assertIn("--model", cmd_med)
+        self.assertIn("sonnet", cmd_med)
+        self.assertIn("medium", cmd_med)
 
 
 if __name__ == "__main__":

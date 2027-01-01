@@ -211,7 +211,14 @@ def pressure(p):
 
 
 def weighted_load(p):
-    return pressure(p) + min(0.45, 0.12 * p.get("recent_jobs", 0))
+    # Keep distinguishing busy workers after four launches.
+    import math
+    burst = 0.17 * math.sqrt(p.get("recent_jobs", 0))
+    # Preserve the shared Google allowance as weekly use rises.
+    reserve = 0
+    if p.get("provider") == "agy":
+        reserve = min(0.4, max(0, (p.get("weekly_used_pct") or 0) - 40) / 50)
+    return pressure(p) + burst + reserve
 def eligible(snap, name):
     p = snap.get("providers", {}).get(name, {})
     return p.get("installed") and p.get("status") in ("ok", "warn") and pressure(p) < 1

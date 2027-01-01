@@ -51,7 +51,8 @@ TIER1_RE = re.compile(
 
 TIER3_RE = re.compile(
     r"\b(image batch|chatgpt|codex|dall-e|gpt|unit tests?|test suites?|second opinion|"
-    r"scoped|pr review|scaffold|benchmark|routing|state machines?|backend contracts?|endpoints?)\b",
+    r"scoped|pr review|scaffold|benchmark|routing|state machines?|backend contracts?|endpoints?|"
+    r"terminal|cli execution|webdev|designarena|design review)\b",
     re.IGNORECASE,
 )
 
@@ -61,6 +62,14 @@ TIER2_RE = re.compile(
     r"graphics|ui|design|architect|plan|css|tokens)\b",
     re.IGNORECASE,
 )
+
+GROK_UNSAFE_RE = re.compile(
+    r"\b(refactor|auth|security|exploit|production|deploy|credential|ssh|kubeconfig|migration|multi-file)\b",
+    re.IGNORECASE,
+)
+
+CONTEXT_K_RE = re.compile(r"\b(\d{3,4})\s*k\s*(?:tokens?|ctx|context)\b", re.IGNORECASE)
+CONTEXT_M_RE = re.compile(r"\b1\s*m\s*(?:tokens?|ctx|context)\b", re.IGNORECASE)
 
 LLM_TRAINING_RE = re.compile(
     r"\b(llm|abliterated|gguf|lora|fine-?tune|ai training|model training|shepard|llama\.cpp|mlx-lm)\b",
@@ -100,7 +109,7 @@ TIERS = {
     "grok-manual": {
         "name": "Grok Build (headless via cursor-agent)",
         "cli": "cursor-agent -p \"<task>\" --model grok-4.7 --output-format text",
-        "cost": "Grok Build included usage (manual handoff if cursor-agent is missing or logged out)",
+        "cost": "Grok Build included usage (public X/monitoring only; shared cloud VM — NO credentials/secrets)",
         "fallback": "tier0-local",
     },
 }
@@ -149,6 +158,42 @@ def _select_topology(tier: str, files: int = 0, diff_lines: int = 0, risk: str =
     return "single"
 
 
+def _estimate_context_k(task: str, context_k: int = 0) -> int:
+    """Return explicit or estimated prompt context size in thousands of tokens."""
+    if context_k > 0:
+        return context_k
+    m_match = CONTEXT_M_RE.search(task)
+    if m_match:
+        return 1000
+    k_match = CONTEXT_K_RE.search(task)
+    if k_match:
+        return int(k_match.group(1))
+    return max(0, len(task) // 4000)
+
+
+def _select_effort(tier: str, task: str, risk: str = "normal", topology: str = "single") -> str:
+    """Choose cost-effective reasoning effort per ecosystem (avoid Opus Max & Neon xHigh waste)."""
+    if tier == "tier0-local":
+        return "none"
+    if tier == "grok-manual":
+        return "low"
+    if tier == "tier2-claude":
+        if risk == "high":
+            return "max"
+        if topology == "parallel" or TIER2_RE.search(task):
+            return "high"
+        return "medium"
+    if tier == "tier1-gemini":
+        if risk == "high":
+            return "high"
+        if RESEARCH.search(task):
+            return "low"
+        return "medium"
+    if tier == "tier3-codex":
+        return "high" if risk == "high" else "medium"
+    return "medium"
+
+
 def _scoreboard_suggestion(task_type: str | None, sensitive: bool, db_path=None) -> tuple[str | None, str | None]:
     """Consult local scoreboard.py (if present) for cheapest reliable AI on this task_type."""
     if not task_type:
@@ -190,11 +235,13 @@ def route_task(
     risk: str = "normal",
     task_type: str | None = None,
     scoreboard_db=None,
+    context_k: int = 0,
 ) -> dict[str, object]:
     """Return routing decision dict for a task description."""
     import answer_cache
     is_sensitive = sensitive or answer_cache.sensitive(task) or bool(SENSITIVE_RE.search(task))
     local = TIER0_RE.search(task) or LOCAL_EDIT.search(task.strip())
+    est_k = _estimate_context_k(task, context_k)
     reasons: list[str] = []
     forced_tier = _resolve_single_ai(single_ai, available)
 
@@ -206,9 +253,12 @@ def route_task(
         else:
             reasons.append(f"Single-AI mode active ({tier}); multi-AI routing is optional.")
         info = TIERS[tier]
+        topology = _select_topology(tier, files=files, diff_lines=diff_lines, risk=risk)
         return {
             "tier": tier,
-            "topology": _select_topology(tier, files=files, diff_lines=diff_lines, risk=risk),
+            "topology": topology,
+            "effort": _select_effort(tier, task, risk=risk, topology=topology),
+            "context_k": est_k,
             "name": info["name"],
             "cli": info["cli"],
             "cost": info["cost"],
@@ -220,9 +270,15 @@ def route_task(
             "reasons": reasons,
         }
 
-    if BACKGROUND.search(task) and not is_sensitive:
+    grok_blocked = (
+        is_sensitive
+        or risk == "high"
+        or est_k >= 200
+        or bool(GROK_UNSAFE_RE.search(task))
+    )
+    if BACKGROUND.search(task) and not grok_blocked:
         tier = "grok-manual"
-        reasons.append("Grok Build runs headless via cursor-agent -p (confirm quota first).")
+        reasons.append("Grok Build runs headless via cursor-agent -p (public only; shared VM — no credentials/secrets).")
     elif SHELL_GIT_RE.search(task) and not is_sensitive:
         tier = "tier0-local"
         reasons.append("Shell/git/push runs locally via safe_push.py or the active coordinator (with OK).")
@@ -233,7 +289,7 @@ def route_task(
         tier = "tier3-codex" if is_sensitive else "tier1-gemini"
         reasons.append("AI training/LLM work avoids Claude per preference; routed to " + ("ChatGPT/Codex." if is_sensitive else "Gemini."))
     elif is_sensitive:
-        if TIER3_RE.search(task):
+        if TIER3_RE.search(task) and est_k < 200:
             tier = "tier3-codex"
             reasons.append("Sensitive/private data detected: blocked free Gemini API; routed to ChatGPT subscription.")
         else:
@@ -243,24 +299,33 @@ def route_task(
         tier = "tier1-gemini"
         reasons.append("Multimodal/UI/video/research/planning fits Gemini.")
     elif TIER3_RE.search(task):
-        tier = "tier3-codex"
-        reasons.append("Scoped implementation/testing/image batch fits ChatGPT/Codex subscription.")
+        if est_k >= 200:
+            tier = "tier1-gemini"
+            reasons.append(f"Context ~{est_k}K >=200K avoids GPT-6.3 >272K cliff; routed to Gemini Neon long-context.")
+        else:
+            tier = "tier3-codex"
+            reasons.append("Terminal/WebDev/scoped implementation/testing/image batch fits ChatGPT/Codex subscription.")
     elif TIER2_RE.search(task):
         tier = "tier2-claude"
         reasons.append("Multi-file refactor/debugging/hook-guarded work fits Claude Code.")
+    elif est_k >= 200:
+        tier = "tier1-gemini"
+        reasons.append(f"Context ~{est_k}K >=200K fits Gemini Neon long-context retrieval.")
     else:
         tier = "tier2-claude"
         reasons.append("Defaulted to Claude Code for general coding; offload reads to Tier 0 first.")
 
     sb_tier, sb_note = _scoreboard_suggestion(task_type, sensitive=is_sensitive, db_path=scoreboard_db)
     if sb_tier and tier not in ("tier0-local", "grok-manual") and not (LLM_TRAINING_RE.search(task) and sb_tier == "tier2-claude"):
-        tier = sb_tier
-        if sb_note:
-            reasons.append(sb_note)
+        if not (est_k >= 200 and sb_tier == "tier3-codex"):
+            tier = sb_tier
+            if sb_note:
+                reasons.append(sb_note)
 
     topology = _select_topology(tier, files=files, diff_lines=diff_lines, risk=risk)
     if topology == "parallel":
         reasons.append(f"High complexity (files={files}, diff_lines={diff_lines}, risk={risk}): escalate to parallel specialists + independent review.")
+    effort = _select_effort(tier, task, risk=risk, topology=topology)
 
     info = TIERS[tier]
     author_key = {"tier1-gemini": "gemini", "tier2-claude": "claude", "tier3-codex": "codex"}.get(tier, "claude")
@@ -274,6 +339,8 @@ def route_task(
     return {
         "tier": tier,
         "topology": topology,
+        "effort": effort,
+        "context_k": est_k,
         "name": info["name"],
         "cli": info["cli"],
         "cost": info["cost"],
@@ -335,10 +402,12 @@ def workers(task, route, snap, role="", allowed=None):
     for i, name in enumerate(order):
         if private and name in ("agy", "gemini"):
             continue
+        if route.get("context_k", 0) >= 200 and name == "codex":
+            continue
         if not radar.eligible(snap, name):
             continue
         load = radar.weighted_load(snap["providers"][name])
-        ranked.append((load + i * 0.20, name))
+        ranked.append((load + i * 0.15, name))
     return [name for _, name in sorted(ranked)]
 
 
@@ -361,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--files", type=int, default=0, help="Estimated number of files touched")
     parser.add_argument("--diff-lines", type=int, default=0, help="Estimated diff line count")
     parser.add_argument("--risk", choices=("low", "normal", "high"), default="normal", help="Task risk level")
+    parser.add_argument("--context-k", type=int, default=0, help="Estimated input context size in K tokens (flags >=200K cliffs)")
     parser.add_argument("--task-type", help="Optional task category for scoreboard lookup")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
@@ -391,6 +461,7 @@ def main(argv: list[str] | None = None) -> int:
             diff_lines=args.diff_lines,
             risk=args.risk,
             task_type=args.task_type,
+            context_k=args.context_k,
         )
     else:
         parser.error("Provide --task \"...\", --review --author <ai>, or subcommand: chair|run|handoff")
@@ -417,9 +488,11 @@ def main(argv: list[str] | None = None) -> int:
             allowed = [result["tier"].split("-")[-1]]
         choices = workers(args.task, result, snap, allowed=allowed)
         if result["tier"] == "grok-manual":
-            result["worker"] = "grok"
+            result["worker"] = "grok" if usage_radar.eligible(snap, "grok") else None
             detail = snap["providers"]["grok"]["status"]
             result["cli"] = "cursor-agent -p \"<task>\" --model grok-4.7 --output-format text (manual handoff if missing or logged out)"
+            if not result["worker"]:
+                result["cli"] = "Wait for fresh, available Grok quota."
             result["reasons"].append("Grok meter: " + detail)
         else:
             result["eligible_workers"] = choices
@@ -444,6 +517,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Task fit  : {result['name']} [{result['tier']}]")
     if "topology" in result:
         print(f"Topology  : {result['topology']}")
+    if "effort" in result:
+        print(f"Effort    : {result['effort']}")
     print(f"Run       : {result['cli']}")
     if "reviewer" in result:
         print(f"Reviewer  : {result['reviewer']} (alt: {result['reviewer_alt']})")
