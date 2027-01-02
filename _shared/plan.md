@@ -10,4 +10,5 @@ Canonical home for lasting architectural and project decisions.
 - 2026-12-26: 4-level ICM Tree-Map (`AGENTS.md` -> `icm/INDEX.md` -> `icm/areas/*.md` -> `docs/tools/*.md`) + Hot-Seat Orchestrator (`usage_radar.py`, `orchestrator.py`, `ai-dispatch chair|run|handoff`) with live `agy`/`codex` quota tracking and `<350`-token chair handoffs.
 
 ## Open Work
+- Before starting work: check this repo's open PRs and unmerged branches (`gh pr list`, `git fetch --prune && git branch -a --no-merged <base>`). Review, finish, merge (with Stephen's OK) or close stale ones before opening new work. Don't leave work on a branch nobody tracks.
 - See `~/AI-TODO.md` and `icm/INDEX.md`.

@@ -34,6 +34,23 @@ LOCAL_EDIT = re.compile(
     r"^(?:please )?(?:rename (?:one |a |the )?file|list files|count lines|"
     r"show (?:the )?git diff|format (?:one |a |the )?file)\b", re.I)
 RESEARCH = re.compile(r"\b(research|fact[- ]?check|verify sources|literature review)\b", re.I)
+CODING_TASK = re.compile(
+    r"\b(?:refactor\w*|fix(?:es|ing|ed)?|implement\w*|debug\w*|coding|patch|rewrite|"
+    r"add|build|develop|modify|update|repair|migrate|scaffold|write|create|"
+    r"unit tests?|integration tests?|test suite|code changes?|"
+    r"(?:video|audio|browser|multimodal|automation) (?:parser|decoder|encoder|api|library|module|helper|plugin))\b",
+    re.IGNORECASE)
+AGY_CHECK = re.compile(
+    r"^\s*(?:automation\s*$|script run\b)|\b(?:scheduled automation|automation (?:job|run|script run)|"
+    r"(?:run|execute) (?:the )?automation script|"
+    r"(?:browser|multimodal|visual|screenshots?|video|audio)[ -](?:qa|checks?|review|inspection|comparison)|"
+    r"browser testing|(?:take|capture|compare|review|inspect|verify|check|analy[sz]e) "
+    r"(?:(?:a|the|these) )?(?:screenshots?|browser|video|audio|visuals?|youtube)|"
+    r"(?:check|verify|inspect|review) [^.!?\n]{1,60} in (?:the )?browser)\b", re.IGNORECASE)
+VISUAL_ACTION = re.compile(
+    r"\b(?:checks?|inspect|compare|verify|review|qa|screenshots?|visual|capture|analy[sz]e)\b",
+    re.IGNORECASE)
+HARD = re.compile(r"\b(architect\w*|debug\w*|security|multi[- ]file|complex|refactor\w*)\b", re.I)
 BACKGROUND = re.compile(r"\b(background monitoring|monitor public|grok|x research|overnight monitoring)\b", re.I)
 
 
@@ -373,6 +390,57 @@ def route_review(author: str, sensitive: bool = False) -> dict[str, object]:
     }
 
 
+def select_reviewer(author, snap, sensitive):
+    """Prefer independent coding workers. Only quota reserve permits agy review."""
+    import usage_radar as radar
+
+    author = {"chatgpt": "codex", "gemini": "agy"}.get(author, author)
+    others = [name for name in ("claude", "codex") if name != author]
+    ranked = radar.pick_chair(snap, sensitive=sensitive)["eligible"]
+    for name in ranked:
+        if name in others:
+            return name, ""
+
+    def availability(name):
+        provider = snap["providers"].get(name, {})
+        status = provider.get("status")
+        if not provider.get("installed") or status in ("missing", "uninstalled", "unavailable"):
+            return "unavailable"
+        if status == "throttled" or radar.pressure(provider) >= 1:
+            return "reserve"
+        return "retry"
+
+    states = {availability(name) for name in others}
+    if states == {"reserve"} and not sensitive and author != "agy":
+        if "agy" in ranked:
+            return "agy", ""
+        states.add(availability("agy"))
+    if "retry" in states:
+        return None, "No eligible independent reviewer. Retry when available."
+    if "unavailable" in states:
+        return "skipped", "no independent reviewer available"
+    return "skipped", "All permitted independent reviewers at reserve."
+
+
+def live_effort(task, risk, provider):
+    from usage_radar import usage
+    hard = risk == "high" or HARD.search(task)
+    meters = [usage(provider, k) for k in ("five_hour_used_pct", "weekly_used_pct")]
+    return "high" if hard and all(v is not None and v < 50 for v in meters) else "medium"
+
+
+def agy_role(task, role, context_k):
+    if role == "research" or context_k >= 200 or RESEARCH.search(task):
+        return True
+    if CODING_TASK.search(task):
+        return False
+    if role == "automation":
+        return True
+    if role in ("browser", "multimodal", "visual-qa") and VISUAL_ACTION.search(task):
+        return True
+    return bool(AGY_CHECK.search(task))
+
+
 def workers(task, route, snap, role="", allowed=None):
     """Balance eligible workers. An empty list means wait or hand off."""
     import usage_radar as radar
@@ -382,15 +450,15 @@ def workers(task, route, snap, role="", allowed=None):
     if tier == "grok-manual":
         return []
     private = route["sensitive"]
-    research = role == "research" or RESEARCH.search(task)
-    if research and not private:
-        order = ["agy", "claude", "codex"]
-    elif tier == "tier1-gemini":
+    required = agy_role(task, role, route.get("context_k", 0))
+    if required and not private:
         order = ["agy", "claude", "codex"]
     elif tier == "tier3-codex":
-        order = ["codex", "claude", "agy"]
+        order = ["codex", "claude"]
     else:
-        order = ["claude", "codex", "agy"]
+        order = ["claude", "codex"]
+    if allowed == ["agy"] and os.environ.get("AI_DISPATCH_ALLOW_AGY_CODING") == "1" and "agy" not in order:
+        order.append("agy")
     if LLM_TRAINING_RE.search(task):
         order = [x for x in order if x != "claude"]
     if re.search(r"\bimage batch(?:es)?\b", task, re.I):
@@ -412,15 +480,22 @@ def workers(task, route, snap, role="", allowed=None):
 
 
 def main(argv: list[str] | None = None) -> int:
-    sys.stdout.reconfigure(errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv[:1] == ["relay"]:
+        import _relay
+        return _relay.main(raw_argv[1:])
+    if raw_argv[:1] == ["scoreboard"]:
+        import _outcomes
+        return _outcomes.main(raw_argv[1:])
     if raw_argv and raw_argv[0] in ("chair", "run", "handoff"):
         from pathlib import Path
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import orchestrator
         return orchestrator.main(raw_argv)
 
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog="Subcommands: chair, run, handoff. See ai-dispatch run --help.")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog="Subcommands: relay, scoreboard, chair, run, handoff.")
     parser.add_argument("--task", help="Task description to route")
     parser.add_argument("--sensitive", action="store_true", help="Keep off free Gemini API (money/mail/customer/PII)")
     parser.add_argument("--review", action="store_true", help="Pick a cross-model reviewer")
@@ -471,14 +546,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.review and not args.single_ai:
         import usage_radar
         snap = usage_radar.collect_snapshot()
-        author = {"chatgpt": "codex", "gemini": "agy"}.get(args.author.lower(), args.author.lower())
-        ranked = usage_radar.pick_chair(snap, sensitive=args.sensitive)["eligible"]
-        choices = [ai for ai in ranked if ai != author]
-        result["worker"] = choices[0] if choices else None
+        author = result["author"]
+        worker, note = select_reviewer(author, snap, args.sensitive)
+        result["worker"] = None if worker == "skipped" else worker
+        if worker == "agy":
+            result["reasons"] = ["Independent coding reviewer at reserve. Use agy for read-only review."]
         result["cli"] = (
-            f'ai-dispatch run --ai {choices[0]} --lane audit --role review --readonly '
+            f'ai-dispatch run --ai {worker} --lane audit --role review --readonly '
+            + (f"--author {author} " if worker == "agy" else "")
             + ("--sensitive " if args.sensitive else "") + '-- "<review task>"'
-            if choices else "Wait for an independent reviewer."
+            if result["worker"] else note
         )
     if args.task and not args.review and result["tier"] != "tier0-local":
         import usage_radar
@@ -499,8 +576,11 @@ def main(argv: list[str] | None = None) -> int:
             result["worker"] = choices[0] if choices else None
             result["quota_status"] = {k: v.get("status") for k, v in snap["providers"].items()}
             if choices:
+                result["effort"] = live_effort(args.task, args.risk, snap["providers"][choices[0]])
                 role = "research --readonly" if RESEARCH.search(args.task) else "build"
                 flags = " --sensitive" if result["sensitive"] else ""
+                if args.context_k >= 200:
+                    flags += f" --context-k {args.context_k}"
                 if allowed:
                     flags += " --ai " + choices[0]
                 result["cli"] = f'ai-dispatch run --lane task --role {role}{flags} -- "<task>"'

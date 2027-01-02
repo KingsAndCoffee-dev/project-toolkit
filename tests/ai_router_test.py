@@ -156,6 +156,39 @@ class BalanceTests(unittest.TestCase):
     def test_plural_tests(self):
         self.assertEqual(self.choices("write unit tests")[0], "codex")
 
+    def test_agy_checks_and_automation_are_specific(self):
+        for task in ("automation", "scheduled automation", "automation job", "automation script run",
+                     "run the automation script", "browser QA", "visual check", "multimodal review",
+                     "compare screenshots", "check the video", "verify layout in the browser"):
+            with self.subTest(task=task):
+                self.assertIn("agy", self.choices(task))
+        for task in ("automate builds", "automation helper", "multimodal parser", "test video decoder",
+                     "test the new video renderer", "refactor browser checks", "fix scheduled automation",
+                     "implement visual QA", "debug automation job", "add feature to compare screenshots"):
+            with self.subTest(task=task):
+                self.assertNotIn("agy", self.choices(task))
+
+    def test_agy_research_and_large_context_take_priority_over_coding_words(self):
+        self.assertIn("agy", self.choices("research how to update library X"))
+        self.assertTrue(ai_router.agy_role("how to update library X", "research", 0))
+        task = "update library X"
+        self.assertIn("agy", self.choices(task, context_k=200))
+        self.assertNotIn("agy", self.choices(task, context_k=199))
+        self.assertNotIn("agy", self.choices(task, sensitive=True, context_k=200))
+        self.assertNotIn("agy", self.choices("research how to update library X", sensitive=True))
+
+    def test_agy_role_cannot_override_coding_intent(self):
+        for role in ("automation", "browser", "multimodal", "visual-qa"):
+            for task in ("refactor module", "fix parsing", "implement a parser", "debug script", "add feature"):
+                with self.subTest(role=role, task=task):
+                    route = ai_router.route_task(task, task_type=role)
+                    choices = ai_router.workers(task, route, {"providers": self.p}, role)
+                    self.assertNotIn("agy", choices)
+        self.assertTrue(ai_router.agy_role("run the daily job", "automation", 0))
+        for role in ("browser", "multimodal", "visual-qa"):
+            self.assertFalse(ai_router.agy_role("test the video pipeline", role, 0))
+            self.assertTrue(ai_router.agy_role("inspect the layout", role, 0))
+
     def test_shift_before_limit(self):
         self.assertEqual(self.choices("unit test")[0], "codex")
         self.p["codex"]["recent_jobs"] = 3

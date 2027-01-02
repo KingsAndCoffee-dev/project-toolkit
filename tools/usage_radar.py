@@ -52,6 +52,12 @@ def _active_cooldown(state: dict, provider: str) -> dict | None:
     return None
 
 
+def usage(p, field):
+    """Each window is constrained by its busiest pool."""
+    readings = [source.get(field) for source in (p, *p.get("pools", {}).values())]
+    return max((n for n in readings if n is not None), default=None)
+
+
 def probe_agy() -> dict:
     if not shutil.which("agy"):
         return {"provider": "agy", "installed": False, "status": "unavailable"}
@@ -62,23 +68,30 @@ def probe_agy() -> dict:
         pools = {}
         for g in groups:
             gname = g.get("name", "")
-            key = "gemini" if "gemini" in gname.lower() else "claude_gpt"
-            w_5h = next((b for b in g.get("buckets", []) if b.get("window") == "5h"), {})
-            w_wk = next((b for b in g.get("buckets", []) if b.get("window") == "weekly"), {})
-            pools[key] = {
-                "five_hour_used_pct": round((1.0 - float(w_5h.get("remaining_fraction", 1.0))) * 100, 1),
-                "weekly_used_pct": round((1.0 - float(w_wk.get("remaining_fraction", 1.0))) * 100, 1),
-                "reset_5h": w_5h.get("reset_time"),
-                "reset_weekly": w_wk.get("reset_time"),
-            }
-        gem = pools.get("gemini", {})
-        if not gem or not any((gem["reset_5h"], gem["reset_weekly"])):
+            if "gemini" in gname.lower():
+                key = "gemini"
+            elif "claude" in gname.lower() or "gpt" in gname.lower():
+                key = "claude_gpt"
+            else:
+                continue
+            pool = pools.setdefault(key, {})
+            for bucket in g.get("buckets", []):
+                window = bucket.get("window")
+                remaining = bucket.get("remaining_fraction")
+                if window not in ("5h", "weekly") or remaining is None:
+                    continue
+                field = "five_hour_used_pct" if window == "5h" else "weekly_used_pct"
+                used = round((1 - float(remaining)) * 100, 6)
+                if used > pool.get(field, -1):
+                    pool[field] = used
+                    pool["reset_" + window] = bucket.get("reset_time")
+        if r.returncode or not any(pools.values()):
             return {"provider": "agy", "installed": True, "status": "error"}
         return {
             "provider": "agy",
             "installed": True,
-            "five_hour_used_pct": gem.get("five_hour_used_pct"),
-            "weekly_used_pct": gem.get("weekly_used_pct"),
+            "five_hour_used_pct": usage({"pools": pools}, "five_hour_used_pct"),
+            "weekly_used_pct": usage({"pools": pools}, "weekly_used_pct"),
             "pools": pools,
             "status": "ok",
         }
@@ -170,9 +183,7 @@ def collect_snapshot() -> dict:
             p["cooldown"] = cd
             p["status"] = "cooldown"
         else:
-            p5 = p.get("five_hour_used_pct")
-            pw = p.get("weekly_used_pct")
-            if (p5 is not None and p5 >= MAX_5H_PCT) or (pw is not None and pw >= MAX_WEEK_PCT):
+            if pressure(p) >= 1:
                 p["status"] = "throttled"
     return {"timestamp": int(time.time()), "thresholds": {"five_hour_pct": MAX_5H_PCT, "weekly_pct": MAX_WEEK_PCT}, "providers": providers}
 
@@ -203,8 +214,8 @@ def recent_counts():
     return counts
 def pressure(p):
     """Fraction of the tighter quota budget. Unknown meters start halfway."""
-    short = p.get("five_hour_used_pct")
-    week = p.get("weekly_used_pct")
+    short = usage(p, "five_hour_used_pct")
+    week = usage(p, "weekly_used_pct")
     measured = [value / limit for value, limit in
                 ((short, MAX_5H_PCT), (week, MAX_WEEK_PCT)) if value is not None]
     return max(measured, default=0.5)
